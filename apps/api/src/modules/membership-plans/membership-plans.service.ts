@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import {
   ServiceTypeCode,
+  resolveServiceAllocation,
   type MembershipPlanDetail,
   type PaginatedMembershipPlansResponse,
   type PlanEntitlementItem,
@@ -70,8 +71,11 @@ export class MembershipPlansService {
         id: e.id,
         service: e.serviceType.code,
         serviceName: e.serviceType.name,
-        limitType: e.allocated === null ? 'UNLIMITED' : 'COUNT',
-        limitValue: e.allocated,
+        limitType:
+          resolveServiceAllocation(e.serviceType.code, e.allocated) === null
+            ? 'UNLIMITED'
+            : 'COUNT',
+        limitValue: resolveServiceAllocation(e.serviceType.code, e.allocated),
       }));
 
     return {
@@ -185,7 +189,10 @@ export class MembershipPlansService {
       result.push({
         code,
         serviceTypeId,
-        allocated: item.limitType === 'UNLIMITED' ? null : item.limitValue!,
+        allocated: resolveServiceAllocation(
+          code,
+          item.limitType === 'UNLIMITED' ? null : item.limitValue!,
+        ),
       });
     }
 

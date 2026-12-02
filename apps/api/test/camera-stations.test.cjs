@@ -2,15 +2,14 @@ require('reflect-metadata');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
-const {
-  Module,
-  ValidationPipe,
-  BadRequestException,
-} = require('@nestjs/common');
+const { Module, ValidationPipe } = require('@nestjs/common');
 const { NestFactory, APP_GUARD, Reflector } = require('@nestjs/core');
 const { JwtService } = require('@nestjs/jwt');
 const { ConfigService } = require('@nestjs/config');
-const { CAMERA_STATION_RULES: rules } = require('@gym/contracts');
+const {
+  CAMERA_STATION_RULES: rules,
+  FaceScanErrorCode,
+} = require('@gym/contracts');
 const {
   CameraStationsService,
 } = require('../dist/modules/checkins/camera-stations.service');
@@ -20,7 +19,6 @@ const {
 const {
   CheckinsService,
 } = require('../dist/modules/checkins/checkins.service');
-const { DatabaseService } = require('../dist/modules/database/database.module');
 const sharp = require('sharp');
 const { JwtAuthGuard } = require('../dist/common/guards/jwt-auth.guard');
 const { RolesGuard } = require('../dist/common/guards/roles.guard');
@@ -51,21 +49,25 @@ test('station isolation, offline timeout, portrait expiration while heartbeat co
   Date.now = () => now;
   try {
     const service = new CameraStationsService();
-    service.publish('desk-a', result, photo);
-    assert.equal(service.read('desk-a').latest.capturedPhoto, photo);
-    assert.equal(
-      service.read('desk-a').latest.checkin.memberIdPhotoUrl,
-      result.memberIdPhotoUrl,
-    );
-    assert.equal(service.read('desk-b').latest, null);
-    now += rules.onlineTimeoutMs + 1;
-    assert.equal(service.read('desk-a').online, false);
-    service.heartbeat('desk-a');
-    assert.equal(service.read('desk-a').online, true);
-    now += rules.imageRetentionMs - rules.onlineTimeoutMs;
-    service.heartbeat('desk-a');
-    assert.equal(service.read('desk-a').latest, null);
-    assert.equal(service.read('desk-a').online, true);
+    try {
+      service.publish('desk-a', result, photo);
+      assert.equal(service.read('desk-a').latest.capturedPhoto, photo);
+      assert.equal(
+        service.read('desk-a').latest.checkin.memberIdPhotoUrl,
+        result.memberIdPhotoUrl,
+      );
+      assert.equal(service.read('desk-b').latest, null);
+      now += rules.onlineTimeoutMs + 1;
+      assert.equal(service.read('desk-a').online, false);
+      service.heartbeat('desk-a');
+      assert.equal(service.read('desk-a').online, true);
+      now += rules.imageRetentionMs - rules.onlineTimeoutMs;
+      service.heartbeat('desk-a');
+      assert.equal(service.read('desk-a').latest, null);
+      assert.equal(service.read('desk-a').online, true);
+    } finally {
+      service.onModuleDestroy();
+    }
   } finally {
     Date.now = originalNow;
   }
@@ -73,17 +75,21 @@ test('station isolation, offline timeout, portrait expiration while heartbeat co
 
 test('station storage evicts old stations at the configured bound', () => {
   const service = new CameraStationsService();
-  for (let index = 0; index <= rules.maxStations; index++)
-    service.publish(`desk-${index}`, result, photo);
-  assert.equal(service.read('desk-0').latest, null);
-  assert.equal(
-    service.read(`desk-${rules.maxStations}`).latest.capturedPhoto,
-    photo,
-  );
+  try {
+    for (let index = 0; index <= rules.maxStations; index++)
+      service.publish(`desk-${index}`, result, photo);
+    assert.equal(service.read('desk-0').latest, null);
+    assert.equal(
+      service.read(`desk-${rules.maxStations}`).latest.capturedPhoto,
+      photo,
+    );
+  } finally {
+    service.onModuleDestroy();
+  }
 });
 
-test('camera HTTP endpoints preserve authentication, validation and server check-in decisions', async (t) => {
-  const photo =
+test('P5 intentional closure: legacy camera endpoints enforce RBAC and fail closed (410) without roster/photo export or CheckinsService writes', async (t) => {
+  const validPortrait =
     'data:image/jpeg;base64,' +
     (
       await sharp({
@@ -94,31 +100,18 @@ test('camera HTTP endpoints preserve authentication, validation and server check
     ).toString('base64');
   const secret = randomBytes(48).toString('hex');
   const jwt = new JwtService();
-  const calls = [];
-  let fail = false;
+  const checkinCalls = [];
   class TestModule {}
   Module({
     controllers: [CameraStationsController],
     providers: [
       CameraStationsService,
-      {
-        provide: DatabaseService,
-        useValue: {
-          client: {
-            memberProfile: {
-              findMany: async () => [],
-              findFirst: async () => null,
-            },
-          },
-        },
-      },
       Reflector,
       {
         provide: CheckinsService,
         useValue: {
           recordCheckin: async (dto, staffId) => {
-            if (fail) throw new BadRequestException('Check-in failed');
-            calls.push({ dto, staffId });
+            checkinCalls.push({ dto, staffId });
             return result;
           },
         },
@@ -158,104 +151,102 @@ test('camera HTTP endpoints preserve authentication, validation and server check
     );
   const request = (path, role, body) =>
     fetch(`${base}/api/checkins/camera${path}`, {
-      method: body ? 'POST' : 'GET',
+      method: body !== undefined ? 'POST' : 'GET',
       headers: {
         ...(role ? { Authorization: `Bearer ${token(role)}` } : {}),
-        'Content-Type': 'application/json',
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
-      ...(body
-        ? {
-            body: JSON.stringify(
-              body.memberId
-                ? {
-                    idempotencyKey: 'test-request-0001',
-                    photoVersion: 'a'.repeat(32),
-                    ...body,
-                  }
-                : body,
-            ),
-          }
-        : {}),
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
+
+  // Unauthenticated and non-staff roles remain rejected by guards before controller logic
   assert.equal((await request('/desk', null)).status, 401);
+  assert.equal((await request('/members', null)).status, 401);
+  assert.equal((await request('', null, { memberId })).status, 401);
+  assert.equal((await request('/checkin', null, { memberId })).status, 401);
+
   for (const role of ['MEMBER', 'TRAINER', 'PT']) {
     assert.equal((await request('/desk', role)).status, 403);
+    assert.equal((await request('/members', role)).status, 403);
+    assert.equal(
+      (await request(`/members/${memberId}/photo`, role)).status,
+      403,
+    );
     assert.equal(
       (
         await request('', role, {
           stationId: 'desk',
           memberId,
-          capturedPhoto: photo,
+          capturedPhoto: validPortrait,
+        })
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await request('/checkin', role, {
+          stationId: 'desk',
+          memberId,
+          capturedPhoto: validPortrait,
         })
       ).status,
       403,
     );
   }
-  for (const role of ['STAFF', 'ADMIN'])
-    assert.equal((await request('/desk', role)).status, 200);
-  assert.equal((await request('/desk/heartbeat', 'STAFF', {})).status, 200);
-  assert.equal((await request('/bad.station', 'STAFF')).status, 400);
-  for (const change of [
-    { memberId: 'invalid' },
-    { stationId: '../bad' },
-    { capturedPhoto: 'https://example.test/photo.jpg' },
-    {
-      capturedPhoto: `data:image/jpeg;base64,${'A'.repeat(rules.maxImageLength)}`,
-    },
-    { unexpected: true },
-  ])
+
+  // Legacy roster & photo exports fail closed (410 Gone) even for STAFF/ADMIN
+  for (const role of ['STAFF', 'ADMIN']) {
+    const rosterRes = await request('/members', role);
+    assert.equal(rosterRes.status, 410);
+    assert.equal(rosterRes.headers.get('cache-control'), 'no-store');
     assert.equal(
-      (
-        await request('', 'STAFF', {
-          stationId: 'desk',
-          memberId,
-          capturedPhoto: photo,
-          ...change,
-        })
-      ).status,
-      400,
+      (await rosterRes.json()).code,
+      FaceScanErrorCode.LEGACY_CAMERA_ENDPOINT_RETIRED,
     );
-  const posted = await request('', 'STAFF', {
-    stationId: 'desk',
-    memberId,
-    capturedPhoto: photo,
-  });
-  assert.equal(posted.status, 200);
-  assert.deepEqual(await posted.json(), result);
-  assert.deepEqual(calls, [
-    {
-      dto: {
-        memberId,
-        gateIdentifier: 'desk',
-        idempotencyKey: 'test-request-0001',
-        photoVersion: 'a'.repeat(32),
-      },
-      staffId: userId,
-    },
-  ]);
-  const read = await request('/desk', 'STAFF');
-  assert.equal(read.headers.get('cache-control'), 'no-store');
-  const state = await read.json();
-  assert.equal(state.latest.capturedPhoto, photo);
-  assert.equal(state.latest.checkin.status, 'REJECTED');
-  assert.equal(state.latest.checkin.memberIdPhotoUrl, result.memberIdPhotoUrl);
+
+    const photoRes = await request(`/members/${memberId}/photo`, role);
+    assert.equal(photoRes.status, 410);
+    assert.equal(
+      (await photoRes.json()).code,
+      FaceScanErrorCode.LEGACY_CAMERA_ENDPOINT_RETIRED,
+    );
+  }
+
+  // Legacy client-chosen memberId write routes (/checkins/camera and /checkins/camera/checkin)
+  // fail closed with 410 Gone and NEVER invoke CheckinsService or publish station events
+  for (const writePath of ['', '/checkin']) {
+    const posted = await request(writePath, 'STAFF', {
+      idempotencyKey: 'test-request-0001',
+      photoVersion: 'a'.repeat(32),
+      stationId: 'desk',
+      memberId,
+      capturedPhoto: validPortrait,
+    });
+    assert.equal(posted.status, 410);
+    const errBody = await posted.json();
+    assert.equal(
+      errBody.code,
+      FaceScanErrorCode.LEGACY_CAMERA_ENDPOINT_RETIRED,
+    );
+  }
+  assert.equal(checkinCalls.length, 0);
+
+  // Legacy heartbeat also fails closed with 410 Gone
+  const hbRes = await request('/desk/heartbeat', 'STAFF', {});
+  assert.equal(hbRes.status, 410);
   assert.equal(
-    (await (await request('/other-desk', 'STAFF')).json()).latest,
-    null,
+    (await hbRes.json()).code,
+    FaceScanErrorCode.LEGACY_CAMERA_ENDPOINT_RETIRED,
   );
-  fail = true;
-  assert.equal(
-    (
-      await request('', 'STAFF', {
-        stationId: 'failed-desk',
-        memberId,
-        capturedPhoto: photo,
-      })
-    ).status,
-    400,
-  );
-  assert.equal(
-    (await (await request('/failed-desk', 'STAFF')).json()).latest,
-    null,
-  );
+
+  // Safe empty station read remains non-crashing for preserved reception monitor polling
+  assert.equal((await request('/bad.station', 'STAFF')).status, 400);
+  for (const role of ['STAFF', 'ADMIN']) {
+    const read = await request('/desk', role);
+    assert.equal(read.status, 200);
+    assert.equal(read.headers.get('cache-control'), 'no-store');
+    const state = await read.json();
+    assert.equal(state.online, false);
+    assert.equal(state.latest, null);
+  }
 });

@@ -6,6 +6,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -76,4 +77,29 @@ export class CreateMemberDto {
   @IsString()
   @MaxLength(200000, { message: 'Photo URL or data URI is too large' })
   idPhotoUrl?: string;
+
+  @ApiPropertyOptional({
+    example: 'fdr_0123456789abcdef0123456789abcdef',
+    description:
+      'Server-bound phone face enrollment draft reference for atomic registration + v2 enrollment activation',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^fdr_[0-9a-f]{32}$/, {
+    message: 'faceEnrollmentDraftRef format is invalid',
+  })
+  faceEnrollmentDraftRef?: string;
+
+  @ApiPropertyOptional({
+    example: 'mbr_20261128_0001',
+    description:
+      'Optional idempotency key so retries after network drops return the same committed member',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-zA-Z0-9_-]{8,100}$/, {
+    message:
+      'idempotencyKey must be 8-100 alphanumeric, underscore, or dash characters',
+  })
+  idempotencyKey?: string;
 }

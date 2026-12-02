@@ -12,6 +12,7 @@ import {
   GYM_SERVICE_SCOPE,
   QuotaTransactionType,
   ServiceTypeCode,
+  resolveServiceAllocation,
   SubscriptionStatus,
   type PaginatedQuotaTransactionsResponse,
   type QuotaTransactionDetail,
@@ -74,7 +75,11 @@ export class QuotasService {
   private mapQuotaDetail(
     quota: RawQuotaWithRelations,
   ): SubscriptionQuotaDetail {
-    const isUnlimited = quota.allocated === null;
+    const allocated = resolveServiceAllocation(
+      quota.serviceType.code,
+      quota.allocated,
+    );
+    const isUnlimited = allocated === null;
     const remaining = isUnlimited
       ? null
       : Math.max(0, quota.allocated! - quota.used - quota.reserved);
@@ -85,7 +90,7 @@ export class QuotasService {
       service: quota.serviceType.code,
       serviceName: quota.serviceType.name,
       unlimited: isUnlimited,
-      allocated: quota.allocated,
+      allocated,
       reserved: quota.reserved,
       used: quota.used,
       remaining,
@@ -272,7 +277,10 @@ export class QuotasService {
       };
     }
 
-    if (quota.allocated === null) {
+    if (
+      quota.allocated === null ||
+      serviceTypeCode === ServiceTypeCode.GYM_ACCESS
+    ) {
       return {
         allowed: true,
         remaining: null,
@@ -393,7 +401,10 @@ export class QuotasService {
         }
 
         // 4. Check available quota
-        if (quota.allocated !== null) {
+        if (
+          quota.allocated !== null &&
+          quota.serviceType.code !== ServiceTypeCode.GYM_ACCESS
+        ) {
           const remaining = quota.allocated - quota.used - quota.reserved;
           if (remaining < amount) {
             throw new ConflictException(
@@ -417,7 +428,13 @@ export class QuotasService {
             subscriptionId: sub.id,
             type: QuotaTransactionType.RESERVE,
             allocatedDelta: 0,
-            reservedDelta: quota.allocated === null ? 0 : amount,
+            reservedDelta:
+              resolveServiceAllocation(
+                quota.serviceType.code,
+                quota.allocated,
+              ) === null
+                ? 0
+                : amount,
             usedDelta: 0,
             idempotencyKey,
             referenceType: ctx.referenceType ?? null,
@@ -546,7 +563,10 @@ export class QuotasService {
         }
 
         // 4. Check available quota
-        if (quota.allocated !== null) {
+        if (
+          quota.allocated !== null &&
+          quota.serviceType.code !== ServiceTypeCode.GYM_ACCESS
+        ) {
           const remaining = quota.allocated - quota.used - quota.reserved;
           if (remaining < amount) {
             throw new ConflictException(
@@ -571,7 +591,13 @@ export class QuotasService {
             type: QuotaTransactionType.USE,
             allocatedDelta: 0,
             reservedDelta: 0,
-            usedDelta: quota.allocated === null ? 0 : amount,
+            usedDelta:
+              resolveServiceAllocation(
+                quota.serviceType.code,
+                quota.allocated,
+              ) === null
+                ? 0
+                : amount,
             idempotencyKey,
             referenceType: ctx.referenceType ?? null,
             referenceId: ctx.referenceId ?? null,
@@ -666,7 +692,10 @@ export class QuotasService {
           );
         }
 
-        if (quota.allocated !== null) {
+        if (
+          quota.allocated !== null &&
+          quota.serviceType.code !== ServiceTypeCode.GYM_ACCESS
+        ) {
           if (quota.reserved < amount) {
             throw new ConflictException(
               `Insufficient reserved quota to consume (Reserved: ${quota.reserved}, Requested: ${amount})`,
@@ -690,8 +719,20 @@ export class QuotasService {
             subscriptionId,
             type: QuotaTransactionType.USE,
             allocatedDelta: 0,
-            reservedDelta: quota.allocated === null ? 0 : -amount,
-            usedDelta: quota.allocated === null ? 0 : amount,
+            reservedDelta:
+              resolveServiceAllocation(
+                quota.serviceType.code,
+                quota.allocated,
+              ) === null
+                ? 0
+                : -amount,
+            usedDelta:
+              resolveServiceAllocation(
+                quota.serviceType.code,
+                quota.allocated,
+              ) === null
+                ? 0
+                : amount,
             idempotencyKey,
             referenceType: ctx.referenceType ?? null,
             referenceId: ctx.referenceId ?? null,
@@ -788,7 +829,10 @@ export class QuotasService {
           );
         }
 
-        if (quota.allocated !== null) {
+        if (
+          quota.allocated !== null &&
+          quota.serviceType.code !== ServiceTypeCode.GYM_ACCESS
+        ) {
           if (quota.reserved < amount) {
             throw new ConflictException(
               `Insufficient reserved quota to refund (Reserved: ${quota.reserved}, Requested: ${amount})`,
@@ -811,7 +855,13 @@ export class QuotasService {
             subscriptionId,
             type: QuotaTransactionType.REFUND,
             allocatedDelta: 0,
-            reservedDelta: quota.allocated === null ? 0 : -amount,
+            reservedDelta:
+              resolveServiceAllocation(
+                quota.serviceType.code,
+                quota.allocated,
+              ) === null
+                ? 0
+                : -amount,
             usedDelta: 0,
             idempotencyKey,
             referenceType: ctx.referenceType ?? null,
@@ -909,7 +959,10 @@ export class QuotasService {
           );
         }
 
-        if (quota.allocated !== null) {
+        if (
+          quota.allocated !== null &&
+          quota.serviceType.code !== ServiceTypeCode.GYM_ACCESS
+        ) {
           if (quota.used < amount) {
             throw new ConflictException(
               `Insufficient used quota to refund (Used: ${quota.used}, Requested: ${amount})`,
@@ -933,7 +986,13 @@ export class QuotasService {
             type: QuotaTransactionType.REFUND,
             allocatedDelta: 0,
             reservedDelta: 0,
-            usedDelta: quota.allocated === null ? 0 : -amount,
+            usedDelta:
+              resolveServiceAllocation(
+                quota.serviceType.code,
+                quota.allocated,
+              ) === null
+                ? 0
+                : -amount,
             idempotencyKey,
             referenceType: ctx.referenceType ?? null,
             referenceId: ctx.referenceId ?? null,
@@ -999,6 +1058,11 @@ export class QuotasService {
       );
     }
 
+    if (target.serviceType.code === ServiceTypeCode.GYM_ACCESS) {
+      throw new ConflictException(
+        'Quyền vào Gym không giới hạn, không điều chỉnh số buổi.',
+      );
+    }
     if (target.serviceType.code === ServiceTypeCode.PT) {
       const result = await this.ptCredits.adjustPtQuota(quotaId, dto, actorId);
       this.logger.log(

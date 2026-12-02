@@ -13,6 +13,7 @@ const { localPostgres } = require('./local-postgres.cjs');
     const env = {
       ...process.env,
       DATABASE_URL: cluster.url,
+      FACE_ORPHAN_CLEANUP_ENABLED: 'false',
       JWT_ACCESS_SECRET: randomBytes(48).toString('hex'),
       JWT_REFRESH_SECRET: randomBytes(48).toString('hex'),
     };

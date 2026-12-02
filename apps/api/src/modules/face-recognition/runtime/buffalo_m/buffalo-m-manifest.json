@@ -1,0 +1,37 @@
+{
+  "modelPackName": "buffalo_m",
+  "packReleaseTag": "v0.7",
+  "modelVersion": "insightface-buffalo_m-v0.7-w600k_r50",
+  "detectorModelVersion": "scrfd-det_2.5g-v0.7",
+  "preprocessVersion": "scrfd640-umeyama112-rgb-norm127.5-v1",
+  "embeddingDimension": 512,
+  "embeddingMetric": "COSINE",
+  "embeddingNormalization": "UNIT_L2",
+  "originRepository": "https://github.com/deepinsight/insightface",
+  "codeLicense": {
+    "spdx": "MIT",
+    "source": "https://raw.githubusercontent.com/deepinsight/insightface/master/LICENSE"
+  },
+  "weightsLicense": {
+    "classification": "Non-Commercial Research Only (InsightFace Model Zoo)",
+    "source": "https://raw.githubusercontent.com/deepinsight/insightface/master/model_zoo/README.md",
+    "note": "InsightFace toolkit code is MIT, whereas buffalo_m pretrained weights (det_2.5g.onnx + w600k_r50.onnx) are distributed strictly for non-commercial research and educational use."
+  },
+  "selectedRuntimeModels": {
+    "det_2.5g.onnx": {
+      "filename": "det_2.5g.onnx",
+      "byteLength": 3292009,
+      "sha256": "041f73f47371333d1d17a6fee6c8ab4e6aecabefe398ff32cca4e2d5eaee0af9",
+      "architecture": "SCRFD-2.5GF 5-point landmarks",
+      "providers": ["CPUExecutionProvider"]
+    },
+    "w600k_r50.onnx": {
+      "filename": "w600k_r50.onnx",
+      "byteLength": 174383860,
+      "sha256": "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43",
+      "architecture": "ArcFace ResNet50@WebFace600K",
+      "providers": ["CPUExecutionProvider"]
+    }
+  },
+  "excludedPackModels": ["genderage.onnx", "2d106det.onnx", "1k3d68.onnx"]
+}

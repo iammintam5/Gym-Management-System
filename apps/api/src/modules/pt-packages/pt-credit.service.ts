@@ -14,6 +14,7 @@ import {
   PtPurchaseOrigin,
   PtPurchaseStatus,
   ServiceTypeCode,
+  resolveServiceAllocation,
   SubscriptionStatus,
   deriveStandalonePtPurchaseStatus,
   effectivePtPurchaseStatus,
@@ -1324,7 +1325,10 @@ export class PtCreditService {
 
     return quotas.map((q) => {
       const mapped = mappedByQuotaId.get(q.id);
-      const allocated = mapped ? mapped.allocated : q.allocated;
+      const allocated = resolveServiceAllocation(
+        q.serviceType.code,
+        mapped ? mapped.allocated : q.allocated,
+      );
       const reserved = mapped ? mapped.reserved : q.reserved;
       const used = mapped ? mapped.used : q.used;
       const updatedAt = mapped ? mapped.updatedAt : q.updatedAt;

@@ -1,3 +1,4 @@
+import { CheckinsModule } from '../checkins/checkins.module';
 import { FaceRecognitionModule } from '../face-recognition/face-recognition.module';
 import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
 import { Module } from '@nestjs/common';
@@ -6,7 +7,12 @@ import { MembersController } from './members.controller';
 import { MembersService } from './members.service';
 
 @Module({
-  imports: [DatabaseModule, FaceRecognitionModule, SubscriptionsModule],
+  imports: [
+    DatabaseModule,
+    FaceRecognitionModule,
+    SubscriptionsModule,
+    CheckinsModule,
+  ],
   controllers: [MembersController],
   providers: [MembersService],
   exports: [MembersService],

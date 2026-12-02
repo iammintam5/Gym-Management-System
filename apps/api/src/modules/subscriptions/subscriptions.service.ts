@@ -11,6 +11,7 @@ import {
   PaymentStatus,
   QuotaTransactionType,
   ServiceTypeCode,
+  resolveServiceAllocation,
   SubscriptionStatus,
   type PaginatedSubscriptionsResponse,
   type SubscriptionDetail,
@@ -208,7 +209,10 @@ export class SubscriptionsService {
         id: q.id,
         service: q.serviceType.code,
         serviceName: q.serviceType.name,
-        allocated: mappedPt ? mappedPt.allocated : q.allocated,
+        allocated: resolveServiceAllocation(
+          q.serviceType.code,
+          mappedPt ? mappedPt.allocated : q.allocated,
+        ),
         reserved: mappedPt ? mappedPt.reserved : q.reserved,
         used: mappedPt ? mappedPt.used : q.used,
       };
@@ -419,7 +423,10 @@ export class SubscriptionsService {
           data: entitlementsToCreate.map((e) => ({
             subscriptionId: sub.id,
             serviceTypeId: e.serviceTypeId,
-            allocated: e.allocated,
+            allocated: resolveServiceAllocation(
+              e.serviceType.code,
+              e.allocated,
+            ),
             reserved: 0,
             used: 0,
           })),
@@ -1234,7 +1241,10 @@ export class SubscriptionsService {
             data: renewalEntitlements.map((e) => ({
               subscriptionId: newSub.id,
               serviceTypeId: e.serviceTypeId,
-              allocated: e.allocated,
+              allocated: resolveServiceAllocation(
+                e.serviceType.code,
+                e.allocated,
+              ),
               reserved: 0,
               used: 0,
             })),

@@ -283,7 +283,7 @@ test('Phase 6 - Membership Plan & Entitlements Integration Tests', async (t) => 
         price: 1800000,
         isActive: true,
         entitlements: [
-          { service: 'GYM_ACCESS', limitType: 'UNLIMITED' },
+          { service: 'GYM_ACCESS', limitType: 'COUNT', limitValue: 15 },
           { service: 'CLASS', limitType: 'COUNT', limitValue: 12 },
         ],
       };
@@ -470,7 +470,7 @@ test('Phase 6 - Membership Plan & Entitlements Integration Tests', async (t) => 
           token: adminToken,
           body: JSON.stringify({
             entitlements: [
-              { service: 'GYM_ACCESS', limitType: 'UNLIMITED' },
+              { service: 'GYM_ACCESS', limitType: 'COUNT', limitValue: 15 },
               { service: 'CLASS', limitType: 'COUNT', limitValue: 20 },
               { service: 'PT', limitType: 'NONE' },
             ],

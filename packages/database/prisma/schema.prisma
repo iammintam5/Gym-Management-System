@@ -62,6 +62,53 @@ enum CheckinStatus {
   REJECTED
 }
 
+enum CheckinVerificationSource {
+  LEGACY_UNKNOWN
+  MANUAL
+  FACE_SERVER_VERIFIED
+}
+
+enum FaceEnrollmentStatus {
+  STAGING
+  ACTIVE
+  SUPERSEDED
+  REVOKED
+  FAILED
+}
+
+enum FaceEmbeddingMetric {
+  COSINE
+}
+
+enum FaceEmbeddingNormalization {
+  UNIT_L2
+}
+
+enum EnrollmentCapturePose {
+  FRONT
+  LEFT_SLIGHT
+  RIGHT_SLIGHT
+}
+
+enum FaceStorageObjectStatus {
+  PENDING_UPLOAD
+  STAGED
+  BOUND
+  CLEANUP_PENDING
+  CLEANUP_CLAIMED
+  CLEANED_UP
+  CLEANUP_FAILED
+}
+
+enum FaceEnrollmentDraftStatus {
+  OPEN
+  CAPTURED
+  CONSUMED
+  CANCELLED
+  EXPIRED
+  FAILED
+}
+
 enum ScheduleStatus {
   SCHEDULED
   CANCELLED
@@ -108,8 +155,14 @@ model User {
   recordedCheckins     Checkin[]            @relation("CheckinRecorder")
   approvedFreezes      SubscriptionFreeze[] @relation("FreezeApprover")
   notifications        Notification[]
-  sessions             AuthSession[]
-  auditLogs            AuditLog[]
+  sessions                AuthSession[]
+  auditLogs               AuditLog[]
+  enrolledFaceEnrollments FaceEnrollment[]          @relation("FaceEnrollmentActor")
+  consentFaceEnrollments  FaceEnrollment[]          @relation("FaceEnrollmentConsentActor")
+  revokedFaceEnrollments  FaceEnrollment[]          @relation("FaceEnrollmentRevoker")
+  stagedFaceObjects       FaceStorageStagedObject[] @relation("FaceStorageStagingActor")
+  faceEnrollmentDrafts    FaceEnrollmentDraft[]     @relation("FaceEnrollmentDraftActor")
+  faceOperationRecords    FaceEnrollmentOperationRecord[] @relation("FaceEnrollmentOperationActor")
 
   @@map("users")
 }
@@ -164,7 +217,10 @@ model MemberProfile {
   ptBookings         PtBooking[]
   ptPackagePurchases PtPackagePurchase[]
 
-  faceDescriptor MemberFaceDescriptor?
+  faceDescriptor    MemberFaceDescriptor?
+  faceEnrollments   FaceEnrollment[]
+  stagedFaceObjects FaceStorageStagedObject[]
+  consumedFaceDrafts FaceEnrollmentDraft[] @relation("FaceEnrollmentDraftMember")
 
   @@map("member_profiles")
 }
@@ -378,17 +434,24 @@ model Checkin {
   quotaId         String?            @map("quota_id") @db.Uuid
   status          CheckinStatus
   rejectionReason String?            @map("rejection_reason")
-  checkedInAt     DateTime           @default(now()) @map("checked_in_at") @db.Timestamptz(3)
-  recordedBy      String?            @map("recorded_by") @db.Uuid
-  member          MemberProfile      @relation(fields: [memberId], references: [id], onDelete: Restrict)
-  subscription    Subscription?      @relation(fields: [subscriptionId, memberId], references: [id, memberId], onDelete: Restrict)
-  quota           SubscriptionQuota? @relation(fields: [quotaId, subscriptionId], references: [id, subscriptionId], onDelete: Restrict)
-  recorder        User?              @relation("CheckinRecorder", fields: [recordedBy], references: [id], onDelete: SetNull)
+  checkedInAt                DateTime                  @default(now()) @map("checked_in_at") @db.Timestamptz(3)
+  recordedBy                 String?                   @map("recorded_by") @db.Uuid
+  // Historical/pre-P5 check-ins default to LEGACY_UNKNOWN; P5 wires MANUAL and FACE_SERVER_VERIFIED.
+  verificationSource         CheckinVerificationSource @default(LEGACY_UNKNOWN) @map("verification_source")
+  verifiedEnrollmentId       String?                   @map("verified_enrollment_id") @db.Uuid
+  verifiedEnrollmentRevision Int?                      @map("verified_enrollment_revision")
+  verifiedModelVersion       String?                   @map("verified_model_version")
+  member                     MemberProfile             @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  subscription               Subscription?             @relation(fields: [subscriptionId, memberId], references: [id, memberId], onDelete: Restrict)
+  quota                      SubscriptionQuota?        @relation(fields: [quotaId, subscriptionId], references: [id, subscriptionId], onDelete: Restrict)
+  recorder                   User?                     @relation("CheckinRecorder", fields: [recordedBy], references: [id], onDelete: SetNull)
+  verifiedEnrollment         FaceEnrollment?           @relation(fields: [verifiedEnrollmentId, memberId, verifiedEnrollmentRevision], references: [id, memberId, revision], onDelete: Restrict)
 
   @@index([memberId, checkedInAt])
   @@index([subscriptionId])
   @@index([quotaId])
   @@index([recordedBy])
+  @@index([verifiedEnrollmentId])
   @@map("checkins")
 }
 
@@ -608,4 +671,177 @@ model StaffRequest {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("staff_requests")
+}
+
+// Additive v2 512-D cosine/unit-L2 face identity enrollment; legacy MemberFaceDescriptor (128-D) stays untouched.
+// Partial unique index face_enrollments_one_active_per_member_key enforces <= 1 ACTIVE enrollment per member in SQL.
+model FaceEnrollment {
+  id                     String                    @id @default(uuid()) @db.Uuid
+  memberId               String                    @map("member_id") @db.Uuid
+  revision               Int
+  status                 FaceEnrollmentStatus      @default(STAGING)
+  modelPackName          String                    @map("model_pack_name")
+  modelVersion           String                    @map("model_version")
+  detectorModelVersion   String                    @map("detector_model_version")
+  preprocessVersion      String                    @map("preprocess_version")
+  embeddingDimension     Int                       @default(512) @map("embedding_dimension")
+  embeddingMetric        FaceEmbeddingMetric       @default(COSINE) @map("embedding_metric")
+  embeddingNormalization FaceEmbeddingNormalization @default(UNIT_L2) @map("embedding_normalization")
+  identityEmbedding      Float[]                   @map("identity_embedding")
+  sampleCount            Int                       @default(0) @map("sample_count")
+  consentAcceptedAt      DateTime                  @map("consent_accepted_at") @db.Timestamptz(3)
+  consentVersion         String                    @map("consent_version")
+  consentActorId         String?                   @map("consent_actor_id") @db.Uuid
+  enrolledById           String?                   @map("enrolled_by_id") @db.Uuid
+  activatedAt            DateTime?                 @map("activated_at") @db.Timestamptz(3)
+  supersededAt           DateTime?                 @map("superseded_at") @db.Timestamptz(3)
+  supersededById         String?                   @map("superseded_by_id") @db.Uuid
+  revokedAt              DateTime?                 @map("revoked_at") @db.Timestamptz(3)
+  revokedById            String?                   @map("revoked_by_id") @db.Uuid
+  revocationReason       String?                   @map("revocation_reason")
+  failureReason          String?                   @map("failure_reason")
+  createdAt              DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  member                 MemberProfile             @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  consentActor           User?                     @relation("FaceEnrollmentConsentActor", fields: [consentActorId], references: [id], onDelete: SetNull)
+  enrolledBy             User?                     @relation("FaceEnrollmentActor", fields: [enrolledById], references: [id], onDelete: SetNull)
+  revokedBy              User?                     @relation("FaceEnrollmentRevoker", fields: [revokedById], references: [id], onDelete: SetNull)
+  supersededBy           FaceEnrollment?           @relation("FaceEnrollmentSupersession", fields: [supersededById], references: [id], onDelete: SetNull)
+  supersedes             FaceEnrollment[]          @relation("FaceEnrollmentSupersession")
+  samples                FaceEnrollmentSample[]
+  stagedObjects          FaceStorageStagedObject[]
+  verifiedCheckins       Checkin[]
+
+  @@unique([memberId, revision])
+  @@unique([id, memberId])
+  @@unique([id, memberId, revision])
+  @@unique([id, modelVersion, preprocessVersion])
+  @@index([memberId, status])
+  @@index([enrolledById])
+  @@index([revokedById])
+  @@map("face_enrollments")
+}
+
+model FaceEnrollmentSample {
+  id                 String                   @id @default(uuid()) @db.Uuid
+  enrollmentId       String                   @map("enrollment_id") @db.Uuid
+  ordinal            Int
+  pose               EnrollmentCapturePose?
+  storageBucket      String                   @map("storage_bucket")
+  objectKey          String                   @unique @map("object_key")
+  contentType        String                   @default("image/jpeg") @map("content_type")
+  byteLength         Int                      @map("byte_length")
+  sha256             String
+  imageWidth         Int                      @map("image_width")
+  imageHeight        Int                      @map("image_height")
+  detectionScore     Float                    @map("detection_score")
+  blurScore          Float?                   @map("blur_score")
+  faceBoxWidth       Float?                   @map("face_box_width")
+  faceBoxHeight      Float?                   @map("face_box_height")
+  modelVersion       String                   @map("model_version")
+  preprocessVersion  String                   @map("preprocess_version")
+  embeddingDimension Int                      @default(512) @map("embedding_dimension")
+  embedding          Float[]
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  enrollment         FaceEnrollment           @relation(fields: [enrollmentId, modelVersion, preprocessVersion], references: [id, modelVersion, preprocessVersion], onDelete: Restrict)
+  stagedObject       FaceStorageStagedObject?
+
+  @@unique([enrollmentId, ordinal])
+  @@unique([storageBucket, objectKey])
+  @@map("face_enrollment_samples")
+}
+
+// Durable staging and bounded cleanup ledger for private storage objects outside PostgreSQL ACID.
+model FaceStorageStagedObject {
+  id                String                  @id @default(uuid()) @db.Uuid
+  memberId          String?                 @map("member_id") @db.Uuid
+  ownerDraftRef     String?                 @map("owner_draft_ref")
+  storageBucket     String                  @map("storage_bucket")
+  objectKey         String                  @unique @map("object_key")
+  contentType       String                  @default("image/jpeg") @map("content_type")
+  byteLength        Int                     @map("byte_length")
+  sha256            String
+  status            FaceStorageObjectStatus @default(PENDING_UPLOAD)
+  boundEnrollmentId String?                 @map("bound_enrollment_id") @db.Uuid
+  boundSampleId     String?                 @unique @map("bound_sample_id") @db.Uuid
+  actorId           String?                 @map("actor_id") @db.Uuid
+  graceExpiresAt    DateTime                @map("grace_expires_at") @db.Timestamptz(3)
+  cleanupEligibleAt DateTime?               @map("cleanup_eligible_at") @db.Timestamptz(3)
+  claimToken        String?                 @map("claim_token") @db.Uuid
+  claimGeneration   Int                     @default(0) @map("claim_generation")
+  claimedAt         DateTime?               @map("claimed_at") @db.Timestamptz(3)
+  claimExpiresAt    DateTime?               @map("claim_expires_at") @db.Timestamptz(3)
+  uploadCompletedAt DateTime?               @map("upload_completed_at") @db.Timestamptz(3)
+  attemptCount      Int                     @default(0) @map("attempt_count")
+  maxAttempts       Int                     @default(5) @map("max_attempts")
+  nextAttemptAt     DateTime?               @map("next_attempt_at") @db.Timestamptz(3)
+  lastErrorCode     String?                 @map("last_error_code")
+  cleanedAt         DateTime?               @map("cleaned_at") @db.Timestamptz(3)
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  member            MemberProfile?          @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  boundEnrollment   FaceEnrollment?         @relation(fields: [boundEnrollmentId], references: [id], onDelete: Restrict)
+  boundSample       FaceEnrollmentSample?   @relation(fields: [boundSampleId], references: [id], onDelete: Restrict)
+  actor             User?                   @relation("FaceStorageStagingActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@unique([storageBucket, objectKey])
+  @@index([status, graceExpiresAt])
+  @@index([status, cleanupEligibleAt, nextAttemptAt])
+  @@index([status, claimExpiresAt])
+  @@index([memberId])
+  @@index([boundEnrollmentId])
+  @@map("face_storage_staged_objects")
+}
+
+// Durable server-bound P4 onboarding draft linking verified phone capture samples to the issuing desk session.
+model FaceEnrollmentDraft {
+  id                   String                    @id @default(uuid()) @db.Uuid
+  draftReference       String                    @unique @map("draft_reference")
+  actorId              String                    @map("actor_id") @db.Uuid
+  deskSessionId        String                    @map("desk_session_id") @db.Uuid
+  stationId            String?                   @map("station_id")
+  captureSessionId     String?                   @map("capture_session_id") @db.Uuid
+  status               FaceEnrollmentDraftStatus @default(OPEN)
+  consentConfirmed     Boolean                   @default(true) @map("consent_confirmed")
+  consentAcceptedAt    DateTime                  @map("consent_accepted_at") @db.Timestamptz(3)
+  consentVersion       String                    @map("consent_version")
+  modelVersion         String?                   @map("model_version")
+  preprocessVersion    String?                   @map("preprocess_version")
+  sampleCount          Int                       @default(0) @map("sample_count")
+  identityEmbedding    Float[]                   @default([]) @map("identity_embedding")
+  preparedSamples      Json?                     @map("prepared_samples")
+  consumedMemberId     String?                   @map("consumed_member_id") @db.Uuid
+  consumedEnrollmentId String?                   @map("consumed_enrollment_id") @db.Uuid
+  failureCode          String?                   @map("failure_code")
+  expiresAt            DateTime                  @map("expires_at") @db.Timestamptz(3)
+  createdAt            DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  actor                User                      @relation("FaceEnrollmentDraftActor", fields: [actorId], references: [id], onDelete: Cascade)
+  consumedMember       MemberProfile?            @relation("FaceEnrollmentDraftMember", fields: [consumedMemberId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, deskSessionId, status])
+  @@index([status, expiresAt])
+  @@map("face_enrollment_drafts")
+}
+
+// Durable DB-backed idempotency ledger for P4 enrollment, replacement, atomic member+face creation, and revocation.
+model FaceEnrollmentOperationRecord {
+  id             String   @id @default(uuid()) @db.Uuid
+  operation      String
+  requestId      String   @map("request_id")
+  actorId        String   @map("actor_id") @db.Uuid
+  payloadDigest  String   @map("payload_digest")
+  memberId       String?  @map("member_id") @db.Uuid
+  enrollmentId   String?  @map("enrollment_id") @db.Uuid
+  draftId        String?  @map("draft_id") @db.Uuid
+  responseStatus Int      @map("response_status")
+  responseBody   Json     @map("response_body")
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  actor          User     @relation("FaceEnrollmentOperationActor", fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@unique([operation, requestId])
+  @@index([actorId, createdAt])
+  @@index([expiresAt])
+  @@map("face_enrollment_operation_records")
 }

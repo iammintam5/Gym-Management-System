@@ -48,6 +48,10 @@ export interface CreateMemberRequest {
   gender?: Gender | null;
   dateOfBirth?: string | Date;
   idPhotoUrl?: string | null;
+  /** Optional server-issued P4 onboarding face enrollment draft reference (never client vectors/staged IDs). */
+  faceEnrollmentDraftRef?: string;
+  /** Optional client-generated idempotency key for atomic member + face enrollment creation retries. */
+  idempotencyKey?: string;
 }
 
 export interface UpdateMemberRequest {
@@ -86,6 +90,91 @@ export interface MemberFaceError {
     | 'FACE_INDEX_NOT_READY';
   message: string;
   conflicts?: MemberFaceConflict[];
+}
+
+export enum EnrollmentCaptureTargetType {
+  EXISTING_MEMBER = 'EXISTING_MEMBER',
+  ONBOARDING_DRAFT = 'ONBOARDING_DRAFT',
+}
+
+export enum EnrollmentCaptureSessionStatus {
+  OPEN = 'OPEN',
+  CAPTURED = 'CAPTURED',
+  CANCELLED = 'CANCELLED',
+  EXPIRED = 'EXPIRED',
+  REVOKED = 'REVOKED',
+}
+
+export enum EnrollmentCapturePose {
+  FRONT = 'FRONT',
+  LEFT_SLIGHT = 'LEFT_SLIGHT',
+  RIGHT_SLIGHT = 'RIGHT_SLIGHT',
+}
+
+export interface CreateEnrollmentCaptureSessionRequest {
+  targetType: EnrollmentCaptureTargetType;
+  memberId?: string;
+  draftReference?: string;
+  targetSampleCount?: number;
+  /** Explicit server-recorded biometric consent confirmation (never inferred/auto-checked). */
+  consentConfirmed?: boolean;
+  consentVersion?: string;
+}
+
+/**
+ * Desk-visible capture outcome summary attached to a CAPTURED session for reception review.
+ * Never exposes raw embeddings, storage credentials, or public bucket URLs.
+ */
+export interface EnrollmentCaptureOutcomeSummary {
+  completedAt: string;
+  requestId: string;
+  targetType: EnrollmentCaptureTargetType;
+  memberId: string | null;
+  draftReference: string | null;
+  enrollmentId: string | null;
+  enrollmentRevision: number | null;
+  sampleCount: number;
+  acceptedPoses: EnrollmentCapturePose[];
+  modelVersion: string;
+}
+
+/**
+ * Desk-visible metadata for a bounded P2/P4 enrollment capture session.
+ * Never exposed to unauthenticated or non-owning sessions.
+ */
+export interface EnrollmentCaptureSessionMetadata {
+  captureSessionId: string;
+  stationId: string;
+  grantRevision: number;
+  purpose: import('../checkins').CameraGrantPurpose.ENROLL_CAPTURE;
+  targetType: EnrollmentCaptureTargetType;
+  memberId: string | null;
+  draftReference: string | null;
+  targetSampleCount: number;
+  receivedSampleCount: number;
+  acceptedPoses: EnrollmentCapturePose[];
+  consentConfirmed?: boolean;
+  consentConfirmedAt?: string | null;
+  consentVersion?: string | null;
+  outcomeSummary?: EnrollmentCaptureOutcomeSummary | null;
+  status: EnrollmentCaptureSessionStatus;
+  createdAt: string;
+  expiresAt: string;
+}
+
+/**
+ * Phone-visible capture assignment for an ENROLL_CAPTURE grant holder.
+ * Intentionally omits memberId, portraits, descriptors, and member PII.
+ */
+export interface CameraPhoneCaptureAssignment {
+  captureSessionId: string;
+  stationId: string;
+  grantRevision: number;
+  targetSampleCount: number;
+  receivedSampleCount: number;
+  acceptedPoses: EnrollmentCapturePose[];
+  status: EnrollmentCaptureSessionStatus;
+  expiresAt: string;
 }
 
 export interface MemberDirectoryResponse extends PaginatedMembersResponse {

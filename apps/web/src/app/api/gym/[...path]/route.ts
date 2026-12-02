@@ -1,4 +1,13 @@
 import { NextRequest } from 'next/server';
+import {
+  CAMERA_MEASURE_HEADER,
+  type CAMERA_STATION_V2_RULES,
+} from '@gym/contracts';
+
+const CAMERA_GRANT_HEADER =
+  'x-camera-grant' satisfies (typeof CAMERA_STATION_V2_RULES)['grantHeaderName'];
+const MAX_CAMERA_GRANT_LENGTH =
+  128 satisfies (typeof CAMERA_STATION_V2_RULES)['maxGrantTokenLength'];
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +38,27 @@ async function forward(
   for (const name of ['authorization', 'content-type', 'accept']) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
+  }
+  if (request.headers.get(CAMERA_MEASURE_HEADER) === '1')
+    headers.set(CAMERA_MEASURE_HEADER, '1');
+  const rawCameraGrant = request.headers.get(CAMERA_GRANT_HEADER);
+  if (rawCameraGrant !== null) {
+    const trimmedGrant = rawCameraGrant.trim();
+    if (
+      trimmedGrant.length === 0 ||
+      trimmedGrant.length > MAX_CAMERA_GRANT_LENGTH ||
+      !/^[A-Za-z0-9_-]+$/.test(trimmedGrant)
+    ) {
+      return Response.json(
+        {
+          statusCode: 400,
+          code: 'CAMERA_GRANT_INVALID',
+          message: 'Invalid camera grant header',
+        },
+        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    headers.set(CAMERA_GRANT_HEADER, trimmedGrant);
   }
   const body = ['GET', 'HEAD'].includes(request.method)
     ? undefined

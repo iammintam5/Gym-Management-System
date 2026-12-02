@@ -106,7 +106,12 @@ test(
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     t.after(() => new Promise((resolve) => server.close(resolve)));
     const uri = `http://127.0.0.1:${server.address().port}`;
+    const presenceNet = new faceapi.TinyFaceDetector();
+    t.after(() => {
+      if (presenceNet.isLoaded) presenceNet.dispose();
+    });
     await Promise.all([
+      presenceNet.loadFromUri(uri),
       faceapi.nets.tinyFaceDetector.loadFromUri(uri),
       faceapi.nets.faceLandmark68Net.loadFromUri(uri),
       faceapi.nets.faceRecognitionNet.loadFromUri(uri),
@@ -189,6 +194,35 @@ test(
         ),
       );
       try {
+        const tinyOptions = new faceapi.TinyFaceDetectorOptions({
+          inputSize: 320,
+          scoreThreshold: 0.25,
+        });
+        const blank = faceapi.tf.zeros([240, 320, 3]);
+        try {
+          assert.ok(
+            (await presenceNet.locateFaces(portrait, tinyOptions)).length > 0,
+          );
+          assert.equal(
+            (await presenceNet.locateFaces(blank, tinyOptions)).length,
+            0,
+          );
+          const beforePresence = faceapi.tf.memory().numTensors;
+          await presenceNet.locateFaces(blank, tinyOptions);
+          assert.equal(
+            faceapi.tf.memory().numTensors,
+            beforePresence,
+            'presence inference must release temporary tensors',
+          );
+        } finally {
+          blank.dispose();
+          presenceNet.dispose();
+        }
+        assert.equal(
+          faceapi.nets.tinyFaceDetector.isLoaded,
+          true,
+          'owned detector disposal must preserve legacy model',
+        );
         const face = await runtimeExports.describeFace(portrait);
         assert.equal(face.faceCount, 1);
         assert.equal(face.descriptor.length, 128);

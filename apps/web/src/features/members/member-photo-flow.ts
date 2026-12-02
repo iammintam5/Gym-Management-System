@@ -455,6 +455,10 @@ export interface OnboardingFormFields {
   dob: string;
   password: string;
   photoDataUrl: string;
+  photoCaptureChannel: 'WEBCAM' | 'PHONE';
+  faceDraftReference: string;
+  faceDraftReady: boolean;
+  faceDraftSampleCount: number;
   attachPlan: boolean;
   selectedPlanId: string;
   activationMode: 'TODAY' | 'SCHEDULED';
@@ -478,6 +482,7 @@ export interface OnboardingFlowState {
   createdMemberCache: MemberDetail | null;
   completedResult: OnboardingCompletedOutcome | null;
   sessionId: number;
+  memberRequest?: { fingerprint: string; key: string } | null;
   subscriptionRequest?: { fingerprint: string; key: string } | null;
 }
 
@@ -501,6 +506,10 @@ export function createInitialOnboardingState(
       dob: '',
       password: 'Member@123456',
       photoDataUrl: '',
+      photoCaptureChannel: 'WEBCAM',
+      faceDraftReference: '',
+      faceDraftReady: false,
+      faceDraftSampleCount: 0,
       attachPlan: true,
       selectedPlanId: '',
       activationMode: 'TODAY',
@@ -555,6 +564,10 @@ export type OnboardingIdentityPatch = Partial<
     | 'dob'
     | 'password'
     | 'photoDataUrl'
+    | 'photoCaptureChannel'
+    | 'faceDraftReference'
+    | 'faceDraftReady'
+    | 'faceDraftSampleCount'
   >
 >;
 
@@ -583,18 +596,32 @@ export function updateOnboardingIdentityFields(
   if ('email' in patch) delete nextErrors.email;
   if ('phone' in patch) delete nextErrors.phone;
   if ('password' in patch) delete nextErrors.password;
-  if ('photoDataUrl' in patch) {
+  if ('photoDataUrl' in patch || 'faceDraftReference' in patch) {
     delete nextErrors.conflicts;
     delete nextErrors.general;
   }
+
+  const normalizedPatch: OnboardingIdentityPatch = { ...patch };
+  if (patch.photoDataUrl && patch.photoDataUrl.trim()) {
+    normalizedPatch.faceDraftReference = '';
+    normalizedPatch.faceDraftReady = false;
+    normalizedPatch.faceDraftSampleCount = 0;
+  }
+  if (patch.faceDraftReference && patch.faceDraftReference.trim()) {
+    normalizedPatch.photoDataUrl = '';
+  }
+
   return {
     ...state,
     fields: {
       ...state.fields,
-      ...patch,
+      ...normalizedPatch,
     },
     fieldErrors: nextErrors,
-    cameraNotice: 'photoDataUrl' in patch ? null : state.cameraNotice,
+    cameraNotice:
+      'photoDataUrl' in patch || 'faceDraftReference' in patch
+        ? null
+        : state.cameraNotice,
   };
 }
 
@@ -718,8 +745,28 @@ export async function runOnboardingSubmission(params: {
 
   try {
     if (!activeMember) {
+      const trimmedDraftRef = snapshot.fields.faceDraftReference.trim();
       const trimmedPhoto = snapshot.fields.photoDataUrl.trim();
-      if (trimmedPhoto) {
+
+      if (trimmedDraftRef && !snapshot.fields.faceDraftReady) {
+        const message =
+          'Phiên chụp trên điện thoại chưa hoàn tất 3 góc khuôn mặt. Vui lòng hoàn tất gửi ảnh trên điện thoại hoặc hủy phiên chụp để bỏ qua.';
+        const applied = commit((prev) => ({
+          ...prev,
+          isSubmitting: false,
+          activeStep: 2,
+          cameraNotice: message,
+        }));
+        return applied
+          ? {
+              status: 'photo_invalid',
+              message,
+              faceCount: 0,
+            }
+          : { status: 'abandoned_session' };
+      }
+
+      if (!trimmedDraftRef && trimmedPhoto) {
         const photoCheck = await params.validatePhoto(trimmedPhoto);
         if (!photoCheck.valid) {
           const message =
@@ -743,7 +790,7 @@ export async function runOnboardingSubmission(params: {
       }
 
       const cleanPhone = snapshot.fields.phone.trim().replace(/[\s.-]/g, '');
-      const memberPayload: CreateMemberRequest = {
+      const baseMemberPayload: CreateMemberRequest = {
         fullName: snapshot.fields.fullName.trim(),
         email: snapshot.fields.email.trim().toLowerCase(),
         password: snapshot.fields.password || 'Member@123456',
@@ -752,8 +799,27 @@ export async function runOnboardingSubmission(params: {
         dateOfBirth: snapshot.fields.dob
           ? new Date(snapshot.fields.dob).toISOString()
           : undefined,
-        idPhotoUrl: trimmedPhoto || undefined,
+        ...(trimmedDraftRef
+          ? { faceEnrollmentDraftRef: trimmedDraftRef }
+          : { idPhotoUrl: trimmedPhoto || undefined }),
       };
+
+      let memberPayload = baseMemberPayload;
+      if (trimmedDraftRef) {
+        const memberFingerprint = JSON.stringify(baseMemberPayload);
+        const memberKey =
+          snapshot.memberRequest?.fingerprint === memberFingerprint
+            ? snapshot.memberRequest.key
+            : `mbr_${crypto.randomUUID().replace(/-/g, '')}`;
+        commit((prev) => ({
+          ...prev,
+          memberRequest: { fingerprint: memberFingerprint, key: memberKey },
+        }));
+        memberPayload = {
+          ...baseMemberPayload,
+          idempotencyKey: memberKey,
+        };
+      }
 
       activeMember = await params.createMember(memberPayload);
       if (!isSessionActive()) {
@@ -861,6 +927,8 @@ export async function runOnboardingSubmission(params: {
       if (
         getFaceConflicts(error).length ||
         lower.includes('ảnh') ||
+        lower.includes('khuôn mặt') ||
+        lower.includes('bản nháp') ||
         lower.includes('photo')
       ) {
         return {

@@ -152,6 +152,10 @@ function harness(file, apiClient, options = {}) {
         return { MemberProfileDrawer: 'MemberProfileDrawer' };
       if (name === '@/features/members/face-conflicts')
         return { FaceConflicts: 'FaceConflicts' };
+      if (name === '@/features/members/desk-phone-face-enrollment')
+        return {
+          DeskPhoneFaceEnrollmentPanel: 'DeskPhoneFaceEnrollmentPanel',
+        };
       if (name === '@/components/ui/discard-changes-dialog')
         return { DiscardChangesDialog: 'DiscardChangesDialog' };
       if (name === '@/features/members/photo-validation-client')

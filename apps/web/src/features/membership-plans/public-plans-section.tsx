@@ -93,11 +93,13 @@ export function PublicPlansSection() {
                   .map((ent) => (
                     <li key={`${plan.id}-${ent.service}`}>
                       {ent.serviceName || ent.service}
-                      {ent.limitType === 'COUNT' && ent.limitValue
-                        ? ` (${ent.limitValue} buổi)`
-                        : ent.limitType === 'UNLIMITED'
-                          ? ' (Không giới hạn)'
-                          : ''}
+                      {ent.service === 'GYM_ACCESS'
+                        ? ' (Không giới hạn)'
+                        : ent.limitType === 'COUNT' && ent.limitValue
+                          ? ` (${ent.limitValue} buổi)`
+                          : ent.limitType === 'UNLIMITED'
+                            ? ' (Không giới hạn)'
+                            : ''}
                     </li>
                   ))}
                 <li>Lịch tập linh hoạt mỗi ngày</li>

@@ -1,6 +1,7 @@
 'use client';
 
 import { FaceConflicts } from './face-conflicts';
+import { DeskPhoneFaceEnrollmentPanel } from './desk-phone-face-enrollment';
 
 import { DiscardChangesDialog } from '@/components/ui/discard-changes-dialog';
 import { ModalFrame } from '@/components/ui/modal-frame';
@@ -9,6 +10,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import {
   X,
   Camera,
+  Smartphone,
   Sparkles,
   Copy,
   Check,
@@ -130,9 +132,7 @@ function formatDateVn(date: Date | string): string {
 
 function formatCompactEntitlement(ent: PlanEntitlementItem): string {
   if (ent.service === 'GYM_ACCESS') {
-    return ent.limitType === 'UNLIMITED'
-      ? 'Full Gym'
-      : `${ent.limitValue ?? 0} buổi Gym`;
+    return 'Gym không giới hạn';
   }
   if (ent.service === 'CLASS') {
     return ent.limitType === 'UNLIMITED'
@@ -239,6 +239,9 @@ export function MemberOnboardingModal({
     dob,
     password,
     photoDataUrl,
+    photoCaptureChannel,
+    faceDraftReference,
+    faceDraftReady,
     attachPlan,
     selectedPlanId,
     activationMode,
@@ -495,6 +498,7 @@ export function MemberOnboardingModal({
       phone ||
       dob ||
       photoDataUrl ||
+      faceDraftReference ||
       posNote ||
       password !== 'Member@123456' ||
       gender !== Gender.MALE ||
@@ -816,7 +820,7 @@ export function MemberOnboardingModal({
                             Ảnh định danh cổng
                           </p>
                           <p className="mt-0.5 font-semibold text-white">
-                            {completedResult.member.idPhotoUrl
+                            {completedResult.member.idPhotoUrl || faceDraftReady
                               ? 'Đã xác thực tại quầy'
                               : 'Chụp bổ sung sau'}
                           </p>
@@ -1214,305 +1218,417 @@ export function MemberOnboardingModal({
 
                     {/* BƯỚC 2: BUỒNG CHỤP & CĂN CHỈNH ẢNH THẺ */}
                     {activeStep === 2 && (
-                      <div className="grid grid-cols-1 gap-5 rounded-2xl border border-white/[0.08] bg-[#16161B] p-4 sm:grid-cols-12 sm:items-center">
-                        {/* Khung ngắm chân dung bên trái */}
-                        <div className="flex flex-col items-center sm:col-span-5">
-                          <div
-                            onPointerDown={handlePointerDownFrame}
-                            onPointerMove={handlePointerMoveFrame}
-                            onPointerUp={handlePointerUpFrame}
-                            onPointerCancel={handlePointerUpFrame}
-                            className={cn(
-                              'relative aspect-[3/4] w-44 select-none overflow-hidden rounded-2xl border-2 bg-[#09090B] shadow-inner transition-colors',
-                              cameraActive
-                                ? 'border-[#FF5500]'
-                                : photoValidationStatus === 'valid'
-                                  ? 'border-emerald-500/60'
-                                  : photoValidationStatus === 'invalid'
-                                    ? 'border-amber-500/60'
-                                    : photoDataUrl
-                                      ? 'border-white/25'
-                                      : 'border-white/15',
-                              hasEditableSource &&
-                                !cameraActive &&
-                                !identityLocked
-                                ? 'cursor-grab active:cursor-grabbing'
-                                : '',
-                            )}
-                          >
-                            {cameraActive ? (
-                              <video
-                                ref={videoRef}
-                                autoPlay
-                                playsInline
-                                muted
-                                onLoadedData={markVideoReadyIfLoaded}
-                                onCanPlay={markVideoReadyIfLoaded}
-                                onPlaying={markVideoReadyIfLoaded}
-                                className={cn(
-                                  'h-full w-full object-cover',
-                                  mirrorCamera && '-scale-x-100',
-                                )}
-                              />
-                            ) : photoDataUrl ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={photoDataUrl}
-                                alt={fullName || 'Ảnh thẻ hội viên'}
-                                draggable={false}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center">
-                                <svg
-                                  viewBox="0 0 120 160"
-                                  className="h-28 w-20 text-white/15"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeDasharray="4 4"
-                                >
-                                  <ellipse cx="60" cy="54" rx="24" ry="30" />
-                                  <path d="M18 142 C18 106, 102 106, 102 142" />
-                                </svg>
-                                <span className="mt-1 text-[10px] font-medium text-zinc-400">
-                                  Kéo thả ảnh hoặc bật camera
-                                </span>
-                              </div>
-                            )}
-
-                            {cameraActive && (
-                              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                                <svg
-                                  viewBox="0 0 120 160"
-                                  className="h-full w-full text-white/30"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="1.2"
-                                  strokeDasharray="3 3"
-                                >
-                                  <ellipse cx="60" cy="58" rx="27" ry="34" />
-                                  <path d="M16 148 C16 110, 104 110, 104 148" />
-                                </svg>
-                              </div>
-                            )}
-
-                            {cameraActive && !cameraFrameReady && (
-                              <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
-                                <span className="rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-medium text-zinc-200">
-                                  Đang mở khung hình camera...
-                                </span>
-                              </div>
-                            )}
-
-                            <div className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 border-t-2 border-l-2 border-[#FF5500]" />
-                            <div className="pointer-events-none absolute top-2.5 right-2.5 h-3.5 w-3.5 border-t-2 border-r-2 border-[#FF5500]" />
-                            <div className="pointer-events-none absolute bottom-2.5 left-2.5 h-3.5 w-3.5 border-b-2 border-l-2 border-[#FF5500]" />
-                            <div className="pointer-events-none absolute right-2.5 bottom-2.5 h-3.5 w-3.5 border-r-2 border-b-2 border-[#FF5500]" />
-
-                            {countdownSec !== null && (
-                              <div className="absolute inset-0 flex items-center justify-center bg-black/50 backdrop-blur-[1px]">
-                                <span className="font-heading text-5xl font-bold text-[#FF5500] animate-ping">
-                                  {countdownSec}
-                                </span>
-                              </div>
-                            )}
-
-                            {shutterFlash && (
-                              <div className="absolute inset-0 bg-white/90 transition-opacity" />
-                            )}
-
-                            {hasEditableSource &&
-                              !cameraActive &&
-                              !identityLocked && (
-                                <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-medium text-zinc-200">
-                                    <Move className="h-2.5 w-2.5 text-[#FF5500]" />
-                                    Kéo để căn mặt
-                                  </span>
-                                </div>
-                              )}
-                          </div>
-                        </div>
-
-                        {/* Điều khiển Camera & Zoom bên phải */}
-                        <div className="space-y-3.5 sm:col-span-7">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <span className="text-xs font-bold uppercase tracking-wider text-white">
-                                Ảnh ID Check-in tại cổng
-                              </span>
-                              <p className="text-[11px] text-zinc-400">
-                                Chụp Webcam đối chiếu khuôn mặt khi Check-in qua
-                                cổng
-                              </p>
-                            </div>
-                            {photoDataUrl &&
-                              !cameraActive &&
-                              !identityLocked && (
-                                <button
-                                  type="button"
-                                  onClick={handleClearPhoto}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-1 text-[11px] font-medium text-red-400 hover:bg-red-500/20"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                  Xoá ảnh
-                                </button>
-                              )}
-                          </div>
-
-                          {!cameraActive ? (
-                            <div className="grid gap-2.5">
-                              <button
-                                type="button"
-                                disabled={identityLocked}
-                                onClick={() => void startWebcam()}
-                                className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-[#FF5500]/50 bg-[#FF5500]/15 p-3 text-xs font-semibold text-white transition-colors hover:bg-[#FF5500]/25 disabled:cursor-not-allowed disabled:opacity-50"
-                              >
-                                <Camera className="h-4 w-4 text-[#FF5500]" />
-                                <span>
-                                  {photoDataUrl
-                                    ? 'Chụp lại Webcam'
-                                    : 'Mở Webcam quầy'}
-                                </span>
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="space-y-2 rounded-xl border border-white/10 bg-[#121216] p-2.5">
-                              {cameraDevices.length > 1 && (
-                                <select
-                                  value={selectedDeviceId}
-                                  onChange={(e) => {
-                                    setSelectedDeviceId(e.target.value);
-                                    void startWebcam(e.target.value);
-                                  }}
-                                  aria-label="Chọn thiết bị camera"
-                                  className="h-8 w-full rounded-lg border border-white/10 bg-[#18181C] px-2.5 text-xs text-white focus:border-[#FF5500] focus:outline-none"
-                                >
-                                  {cameraDevices.map((dev, i) => (
-                                    <option
-                                      key={dev.deviceId}
-                                      value={dev.deviceId}
-                                    >
-                                      {dev.label || `Camera ${i + 1}`}
-                                    </option>
-                                  ))}
-                                </select>
-                              )}
-
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={executeFrameCapture}
-                                  disabled={
-                                    countdownSec !== null || !cameraFrameReady
-                                  }
-                                  className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-[#FF5500] px-2.5 text-xs font-semibold text-white hover:bg-[#E64D00] disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                  <Camera className="h-3.5 w-3.5" />
-                                  {cameraFrameReady
-                                    ? 'Chụp ngay'
-                                    : 'Đang mở...'}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleCountdownCapture}
-                                  disabled={
-                                    countdownSec !== null || !cameraFrameReady
-                                  }
-                                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/15 bg-[#18181C] px-2.5 text-xs font-semibold text-zinc-200 hover:border-[#FF5500] disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                  <Timer className="h-3.5 w-3.5 text-[#FF5500]" />
-                                  Đếm ngược
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setMirrorCamera((prev) => !prev)
-                                  }
-                                  aria-label="Lật gương xem trước camera"
-                                  className={cn(
-                                    'inline-flex h-8 items-center rounded-lg border px-2 text-xs',
-                                    mirrorCamera
-                                      ? 'border-[#FF5500]/50 bg-[#FF5500]/10 text-[#FF5500]'
-                                      : 'border-white/10 bg-[#18181C] text-zinc-400',
-                                  )}
-                                >
-                                  <FlipHorizontal className="h-3.5 w-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={stopWebcam}
-                                  className="inline-flex h-8 items-center rounded-lg border border-white/10 px-2 text-xs text-zinc-400 hover:text-white"
-                                >
-                                  Đóng
-                                </button>
-                              </div>
-                            </div>
-                          )}
-
-                          {hasEditableSource &&
-                            !cameraActive &&
-                            !identityLocked && (
-                              <div className="rounded-xl border border-white/[0.08] bg-[#121216] px-3 py-2 space-y-1.5">
-                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-300">
-                                  <ZoomIn className="h-3 w-3 text-[#FF5500]" />
-                                  Phóng to &amp; căn khung chân dung
-                                </span>
-                                <input
-                                  type="range"
-                                  min={1}
-                                  max={2.5}
-                                  step={0.05}
-                                  value={cropZoom}
-                                  onChange={(e) =>
-                                    handleZoomChange(Number(e.target.value))
-                                  }
-                                  aria-label="Mức phóng to ảnh chân dung"
-                                  className="h-1.5 w-full cursor-pointer accent-[#FF5500]"
-                                />
-                              </div>
-                            )}
-
-                          {cameraNotice && (
-                            <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-300">
-                              {cameraNotice}
-                            </p>
-                          )}
-
-                          {photoDataUrl &&
-                            !cameraActive &&
-                            photoValidationMessage && (
-                              <p
-                                className={cn(
-                                  'rounded-lg border px-3 py-1.5 text-[11px] font-medium',
-                                  photoValidationStatus === 'valid'
-                                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                                    : photoValidationStatus === 'checking'
-                                      ? 'border-white/10 bg-white/[0.04] text-zinc-300'
-                                      : 'border-amber-500/30 bg-amber-500/10 text-amber-300',
-                                )}
-                              >
-                                {photoValidationMessage}
-                              </p>
-                            )}
-
-                          <div className="flex items-center justify-between pt-0.5">
-                            <span className="text-[11px] text-zinc-500">
-                              Hội viên chưa có mặt tại quầy?
-                            </span>
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-zinc-300">
+                            Phương thức thu ảnh nhận diện
+                          </span>
+                          <div className="inline-flex rounded-lg border border-white/10 bg-[#16161B] p-0.5">
                             <button
                               type="button"
+                              disabled={identityLocked}
+                              onClick={() =>
+                                setFlow((prev) =>
+                                  updateOnboardingIdentityFields(prev, {
+                                    photoCaptureChannel: 'WEBCAM',
+                                  }),
+                                )
+                              }
+                              className={cn(
+                                'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50',
+                                photoCaptureChannel === 'WEBCAM'
+                                  ? 'bg-[#FF5500] text-white'
+                                  : 'text-zinc-400 hover:text-white',
+                              )}
+                            >
+                              <Camera className="h-3 w-3" />
+                              Webcam tại quầy
+                            </button>
+                            <button
+                              type="button"
+                              disabled={identityLocked}
                               onClick={() => {
                                 stopWebcam();
-                                setActiveStep(3);
+                                setFlow((prev) =>
+                                  updateOnboardingIdentityFields(prev, {
+                                    photoCaptureChannel: 'PHONE',
+                                  }),
+                                );
                               }}
-                              className="text-xs font-semibold text-[#FF5500] hover:underline"
+                              className={cn(
+                                'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50',
+                                photoCaptureChannel === 'PHONE'
+                                  ? 'bg-[#FF5500] text-white'
+                                  : 'text-zinc-400 hover:text-white',
+                              )}
                             >
-                              Bỏ qua &amp; chụp khi check-in →
+                              <Smartphone className="h-3 w-3" />
+                              Điện thoại quầy (3 góc)
                             </button>
                           </div>
                         </div>
+
+                        {photoCaptureChannel === 'PHONE' ? (
+                          <div className="space-y-2.5">
+                            <DeskPhoneFaceEnrollmentPanel
+                              mode="ONBOARDING_DRAFT"
+                              disabled={identityLocked}
+                              activeDraftRef={faceDraftReference || null}
+                              onDraftBindingChange={(binding) =>
+                                setFlow((prev) =>
+                                  updateOnboardingIdentityFields(prev, {
+                                    faceDraftReference:
+                                      binding.draftReference ?? '',
+                                    faceDraftReady: binding.ready,
+                                    faceDraftSampleCount: binding.sampleCount,
+                                    ...(binding.draftReference
+                                      ? { photoDataUrl: '' }
+                                      : {}),
+                                  }),
+                                )
+                              }
+                            />
+
+                            {cameraNotice && (
+                              <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-300">
+                                {cameraNotice}
+                              </p>
+                            )}
+
+                            <div className="flex items-center justify-between pt-0.5">
+                              <span className="text-[11px] text-zinc-500">
+                                Chưa chụp ngay trên điện thoại?
+                              </span>
+                              <button
+                                type="button"
+                                disabled={
+                                  identityLocked ||
+                                  (Boolean(faceDraftReference) &&
+                                    !faceDraftReady)
+                                }
+                                onClick={() => setActiveStep(3)}
+                                className="text-xs font-semibold text-[#FF5500] hover:underline disabled:opacity-50"
+                              >
+                                {faceDraftReady
+                                  ? 'Tiếp tục chọn gói tập →'
+                                  : 'Bỏ qua & chụp khi check-in →'}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-1 gap-5 rounded-2xl border border-white/[0.08] bg-[#16161B] p-4 sm:grid-cols-12 sm:items-center">
+                            {/* Khung ngắm chân dung bên trái */}
+                            <div className="flex flex-col items-center sm:col-span-5">
+                              <div
+                                onPointerDown={handlePointerDownFrame}
+                                onPointerMove={handlePointerMoveFrame}
+                                onPointerUp={handlePointerUpFrame}
+                                onPointerCancel={handlePointerUpFrame}
+                                className={cn(
+                                  'relative aspect-[3/4] w-44 select-none overflow-hidden rounded-2xl border-2 bg-[#09090B] shadow-inner transition-colors',
+                                  cameraActive
+                                    ? 'border-[#FF5500]'
+                                    : photoValidationStatus === 'valid'
+                                      ? 'border-emerald-500/60'
+                                      : photoValidationStatus === 'invalid'
+                                        ? 'border-amber-500/60'
+                                        : photoDataUrl
+                                          ? 'border-white/25'
+                                          : 'border-white/15',
+                                  hasEditableSource &&
+                                    !cameraActive &&
+                                    !identityLocked
+                                    ? 'cursor-grab active:cursor-grabbing'
+                                    : '',
+                                )}
+                              >
+                                {cameraActive ? (
+                                  <video
+                                    ref={videoRef}
+                                    autoPlay
+                                    playsInline
+                                    muted
+                                    onLoadedData={markVideoReadyIfLoaded}
+                                    onCanPlay={markVideoReadyIfLoaded}
+                                    onPlaying={markVideoReadyIfLoaded}
+                                    className={cn(
+                                      'h-full w-full object-cover',
+                                      mirrorCamera && '-scale-x-100',
+                                    )}
+                                  />
+                                ) : photoDataUrl ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={photoDataUrl}
+                                    alt={fullName || 'Ảnh thẻ hội viên'}
+                                    draggable={false}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center">
+                                    <svg
+                                      viewBox="0 0 120 160"
+                                      className="h-28 w-20 text-white/15"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                      strokeDasharray="4 4"
+                                    >
+                                      <ellipse
+                                        cx="60"
+                                        cy="54"
+                                        rx="24"
+                                        ry="30"
+                                      />
+                                      <path d="M18 142 C18 106, 102 106, 102 142" />
+                                    </svg>
+                                    <span className="mt-1 text-[10px] font-medium text-zinc-400">
+                                      Kéo thả ảnh hoặc bật camera
+                                    </span>
+                                  </div>
+                                )}
+
+                                {cameraActive && (
+                                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                                    <svg
+                                      viewBox="0 0 120 160"
+                                      className="h-full w-full text-white/30"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="1.2"
+                                      strokeDasharray="3 3"
+                                    >
+                                      <ellipse
+                                        cx="60"
+                                        cy="58"
+                                        rx="27"
+                                        ry="34"
+                                      />
+                                      <path d="M16 148 C16 110, 104 110, 104 148" />
+                                    </svg>
+                                  </div>
+                                )}
+
+                                {cameraActive && !cameraFrameReady && (
+                                  <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
+                                    <span className="rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-medium text-zinc-200">
+                                      Đang mở khung hình camera...
+                                    </span>
+                                  </div>
+                                )}
+
+                                <div className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 border-t-2 border-l-2 border-[#FF5500]" />
+                                <div className="pointer-events-none absolute top-2.5 right-2.5 h-3.5 w-3.5 border-t-2 border-r-2 border-[#FF5500]" />
+                                <div className="pointer-events-none absolute bottom-2.5 left-2.5 h-3.5 w-3.5 border-b-2 border-l-2 border-[#FF5500]" />
+                                <div className="pointer-events-none absolute right-2.5 bottom-2.5 h-3.5 w-3.5 border-r-2 border-b-2 border-[#FF5500]" />
+
+                                {countdownSec !== null && (
+                                  <div className="absolute inset-0 flex items-center justify-center bg-black/50 backdrop-blur-[1px]">
+                                    <span className="font-heading text-5xl font-bold text-[#FF5500] animate-ping">
+                                      {countdownSec}
+                                    </span>
+                                  </div>
+                                )}
+
+                                {shutterFlash && (
+                                  <div className="absolute inset-0 bg-white/90 transition-opacity" />
+                                )}
+
+                                {hasEditableSource &&
+                                  !cameraActive &&
+                                  !identityLocked && (
+                                    <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-medium text-zinc-200">
+                                        <Move className="h-2.5 w-2.5 text-[#FF5500]" />
+                                        Kéo để căn mặt
+                                      </span>
+                                    </div>
+                                  )}
+                              </div>
+                            </div>
+
+                            {/* Điều khiển Camera & Zoom bên phải */}
+                            <div className="space-y-3.5 sm:col-span-7">
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <span className="text-xs font-bold uppercase tracking-wider text-white">
+                                    Ảnh ID Check-in tại cổng
+                                  </span>
+                                  <p className="text-[11px] text-zinc-400">
+                                    Chụp Webcam đối chiếu khuôn mặt khi Check-in
+                                    qua cổng
+                                  </p>
+                                </div>
+                                {photoDataUrl &&
+                                  !cameraActive &&
+                                  !identityLocked && (
+                                    <button
+                                      type="button"
+                                      onClick={handleClearPhoto}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-1 text-[11px] font-medium text-red-400 hover:bg-red-500/20"
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                      Xoá ảnh
+                                    </button>
+                                  )}
+                              </div>
+
+                              {!cameraActive ? (
+                                <div className="grid gap-2.5">
+                                  <button
+                                    type="button"
+                                    disabled={identityLocked}
+                                    onClick={() => void startWebcam()}
+                                    className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-[#FF5500]/50 bg-[#FF5500]/15 p-3 text-xs font-semibold text-white transition-colors hover:bg-[#FF5500]/25 disabled:cursor-not-allowed disabled:opacity-50"
+                                  >
+                                    <Camera className="h-4 w-4 text-[#FF5500]" />
+                                    <span>
+                                      {photoDataUrl
+                                        ? 'Chụp lại Webcam'
+                                        : 'Mở Webcam quầy'}
+                                    </span>
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="space-y-2 rounded-xl border border-white/10 bg-[#121216] p-2.5">
+                                  {cameraDevices.length > 1 && (
+                                    <select
+                                      value={selectedDeviceId}
+                                      onChange={(e) => {
+                                        setSelectedDeviceId(e.target.value);
+                                        void startWebcam(e.target.value);
+                                      }}
+                                      aria-label="Chọn thiết bị camera"
+                                      className="h-8 w-full rounded-lg border border-white/10 bg-[#18181C] px-2.5 text-xs text-white focus:border-[#FF5500] focus:outline-none"
+                                    >
+                                      {cameraDevices.map((dev, i) => (
+                                        <option
+                                          key={dev.deviceId}
+                                          value={dev.deviceId}
+                                        >
+                                          {dev.label || `Camera ${i + 1}`}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  )}
+
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={executeFrameCapture}
+                                      disabled={
+                                        countdownSec !== null ||
+                                        !cameraFrameReady
+                                      }
+                                      className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-[#FF5500] px-2.5 text-xs font-semibold text-white hover:bg-[#E64D00] disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                      <Camera className="h-3.5 w-3.5" />
+                                      {cameraFrameReady
+                                        ? 'Chụp ngay'
+                                        : 'Đang mở...'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={handleCountdownCapture}
+                                      disabled={
+                                        countdownSec !== null ||
+                                        !cameraFrameReady
+                                      }
+                                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/15 bg-[#18181C] px-2.5 text-xs font-semibold text-zinc-200 hover:border-[#FF5500] disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                      <Timer className="h-3.5 w-3.5 text-[#FF5500]" />
+                                      Đếm ngược
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setMirrorCamera((prev) => !prev)
+                                      }
+                                      aria-label="Lật gương xem trước camera"
+                                      className={cn(
+                                        'inline-flex h-8 items-center rounded-lg border px-2 text-xs',
+                                        mirrorCamera
+                                          ? 'border-[#FF5500]/50 bg-[#FF5500]/10 text-[#FF5500]'
+                                          : 'border-white/10 bg-[#18181C] text-zinc-400',
+                                      )}
+                                    >
+                                      <FlipHorizontal className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={stopWebcam}
+                                      className="inline-flex h-8 items-center rounded-lg border border-white/10 px-2 text-xs text-zinc-400 hover:text-white"
+                                    >
+                                      Đóng
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+
+                              {hasEditableSource &&
+                                !cameraActive &&
+                                !identityLocked && (
+                                  <div className="rounded-xl border border-white/[0.08] bg-[#121216] px-3 py-2 space-y-1.5">
+                                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-300">
+                                      <ZoomIn className="h-3 w-3 text-[#FF5500]" />
+                                      Phóng to &amp; căn khung chân dung
+                                    </span>
+                                    <input
+                                      type="range"
+                                      min={1}
+                                      max={2.5}
+                                      step={0.05}
+                                      value={cropZoom}
+                                      onChange={(e) =>
+                                        handleZoomChange(Number(e.target.value))
+                                      }
+                                      aria-label="Mức phóng to ảnh chân dung"
+                                      className="h-1.5 w-full cursor-pointer accent-[#FF5500]"
+                                    />
+                                  </div>
+                                )}
+
+                              {cameraNotice && (
+                                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-300">
+                                  {cameraNotice}
+                                </p>
+                              )}
+
+                              {photoDataUrl &&
+                                !cameraActive &&
+                                photoValidationMessage && (
+                                  <p
+                                    className={cn(
+                                      'rounded-lg border px-3 py-1.5 text-[11px] font-medium',
+                                      photoValidationStatus === 'valid'
+                                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                                        : photoValidationStatus === 'checking'
+                                          ? 'border-white/10 bg-white/[0.04] text-zinc-300'
+                                          : 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+                                    )}
+                                  >
+                                    {photoValidationMessage}
+                                  </p>
+                                )}
+
+                              <div className="flex items-center justify-between pt-0.5">
+                                <span className="text-[11px] text-zinc-500">
+                                  Hội viên chưa có mặt tại quầy?
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    stopWebcam();
+                                    setActiveStep(3);
+                                  }}
+                                  className="text-xs font-semibold text-[#FF5500] hover:underline"
+                                >
+                                  Bỏ qua &amp; chụp khi check-in →
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -1929,10 +2045,10 @@ export function MemberOnboardingModal({
                     className={cn(
                       'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
                       completedResult
-                        ? completedResult.member.idPhotoUrl
+                        ? completedResult.member.idPhotoUrl || faceDraftReady
                           ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
                           : 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                        : photoValidationStatus === 'valid'
+                        : faceDraftReady || photoValidationStatus === 'valid'
                           ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
                           : photoValidationStatus === 'checking'
                             ? 'border-white/15 bg-white/[0.05] text-zinc-300'
@@ -1940,16 +2056,18 @@ export function MemberOnboardingModal({
                     )}
                   >
                     {completedResult
-                      ? completedResult.member.idPhotoUrl
+                      ? completedResult.member.idPhotoUrl || faceDraftReady
                         ? 'Đã lưu ảnh ID'
                         : 'Chưa có ảnh ID'
-                      : photoValidationStatus === 'valid'
-                        ? 'Ảnh hợp lệ (1 khuôn mặt)'
-                        : photoValidationStatus === 'checking'
-                          ? 'Đang kiểm tra ảnh...'
-                          : photoDataUrl
-                            ? 'Ảnh cần kiểm tra lại'
-                            : 'Chưa có ảnh ID'}
+                      : faceDraftReady
+                        ? 'Đã thu 3 góc khuôn mặt'
+                        : photoValidationStatus === 'valid'
+                          ? 'Ảnh hợp lệ (1 khuôn mặt)'
+                          : photoValidationStatus === 'checking'
+                            ? 'Đang kiểm tra ảnh...'
+                            : photoDataUrl
+                              ? 'Ảnh cần kiểm tra lại'
+                              : 'Chưa có ảnh ID'}
                   </span>
                 </div>
 

@@ -2,31 +2,55 @@ import { resolveEffectiveStatus } from '../subscriptions/helpers/subscription-st
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
 import type { Prisma } from '@gym/database';
-import type {
-  MemberDirectoryResponse,
-  MemberDirectorySummaryResponse,
+import {
+  CameraStationErrorCode,
+  Gender,
+  UserRole,
+  type AuthUser,
+  type MemberDetail,
+  type MemberDirectoryResponse,
+  type MemberDirectorySummaryResponse,
+  type PaginatedMembersResponse,
 } from '@gym/contracts';
 import { memberCodeRange } from '../common/member-code';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { FaceEnrollmentService } from '../face-recognition/face-enrollment.service';
-import {
-  Gender,
-  UserRole,
-  type MemberDetail,
-  type PaginatedMembersResponse,
-} from '@gym/contracts';
+import { FaceEnrollmentV2Service } from '../face-recognition/v2/face-enrollment-v2.service';
+import { FACE_ENROLLMENT_TRANSACTION_OPTIONS } from '../face-recognition/v2/face-enrollment-transaction.options';
 import { DatabaseService } from '../database/database.module';
 import type { CreateMemberDto } from './dto/create-member.dto';
 import type { UpdateMemberDto } from './dto/update-member.dto';
 import type { UpdateMemberSelfDto } from './dto/update-member-self.dto';
 import type { QueryMembersDto } from './dto/query-members.dto';
+
+const DEFAULT_INITIAL_MEMBER_PASSWORD = 'Member@123456';
+const DESK_CREATE_MEMBER_OPERATION = 'DESK_CREATE_MEMBER';
+const LEGACY_DESK_CREATE_MEMBER_OPERATIONS = [
+  'DESK_CREATE_MEMBER_WITH_FACE',
+  'DESK_CREATE_MEMBER_NO_FACE',
+] as const;
+
+interface NormalizedMemberRegistrationInput {
+  email: string;
+  fullName: string;
+  phone: string | null;
+  gender: Gender | null;
+  dateOfBirthIsoDate: string | null;
+  dateOfBirthForDb: Date | null;
+  effectivePassword: string;
+  faceEnrollmentDraftRef: string | null;
+  idempotencyKey: string | null;
+}
 
 @Injectable()
 export class MembersService {
@@ -36,6 +60,8 @@ export class MembersService {
     private readonly db: DatabaseService,
     private readonly faces: FaceEnrollmentService,
     private readonly subscriptions: SubscriptionsService,
+    @Optional()
+    private readonly faceEnrollmentV2?: FaceEnrollmentV2Service,
   ) {}
 
   private mapMemberDetail(profile: {
@@ -142,26 +168,282 @@ export class MembersService {
     throw error;
   }
 
-  async create(dto: CreateMemberDto, actorId?: string): Promise<MemberDetail> {
+  private normalizeRegistrationInput(
+    dto: CreateMemberDto,
+  ): NormalizedMemberRegistrationInput {
+    const email = dto.email.trim().toLowerCase();
+    const fullName = dto.fullName.trim();
+    const phone = dto.phone?.trim() || null;
+    const gender = dto.gender ? (dto.gender as Gender) : null;
+
+    let dateOfBirthIsoDate: string | null = null;
+    let dateOfBirthForDb: Date | null = null;
+    if (dto.dateOfBirth !== undefined && dto.dateOfBirth !== null) {
+      const trimmedDob = dto.dateOfBirth.trim();
+      if (trimmedDob.length > 0) {
+        const parsed = new Date(trimmedDob);
+        if (Number.isNaN(parsed.getTime())) {
+          throw new BadRequestException(
+            'Date of birth must be a valid ISO date string',
+          );
+        }
+        dateOfBirthIsoDate = parsed.toISOString().split('T')[0]!;
+        dateOfBirthForDb = new Date(`${dateOfBirthIsoDate}T00:00:00.000Z`);
+      }
+    }
+
+    // Documented default & normalization semantics: trimmed password when non-empty,
+    // otherwise falls back to DEFAULT_INITIAL_MEMBER_PASSWORD ('Member@123456').
+    const effectivePassword =
+      dto.password?.trim() || DEFAULT_INITIAL_MEMBER_PASSWORD;
+    const faceEnrollmentDraftRef = dto.faceEnrollmentDraftRef?.trim() || null;
+    const idempotencyKey = dto.idempotencyKey?.trim() || null;
+
+    return {
+      email,
+      fullName,
+      phone,
+      gender,
+      dateOfBirthIsoDate,
+      dateOfBirthForDb,
+      effectivePassword,
+      faceEnrollmentDraftRef,
+      idempotencyKey,
+    };
+  }
+
+  async create(
+    dto: CreateMemberDto,
+    actorId?: string,
+    callerUser?: AuthUser,
+    options?: {
+      beforeCommitHook?: (tx: Prisma.TransactionClient) => Promise<void>;
+    },
+  ): Promise<MemberDetail> {
+    if (dto.idPhotoUrl && dto.faceEnrollmentDraftRef) {
+      throw new BadRequestException(
+        'Cannot combine legacy idPhotoUrl and faceEnrollmentDraftRef in the same member registration.',
+      );
+    }
+
+    const normalized = this.normalizeRegistrationInput(dto);
+    const { email } = normalized;
+
+    if (normalized.faceEnrollmentDraftRef) {
+      if (!this.faceEnrollmentV2) {
+        throw new ServiceUnavailableException(
+          'Dịch vụ đăng ký khuôn mặt thế hệ mới chưa sẵn sàng.',
+        );
+      }
+      if (!callerUser) {
+        throw new HttpException(
+          {
+            statusCode: HttpStatus.UNAUTHORIZED,
+            code: CameraStationErrorCode.AUTH_SESSION_REQUIRED,
+            message: 'Yêu cầu phiên đăng nhập xác thực tại quầy lễ tân.',
+          },
+          HttpStatus.UNAUTHORIZED,
+        );
+      }
+
+      const payloadDigest = normalized.idempotencyKey
+        ? this.faceEnrollmentV2.computeMemberRegistrationDigest({
+            operation: DESK_CREATE_MEMBER_OPERATION,
+            actorId: callerUser.id,
+            requestId: normalized.idempotencyKey,
+            email: normalized.email,
+            fullName: normalized.fullName,
+            phone: normalized.phone,
+            gender: normalized.gender,
+            dateOfBirth: normalized.dateOfBirthIsoDate,
+            registrationMode: 'FACE_V2_DRAFT',
+            faceEnrollmentDraftRef: normalized.faceEnrollmentDraftRef,
+            legacyPhotoVersion: null,
+            effectivePassword: normalized.effectivePassword,
+          })
+        : null;
+
+      const passwordHash = await bcrypt.hash(normalized.effectivePassword, 10);
+      const memberRole = await this.db.client.role.findUnique({
+        where: { code: UserRole.MEMBER },
+      });
+      if (!memberRole) {
+        throw new BadRequestException(
+          'MEMBER role is not initialized in database',
+        );
+      }
+
+      try {
+        const now = new Date();
+        const txResult = await this.db.client.$transaction(async (tx) => {
+          await this.faceEnrollmentV2!.assertActiveStaffCallerInTx(
+            tx,
+            callerUser,
+            now,
+          );
+
+          if (normalized.idempotencyKey && payloadDigest) {
+            const replayed =
+              await this.faceEnrollmentV2!.checkDurableOperationInTx<MemberDetail>(
+                tx,
+                {
+                  operation: DESK_CREATE_MEMBER_OPERATION,
+                  requestId: normalized.idempotencyKey,
+                  actorId: callerUser.id,
+                  payloadDigest,
+                  legacyOperations: LEGACY_DESK_CREATE_MEMBER_OPERATIONS,
+                },
+              );
+            if (replayed) {
+              return {
+                memberDetail: replayed,
+                publishAfterCommit: null as (() => void) | null,
+                replayed: true,
+              };
+            }
+          }
+
+          const prepared =
+            await this.faceEnrollmentV2!.prepareOnboardingDraftActivationInTx(
+              tx,
+              {
+                draftReference: normalized.faceEnrollmentDraftRef!,
+                callerUser,
+                now,
+              },
+            );
+
+          const existingUser = await tx.user.findUnique({
+            where: { email },
+          });
+          if (existingUser) {
+            throw new ConflictException('Email already in use');
+          }
+
+          const user = await tx.user.create({
+            data: {
+              email,
+              passwordHash,
+              isActive: true,
+            },
+          });
+
+          await tx.userRoleAssignment.create({
+            data: {
+              userId: user.id,
+              roleId: memberRole.id,
+            },
+          });
+
+          const profile = await tx.memberProfile.create({
+            data: {
+              userId: user.id,
+              fullName: normalized.fullName,
+              phone: normalized.phone,
+              gender: normalized.gender,
+              dateOfBirth: normalized.dateOfBirthForDb,
+              idPhotoUrl: null,
+              facePhotoVersion: null,
+            },
+            include: {
+              user: {
+                include: {
+                  roles: {
+                    include: {
+                      role: true,
+                    },
+                  },
+                },
+              },
+            },
+          });
+
+          const activated = await prepared.activateForCreatedMember(
+            profile.id,
+            options?.beforeCommitHook,
+          );
+          const memberDetail = this.mapMemberDetail(profile);
+
+          if (normalized.idempotencyKey && payloadDigest) {
+            await this.faceEnrollmentV2!.saveDurableOperationInTx(tx, {
+              operation: DESK_CREATE_MEMBER_OPERATION,
+              requestId: normalized.idempotencyKey,
+              actorId: callerUser.id,
+              payloadDigest,
+              memberId: profile.id,
+              enrollmentId: activated.enrollment.id,
+              draftId: prepared.draftId,
+              responseStatus: HttpStatus.CREATED,
+              responseBody: memberDetail,
+              now,
+            });
+          }
+
+          return {
+            memberDetail,
+            publishAfterCommit: activated.publishAfterCommit,
+            replayed: false,
+          };
+        }, FACE_ENROLLMENT_TRANSACTION_OPTIONS);
+
+        if (!txResult.replayed && txResult.publishAfterCommit) {
+          txResult.publishAfterCommit();
+          this.logger.log(
+            `Created new member with v2 face enrollment: ${txResult.memberDetail.fullName} (${email})`,
+          );
+        }
+        return txResult.memberDetail;
+      } catch (error) {
+        await this.faceEnrollmentV2.markDraftFailedAndCompensateAfterRollback({
+          draftReference: normalized.faceEnrollmentDraftRef,
+          error,
+        });
+        this.handlePrismaError(error);
+      }
+    }
+
     const face = dto.idPhotoUrl
       ? await this.faces.recognizer.prepare(dto.idPhotoUrl)
       : null;
     const normalizedPhoto = face?.photo ?? null;
-    const email = dto.email.trim().toLowerCase();
 
-    // Check existing user email
-    const existingUser = await this.db.client.user.findUnique({
-      where: { email },
-    });
-    if (existingUser) {
-      throw new ConflictException('Email already in use');
+    const effectiveActorId = callerUser?.id ?? actorId;
+    if (normalized.idempotencyKey && !this.faceEnrollmentV2) {
+      throw new ServiceUnavailableException(
+        'Dịch vụ đối chiếu khóa chống gửi trùng chưa sẵn sàng.',
+      );
+    }
+    if (normalized.idempotencyKey && !effectiveActorId) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.UNAUTHORIZED,
+          code: CameraStationErrorCode.AUTH_SESSION_REQUIRED,
+          message: 'Yêu cầu phiên đăng nhập xác thực tại quầy lễ tân.',
+        },
+        HttpStatus.UNAUTHORIZED,
+      );
     }
 
-    // Hash password
-    const rawPassword = dto.password?.trim() || 'Member@123456';
-    const passwordHash = await bcrypt.hash(rawPassword, 10);
+    const nonDraftPayloadDigest =
+      normalized.idempotencyKey && this.faceEnrollmentV2 && effectiveActorId
+        ? this.faceEnrollmentV2.computeMemberRegistrationDigest({
+            operation: DESK_CREATE_MEMBER_OPERATION,
+            actorId: effectiveActorId,
+            requestId: normalized.idempotencyKey,
+            email: normalized.email,
+            fullName: normalized.fullName,
+            phone: normalized.phone,
+            gender: normalized.gender,
+            dateOfBirth: normalized.dateOfBirthIsoDate,
+            registrationMode: face ? 'LEGACY_ID_PHOTO' : 'NO_PHOTO',
+            faceEnrollmentDraftRef: null,
+            legacyPhotoVersion: face?.photoVersion ?? null,
+            effectivePassword: normalized.effectivePassword,
+          })
+        : null;
 
-    // Retrieve MEMBER role
+    const passwordHash = await bcrypt.hash(normalized.effectivePassword, 10);
+
     const memberRole = await this.db.client.role.findUnique({
       where: { code: UserRole.MEMBER },
     });
@@ -171,8 +453,43 @@ export class MembersService {
       );
     }
 
+    if (!nonDraftPayloadDigest) {
+      // Check existing user email upfront on non-idempotent path
+      const existingUser = await this.db.client.user.findUnique({
+        where: { email },
+      });
+      if (existingUser) {
+        throw new ConflictException('Email already in use');
+      }
+    }
+
     try {
-      const createdProfile = await this.db.client.$transaction(async (tx) => {
+      const txOutcome = await this.db.client.$transaction(async (tx) => {
+        if (
+          nonDraftPayloadDigest &&
+          normalized.idempotencyKey &&
+          effectiveActorId
+        ) {
+          const replayed =
+            await this.faceEnrollmentV2!.checkDurableOperationInTx<MemberDetail>(
+              tx,
+              {
+                operation: DESK_CREATE_MEMBER_OPERATION,
+                requestId: normalized.idempotencyKey,
+                actorId: effectiveActorId,
+                payloadDigest: nonDraftPayloadDigest,
+                legacyOperations: LEGACY_DESK_CREATE_MEMBER_OPERATIONS,
+              },
+            );
+          if (replayed) {
+            return { detail: replayed, replayed: true };
+          }
+          const existingUser = await tx.user.findUnique({ where: { email } });
+          if (existingUser) {
+            throw new ConflictException('Email already in use');
+          }
+        }
+
         if (face) {
           await this.faces.lock(tx);
           await this.faces.assertUnique(tx, face);
@@ -198,10 +515,10 @@ export class MembersService {
         const profile = await tx.memberProfile.create({
           data: {
             userId: user.id,
-            fullName: dto.fullName.trim(),
-            phone: dto.phone?.trim() || null,
-            gender: dto.gender ? (dto.gender as Gender) : null,
-            dateOfBirth: dto.dateOfBirth ? new Date(dto.dateOfBirth) : null,
+            fullName: normalized.fullName,
+            phone: normalized.phone,
+            gender: normalized.gender,
+            dateOfBirth: normalized.dateOfBirthForDb,
             idPhotoUrl: normalizedPhoto,
             facePhotoVersion: face?.photoVersion ?? null,
           },
@@ -224,19 +541,45 @@ export class MembersService {
             tx,
             'MEMBER_PHOTO_ENROLLED',
             profile.id,
-            actorId,
+            effectiveActorId,
             face.photoVersion,
           );
         }
-        return profile;
-      });
+        if (options?.beforeCommitHook) {
+          await options.beforeCommitHook(tx);
+        }
 
-      this.logger.log(
-        `Created new member: ${createdProfile.fullName} (${email})`,
-      );
-      return this.mapMemberDetail(createdProfile);
+        const mapped = this.mapMemberDetail(profile);
+        if (
+          nonDraftPayloadDigest &&
+          normalized.idempotencyKey &&
+          effectiveActorId
+        ) {
+          await this.faceEnrollmentV2!.saveDurableOperationInTx(tx, {
+            operation: DESK_CREATE_MEMBER_OPERATION,
+            requestId: normalized.idempotencyKey,
+            actorId: effectiveActorId,
+            payloadDigest: nonDraftPayloadDigest,
+            memberId: profile.id,
+            responseStatus: HttpStatus.CREATED,
+            responseBody: mapped,
+            now: new Date(),
+          });
+        }
+        return { detail: mapped, replayed: false };
+      }, FACE_ENROLLMENT_TRANSACTION_OPTIONS);
+
+      if (!txOutcome.replayed) {
+        if (face) {
+          this.faceEnrollmentV2?.notifyLegacyMemberPhotoMutated();
+        }
+        this.logger.log(
+          `Created new member: ${txOutcome.detail.fullName} (${email})`,
+        );
+      }
+      return txOutcome.detail;
     } catch (error) {
-      await this.auditFaceRejection(error, actorId);
+      await this.auditFaceRejection(error, effectiveActorId);
       this.handlePrismaError(error);
     }
   }
@@ -693,6 +1036,9 @@ export class MembersService {
         return profile;
       });
 
+      if (normalizedPhoto !== undefined) {
+        this.faceEnrollmentV2?.notifyLegacyMemberPhotoMutated();
+      }
       this.logger.log(`Updated member profile: ${updated.fullName} (${id})`);
       return this.mapMemberDetail(updated);
     } catch (error) {

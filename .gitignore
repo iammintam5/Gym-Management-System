@@ -16,6 +16,25 @@ coverage/
 Thumbs.db
 packages/database/src/generated/
 
+# Python runtime caches and downloaded ONNX weights stay local.
+__pycache__/
+*.py[cod]
+.venv/
+.models/
+*.onnx
+buffalo_*.zip
+
+# Local certificate keys and cloud login state; the public Supabase .crt is tracked.
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileconfig
+.azure/
+
+# Failed experimental Free profile, retained locally for reference only.
+/deploy/render/render.test.yaml.example
+
 # impeccable-ignore-start
 **/.agent/skills/impeccable/scripts/bin/
 **/.impeccable/config.local.json

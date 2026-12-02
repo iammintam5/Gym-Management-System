@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import {
   ServiceTypeCode,
+  GYM_ACCESS_ENTITLEMENT,
   SubscriptionStatus,
   type CreatePlanEntitlementInput,
   type LimitType,
@@ -61,9 +62,7 @@ function formatDurationLabel(days: number): string {
 function formatEntitlementHumanLabel(ent: PlanEntitlementItem): string {
   const isUnlimited = ent.limitType === 'UNLIMITED' || ent.limitValue === null;
   if (ent.service === ServiceTypeCode.GYM_ACCESS) {
-    return isUnlimited
-      ? 'Check-in Full Gym & Tủ đồ không giới hạn'
-      : `${ent.limitValue} lượt Check-in Full Gym`;
+    return 'Gym không giới hạn';
   }
   if (ent.service === ServiceTypeCode.CLASS) {
     return isUnlimited
@@ -117,8 +116,6 @@ export default function MembershipPlansPage() {
   const [formDescription, setFormDescription] = useState('');
   const [formDurationDays, setFormDurationDays] = useState(30);
   const [formPrice, setFormPrice] = useState(500000);
-  const [formGymUnlimited, setFormGymUnlimited] = useState(true);
-  const [formGymAccessQuota, setFormGymAccessQuota] = useState(30);
   const [formClassLimitType, setFormClassLimitType] =
     useState<LimitType>('COUNT');
   const [formClassQuota, setFormClassQuota] = useState(12);
@@ -243,8 +240,6 @@ export default function MembershipPlansPage() {
     setFormDescription('');
     setFormDurationDays(30);
     setFormPrice(500000);
-    setFormGymUnlimited(true);
-    setFormGymAccessQuota(30);
     setFormClassLimitType('COUNT');
     setFormClassQuota(12);
 
@@ -259,15 +254,10 @@ export default function MembershipPlansPage() {
     setFormDurationDays(tier.durationDays);
     setFormPrice(tier.price);
 
-    const gymEnt = tier.entitlements.find(
-      (e) => e.service === ServiceTypeCode.GYM_ACCESS,
-    );
     const classEnt = tier.entitlements.find(
       (e) => e.service === ServiceTypeCode.CLASS,
     );
 
-    setFormGymUnlimited(!gymEnt || gymEnt.limitType === 'UNLIMITED');
-    setFormGymAccessQuota(gymEnt?.limitValue ?? tier.durationDays);
     setFormClassLimitType(classEnt?.limitType ?? 'NONE');
     setFormClassQuota(classEnt?.limitValue ?? 12);
 
@@ -287,11 +277,7 @@ export default function MembershipPlansPage() {
     setErrorMsg('');
 
     const entitlementsPayload: CreatePlanEntitlementInput[] = [
-      {
-        service: ServiceTypeCode.GYM_ACCESS,
-        limitType: formGymUnlimited ? 'UNLIMITED' : 'COUNT',
-        ...(formGymUnlimited ? {} : { limitValue: Number(formGymAccessQuota) }),
-      },
+      { ...GYM_ACCESS_ENTITLEMENT },
       {
         service: ServiceTypeCode.CLASS,
         limitType: formClassLimitType,
@@ -814,32 +800,9 @@ export default function MembershipPlansPage() {
                   Quyền lợi dịch vụ đi kèm
                 </p>
 
-                <label className="flex items-center justify-between text-[13px] text-zinc-300">
-                  <span>Vào cửa khu tập Gym &amp; tủ đồ không giới hạn</span>
-                  <input
-                    type="checkbox"
-                    checked={formGymUnlimited}
-                    onChange={(e) => setFormGymUnlimited(e.target.checked)}
-                    className="h-4 w-4 accent-[#FF5500]"
-                  />
-                </label>
-
-                {!formGymUnlimited && (
-                  <div>
-                    <label className="block text-[13px] text-zinc-400">
-                      Số lượt vào cổng khu tập Gym được cấp
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={formGymAccessQuota}
-                      onChange={(e) =>
-                        setFormGymAccessQuota(Number(e.target.value))
-                      }
-                      className="mt-1 h-8 w-full rounded-lg border border-white/[0.08] bg-[#141418] px-2.5 text-[13px] tabular-nums text-white"
-                    />
-                  </div>
-                )}
+                <p className="text-[13px] text-zinc-300">
+                  Vào phòng Gym không giới hạn trong thời hạn gói
+                </p>
 
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div>

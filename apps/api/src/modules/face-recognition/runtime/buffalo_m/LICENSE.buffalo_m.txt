@@ -1,0 +1,27 @@
+Aura Gym v2 Face Enrollment Runtime Attribution & Licensing Notice
+==================================================================
+
+1. Runtime Adapter & Preprocessing Code (MIT License)
+-----------------------------------------------------
+The Python ONNX inference wrapper (`buffalo_m_runtime.py`, `python_face_worker.py`)
+and Node.js child-process IPC controller (`python-face-worker-controller.cjs`) in
+this directory are part of the Aura Gym academic course project and implement the
+standard SCRFD detection, 5-point Umeyama similarity alignment, and ArcFace NCHW
+normalization algorithms published in the InsightFace open-source toolkit:
+
+- Upstream repository: https://github.com/deepinsight/insightface
+- Toolkit code license: MIT License
+  (https://raw.githubusercontent.com/deepinsight/insightface/master/LICENSE)
+
+2. Pretrained `buffalo_m` ONNX Model Weights (Non-Commercial Research Only)
+---------------------------------------------------------------------------
+The pretrained model weights loaded at runtime from `FACE_V2_MODEL_DIR`
+(`det_2.5g.onnx` SCRFD-2.5GF detector and `w600k_r50.onnx` ArcFace ResNet50
+trained on WebFace600K) are NOT licensed under MIT:
+
+- Model pack: InsightFace `buffalo_m` (release tag `v0.7`)
+- Weights license classification: Non-Commercial Research / Educational Use Only
+- Upstream notice: https://raw.githubusercontent.com/deepinsight/insightface/master/model_zoo/README.md
+- Operational boundary: Pretrained `.onnx` weights are NEVER committed to Git,
+  NEVER placed in `apps/web/public/`, NEVER auto-downloaded at runtime, and
+  used strictly for supervised academic course evaluation.

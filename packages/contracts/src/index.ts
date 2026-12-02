@@ -15,4 +15,5 @@ export * from './reports';
 export * from './notifications';
 export * from './audit-logs';
 export * from './common';
-
+export * from './face-enrollment';
+export * from './face-evaluation';

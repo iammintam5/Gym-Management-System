@@ -238,78 +238,91 @@ test('Phase 10 - Check-ins & Gym Access Control Integration Tests', async (t) =>
   });
 
   // Test 5: Checkin with COUNT GYM_ACCESS and Quota Consumption
-  await t.test('POST /api/checkins - Count-based quota deduction', async () => {
-    // Purchase 3-session subscription for Member B
-    const subRes = await request('subscriptions', {
-      method: 'POST',
-      token: staffToken,
-      body: JSON.stringify({
-        memberId: memberB.id,
-        planId: countPlanId,
-        paymentStatus: 'PAID',
-      }),
-    });
-    assert.equal(subRes.status, 201);
-    const _sub = await subRes.json();
+  await t.test(
+    'POST /api/checkins - Legacy finite Gym input becomes unlimited without quota deduction',
+    async () => {
+      // Purchase 3-session subscription for Member B
+      const subRes = await request('subscriptions', {
+        method: 'POST',
+        token: staffToken,
+        body: JSON.stringify({
+          memberId: memberB.id,
+          planId: countPlanId,
+          paymentStatus: 'PAID',
+        }),
+      });
+      assert.equal(subRes.status, 201);
+      const _sub = await subRes.json();
 
-    // Check in Member B
-    const checkinRes = await request('checkins', {
-      method: 'POST',
-      token: staffToken,
-      body: JSON.stringify({ memberId: memberB.id }),
-    });
-    assert.equal(checkinRes.status, 200);
-    const checkin = await checkinRes.json();
-    assert.equal(checkin.status, 'ACCEPTED');
+      // Check in Member B
+      const checkinRes = await request('checkins', {
+        method: 'POST',
+        token: staffToken,
+        body: JSON.stringify({ memberId: memberB.id }),
+      });
+      assert.equal(checkinRes.status, 200);
+      const checkin = await checkinRes.json();
+      assert.equal(checkin.status, 'ACCEPTED');
 
-    // Verify quota in DB: used incremented from 0 to 1
-    const quota = await db.client.subscriptionQuota.findUnique({
-      where: { id: checkin.quotaId },
-    });
-    assert.equal(quota.used, 1);
-    assert.equal(quota.allocated, 3);
+      // Verify quota in DB: used incremented from 0 to 1
+      const quota = await db.client.subscriptionQuota.findUnique({
+        where: { id: checkin.quotaId },
+      });
+      assert.equal(quota.used, 0);
+      assert.equal(quota.allocated, null);
 
-    // Verify QuotaTransaction created
-    const tx = await db.client.quotaTransaction.findFirst({
-      where: {
-        quotaId: checkin.quotaId,
-        type: 'USE',
-        referenceId: checkin.id,
-      },
-    });
-    assert.ok(tx);
-    assert.equal(tx.usedDelta, 1);
-  });
+      // Verify QuotaTransaction created
+      const tx = await db.client.quotaTransaction.findFirst({
+        where: {
+          quotaId: checkin.quotaId,
+          type: 'USE',
+          referenceId: checkin.id,
+        },
+      });
+      assert.equal(tx, null);
+    },
+  );
 
   // Test 6: Quota Exhaustion Rejection
-  await t.test('POST /api/checkins - Quota exhausted rejection', async () => {
-    // Fast-forward quota for Member B to fully used (3/3)
-    const sub = await db.client.subscription.findFirst({
-      where: { memberId: memberB.id, status: 'ACTIVE' },
-      include: { quotas: true },
-    });
-    const quotaId = sub.quotas[0].id;
-    await db.client.subscriptionQuota.update({
-      where: { id: quotaId },
-      data: { used: 3 },
-    });
+  await t.test(
+    'POST /api/checkins - Historical Gym usage does not block admission',
+    async () => {
+      // Fast-forward quota for Member B to fully used (3/3)
+      const sub = await db.client.subscription.findFirst({
+        where: { memberId: memberB.id, status: 'ACTIVE' },
+        include: { quotas: true },
+      });
+      const quotaId = sub.quotas[0].id;
+      await db.client.subscriptionQuota.update({
+        where: { id: quotaId },
+        data: { allocated: 3, used: 3 },
+      });
 
-    // Delete recent checkin for Member B to bypass anti-passback
-    await db.client.checkin.deleteMany({
-      where: { memberId: memberB.id },
-    });
+      // Delete recent checkin for Member B to bypass anti-passback
+      await db.client.checkin.deleteMany({
+        where: { memberId: memberB.id },
+      });
 
-    // Attempt check-in with exhausted quota
-    const exhaustedRes = await request('checkins', {
-      method: 'POST',
-      token: staffToken,
-      body: JSON.stringify({ memberId: memberB.id }),
-    });
-    assert.equal(exhaustedRes.status, 200);
-    const exhaustedData = await exhaustedRes.json();
-    assert.equal(exhaustedData.status, 'REJECTED');
-    assert.ok(exhaustedData.rejectionReason.includes('hết lượt'));
-  });
+      // Attempt check-in with exhausted quota
+      const exhaustedRes = await request('checkins', {
+        method: 'POST',
+        token: staffToken,
+        body: JSON.stringify({ memberId: memberB.id }),
+      });
+      assert.equal(exhaustedRes.status, 200);
+      const exhaustedData = await exhaustedRes.json();
+      assert.equal(exhaustedData.status, 'ACCEPTED');
+      assert.equal(exhaustedData.rejectionReason, null);
+      assert.equal(
+        (
+          await db.client.subscriptionQuota.findUnique({
+            where: { id: quotaId },
+          })
+        ).used,
+        3,
+      );
+    },
+  );
 
   // Test 7: Rejection when plan has NO GYM_ACCESS
   await t.test(

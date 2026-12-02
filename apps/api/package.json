@@ -8,6 +8,8 @@
     "start": "node dist/main.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "face:evaluate": "node dist/scripts/face-evaluation.js",
+    "face:benchmark:index": "node dist/scripts/face-index-benchmark.js",
     "test:face": "pnpm build && node --test test/face-reliability.test.cjs test/camera-stations.test.cjs",
     "test:local": "pnpm build && node test/run-local-regression.cjs",
     "test": "pnpm test:local"

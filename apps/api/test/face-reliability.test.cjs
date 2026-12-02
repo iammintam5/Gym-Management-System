@@ -83,7 +83,7 @@ test(
       return { member, sub, quota: sub.quotas[0] };
     }
     await t.test(
-      'two simultaneous cameras consume the final quota only once',
+      'simultaneous manual entries retain duplicate protection without consuming Gym quota',
       async () => {
         const f = await fixture();
         const results = await Promise.all(
@@ -109,13 +109,13 @@ test(
               where: { id: f.quota.id },
             })
           ).used,
-          1,
+          0,
         );
         assert.equal(
           await client.quotaTransaction.count({
             where: { quotaId: f.quota.id },
           }),
-          1,
+          0,
         );
       },
     );
@@ -134,9 +134,35 @@ test(
           service.recordCheckin(dto, actor.id),
         ]);
         assert.equal(one.id, two.id);
+        assert.equal(one.verificationSource, 'MANUAL');
+        assert.equal(one.verifiedEnrollmentId, null);
+        assert.equal(one.verifiedEnrollmentRevision, null);
+        assert.equal(one.verifiedModelVersion, null);
+        const legacyHistoric = await client.checkin.create({
+          data: {
+            memberId: f.member.id,
+            subscriptionId: f.sub.id,
+            quotaId: f.quota.id,
+            status: 'ACCEPTED',
+            checkedInAt: new Date(Date.now() - 3600000),
+            recordedBy: actor.id,
+          },
+        });
+        assert.equal(legacyHistoric.verificationSource, 'LEGACY_UNKNOWN');
+        const listed = await service.findAll({
+          memberId: f.member.id,
+          page: 1,
+          limit: 20,
+          sortOrder: 'desc',
+        });
+        assert.equal(
+          listed.data.find((r) => r.id === legacyHistoric.id)
+            ?.verificationSource,
+          'LEGACY_UNKNOWN',
+        );
         assert.equal(
           await client.checkin.count({ where: { memberId: f.member.id } }),
-          1,
+          2,
         );
         assert.equal(
           (
@@ -144,7 +170,7 @@ test(
               where: { id: f.quota.id },
             })
           ).used,
-          1,
+          0,
         );
         await assert.rejects(
           service.recordCheckin(
@@ -156,7 +182,7 @@ test(
       },
     );
     await t.test(
-      'refunded and reserved quota cannot grant access',
+      'refunded Gym access is blocked; historical reserved counters do not limit paid Gym access',
       async () => {
         for (const [payment, reserved] of [
           ['REFUNDED', 0],
@@ -166,7 +192,7 @@ test(
           assert.equal(
             (await service.recordCheckin({ memberId: f.member.id }, actor.id))
               .status,
-            'REJECTED',
+            payment === 'PAID' ? 'ACCEPTED' : 'REJECTED',
           );
           assert.equal(
             (
@@ -197,10 +223,10 @@ test(
       },
     );
     await t.test(
-      'photo changes and deletion update the thin roster',
+      'legacy member photo persistence remains intact while legacy camera roster/photo/write exports fail closed',
       async () => {
         const f = await fixture();
-        // This roster test isolates persistence. Actual inference has packaged-real coverage.
+        // Legacy photo persistence stays intact; legacy camera gallery/write endpoints are closed in P5.
         const {
           FaceEnrollmentService,
         } = require('../dist/modules/face-recognition/face-enrollment.service');
@@ -236,19 +262,28 @@ test(
         assert.ok(
           stored.facePhotoVersion && stored.facePhotoVersion !== 'a'.repeat(32),
         );
+        const storedDescriptor = await client.memberFaceDescriptor.findUnique({
+          where: { memberId: f.member.id },
+        });
+        assert.equal(storedDescriptor.descriptor.length, 128);
         const stations = new CameraStationsService();
         try {
-          const controller = new CameraStationsController(service, stations, {
-            client,
-          });
-          const entry = (await controller.roster()).find(
-            (item) => item.id === f.member.id,
+          const controller = new CameraStationsController(stations);
+          assert.throws(
+            () => controller.roster(),
+            (err) => err.getStatus() === 410,
           );
-          assert.equal(entry.photoVersion, stored.facePhotoVersion);
-          assert.equal(entry.idPhotoUrl, undefined);
-          assert.equal(
-            (await controller.photo(f.member.id)).idPhotoUrl,
-            stored.idPhotoUrl,
+          assert.throws(
+            () => controller.photo(f.member.id),
+            (err) => err.getStatus() === 410,
+          );
+          assert.throws(
+            () => controller.checkin(),
+            (err) => err.getStatus() === 410,
+          );
+          assert.throws(
+            () => controller.checkinLegacyAlias(),
+            (err) => err.getStatus() === 410,
           );
           await members.update(f.member.id, { idPhotoUrl: null });
           const cleared = await client.memberProfile.findUnique({
@@ -256,10 +291,6 @@ test(
           });
           assert.equal(cleared.idPhotoUrl, null);
           assert.equal(cleared.facePhotoVersion, null);
-          assert.equal(
-            (await controller.roster()).some((item) => item.id === f.member.id),
-            false,
-          );
         } finally {
           stations.onModuleDestroy();
         }

@@ -7,5 +7,5 @@ export function resolveStationId(value: string | null): string {
 }
 
 export function cameraStationPath(stationId: string): string {
-  return `/camera?station=${encodeURIComponent(resolveStationId(stationId))}`;
+  return `/camera/scan?station=${encodeURIComponent(resolveStationId(stationId))}`;
 }

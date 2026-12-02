@@ -5,6 +5,11 @@ export async function openCameraStream(
   constraints: MediaStreamConstraints,
   signal: AbortSignal,
   timeoutMs = 15000,
+  messages?: {
+    deviceTimeout: string;
+    frameTimeout: string;
+    playbackFailure: string;
+  },
 ): Promise<MediaStream> {
   signal.throwIfAborted();
   let stream: MediaStream | undefined;
@@ -40,7 +45,8 @@ export async function openCameraStream(
       const failed = () =>
         stop(
           new Error(
-            'Camera không phát được hình. Kiểm tra camera trong ứng dụng Camera của Windows rồi kết nối lại.',
+            messages?.playbackFailure ??
+              'Camera không phát được hình. Kiểm tra camera trong ứng dụng Camera của Windows rồi kết nối lại.',
           ),
         );
       cleanup = () => {
@@ -56,8 +62,10 @@ export async function openCameraStream(
           stop(
             new Error(
               stage === 'device'
-                ? 'Camera chưa trả về luồng hình sau 15 giây. Kiểm tra quyền camera và đóng ứng dụng hoặc tab khác đang dùng camera.'
-                : 'Đã kết nối camera nhưng chưa nhận được hình sau 15 giây. Kiểm tra camera trong ứng dụng Camera của Windows rồi kết nối lại.',
+                ? (messages?.deviceTimeout ??
+                    'Camera chưa trả về luồng hình sau 15 giây. Kiểm tra quyền camera và đóng ứng dụng hoặc tab khác đang dùng camera.')
+                : (messages?.frameTimeout ??
+                    'Đã kết nối camera nhưng chưa nhận được hình sau 15 giây. Kiểm tra camera trong ứng dụng Camera của Windows rồi kết nối lại.'),
             ),
           ),
         timeoutMs,

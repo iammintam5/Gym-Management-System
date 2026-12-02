@@ -8,6 +8,7 @@ import {
 } from '@/lib/staff-request-key';
 
 import { FaceConflicts } from '@/features/members/face-conflicts';
+import { DeskPhoneFaceEnrollmentPanel } from '@/features/members/desk-phone-face-enrollment';
 
 import { formatVnd, formatDurationVi } from '@/lib/formatters';
 
@@ -179,6 +180,9 @@ export default function StaffMembersDirectoryPage() {
 
   // Unified Edit Profile & Webcam ID Photo Modal (`PATCH /members/:id`)
   const [editDraft, setEditDraft] = useState<StaffMemberEditDraft | null>(null);
+  const [editPhotoChannel, setEditPhotoChannel] = useState<'WEBCAM' | 'PHONE'>(
+    'WEBCAM',
+  );
   const [editPhotoValidation, setEditPhotoValidation] =
     useState<KeyedPhotoValidationState | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
@@ -725,6 +729,7 @@ export default function StaffMembersDirectoryPage() {
     stopWebcam();
     setCameraError(null);
     setEditPhotoValidation(null);
+    setEditPhotoChannel('WEBCAM');
     setEditDraft(createStaffEditDraft(member));
   };
 
@@ -741,6 +746,7 @@ export default function StaffMembersDirectoryPage() {
       stopWebcam();
       setCameraError(null);
       setEditPhotoValidation(null);
+      setEditPhotoChannel('WEBCAM');
       setEditDraft(null);
       restoreProfile();
     });
@@ -1423,6 +1429,59 @@ export default function StaffMembersDirectoryPage() {
               className="rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-[13px] leading-relaxed text-red-200"
             >
               {editDraft.submitError}
+            </div>
+          )}
+
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#141418] px-3 py-2">
+            <span className="text-[13px] font-medium text-zinc-300">
+              Cập nhật ảnh nhận diện
+            </span>
+            <div className="inline-flex rounded-lg border border-white/10 bg-[#0D0D10] p-0.5">
+              <button
+                type="button"
+                disabled={editDraft.isSubmitting}
+                onClick={() => setEditPhotoChannel('WEBCAM')}
+                className={cn(
+                  'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50',
+                  editPhotoChannel === 'WEBCAM'
+                    ? 'bg-[#FF5500] text-white'
+                    : 'text-zinc-400 hover:text-white',
+                )}
+              >
+                Webcam tại quầy
+              </button>
+              <button
+                type="button"
+                disabled={editDraft.isSubmitting}
+                onClick={() => {
+                  stopWebcam();
+                  setEditPhotoChannel('PHONE');
+                }}
+                className={cn(
+                  'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50',
+                  editPhotoChannel === 'PHONE'
+                    ? 'bg-[#FF5500] text-white'
+                    : 'text-zinc-400 hover:text-white',
+                )}
+              >
+                Điện thoại (3 góc)
+              </button>
+            </div>
+          </div>
+
+          {editPhotoChannel === 'PHONE' && (
+            <div className="mb-4">
+              <DeskPhoneFaceEnrollmentPanel
+                mode="EXISTING_MEMBER"
+                disabled={editDraft.isSubmitting}
+                memberId={editDraft.target.memberId}
+                memberCode={editDraft.target.code}
+                memberName={editDraft.target.name}
+                onExistingMemberEnrolled={(msg) => {
+                  setFeedbackBanner(msg);
+                  void loadMembersDirectory();
+                }}
+              />
             </div>
           )}
 

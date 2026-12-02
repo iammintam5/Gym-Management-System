@@ -68,3 +68,17 @@ export interface ServiceTypeItem {
   code: string;
   name: string;
 }
+
+/** Gym admission is unlimited while membership access conditions remain satisfied. */
+export const GYM_ACCESS_ENTITLEMENT = {
+  service: 'GYM_ACCESS',
+  limitType: 'UNLIMITED',
+} as const satisfies CreatePlanEntitlementInput;
+
+/** Read legacy finite Gym allocations under the current policy without rewriting usage history. */
+export function resolveServiceAllocation(
+  service: string,
+  allocated: number | null,
+): number | null {
+  return service === GYM_ACCESS_ENTITLEMENT.service ? null : allocated;
+}

@@ -1,84 +1,84 @@
 import {
-  Body,
   Controller,
   Get,
   Header,
   HttpCode,
+  HttpException,
+  HttpStatus,
   Param,
-  Query,
-  Post,
   ParseUUIDPipe,
-  NotFoundException,
+  Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
+  FaceScanErrorCode,
   UserRole,
-  type AuthUser,
   type CameraStationState,
-  type CheckinDetail,
-  type CameraRosterMember,
-  type CameraMemberPhoto,
+  type FaceScanErrorBody,
 } from '@gym/contracts';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { DatabaseService } from '../database/database.module';
-import { validateCameraPortrait } from '../common/member-photo';
-import { CheckinsService } from './checkins.service';
 import { CameraStationsService } from './camera-stations.service';
 import {
-  CameraCheckinDto,
   CameraStationParamsDto,
   CameraStationReadQueryDto,
 } from './dto/camera-checkin.dto';
 
+function throwLegacyCameraEndpointRetired(message: string): never {
+  const body: FaceScanErrorBody = {
+    statusCode: HttpStatus.GONE,
+    code: FaceScanErrorCode.LEGACY_CAMERA_ENDPOINT_RETIRED,
+    message,
+    error: 'Gone',
+  };
+  throw new HttpException(body, HttpStatus.GONE);
+}
+
+/**
+ * Legacy v1 camera station controller after P5 server-side recognition cutover:
+ * - Roster/photo gallery exports and client-chosen `memberId` camera writes are permanently
+ *   closed (`410 LEGACY_CAMERA_ENDPOINT_RETIRED`) and never invoke `CheckinsService`.
+ * - Read-only station status (`GET /checkins/camera/:stationId`) remains safe and empty so
+ *   preserved legacy monitor views do not error while v2 scan runs on `/checkins/camera/v2/*`.
+ */
 @ApiTags('Camera stations')
 @ApiBearerAuth()
 @Roles(UserRole.ADMIN, UserRole.STAFF)
 @Controller('checkins/camera')
 export class CameraStationsController {
-  constructor(
-    private readonly checkins: CheckinsService,
-    private readonly stations: CameraStationsService,
-    private readonly db: DatabaseService,
-  ) {}
+  constructor(private readonly stations: CameraStationsService) {}
 
   @Get('members')
   @Header('Cache-Control', 'no-store')
-  async roster(): Promise<CameraRosterMember[]> {
-    const members = await this.db.client.memberProfile.findMany({
-      where: { user: { isActive: true }, facePhotoVersion: { not: null } },
-      select: { id: true, fullName: true, facePhotoVersion: true },
-      orderBy: { id: 'asc' },
-    });
-    return members.map((member) => ({
-      id: member.id,
-      fullName: member.fullName,
-      photoVersion: member.facePhotoVersion!,
-    }));
+  roster(): never {
+    throwLegacyCameraEndpointRetired(
+      'Đường tải danh sách khuôn mặt phía trình duyệt đã ngừng cung cấp. Vui lòng sử dụng trạm quét xác thực /camera/scan.',
+    );
   }
 
   @Get('members/:memberId/photo')
   @Header('Cache-Control', 'no-store')
-  async photo(
-    @Param('memberId', ParseUUIDPipe) memberId: string,
-  ): Promise<CameraMemberPhoto> {
-    const member = await this.db.client.memberProfile.findFirst({
-      where: { id: memberId, user: { isActive: true } },
-      select: {
-        id: true,
-        fullName: true,
-        idPhotoUrl: true,
-        facePhotoVersion: true,
-      },
-    });
-    if (!member?.idPhotoUrl || !member.facePhotoVersion)
-      throw new NotFoundException('Ảnh hội viên không còn khả dụng.');
-    return {
-      id: member.id,
-      fullName: member.fullName,
-      photoVersion: member.facePhotoVersion,
-      idPhotoUrl: member.idPhotoUrl,
-    };
+  photo(@Param('memberId', ParseUUIDPipe) _memberId: string): never {
+    void _memberId;
+    throwLegacyCameraEndpointRetired(
+      'Đường xuất ảnh nhận diện cho trình duyệt camera cũ đã ngừng cung cấp. Vui lòng sử dụng trạm quét xác thực /camera/scan.',
+    );
+  }
+
+  @Post()
+  @Header('Cache-Control', 'no-store')
+  checkin(): never {
+    throwLegacyCameraEndpointRetired(
+      'Đường check-in camera cũ tự chọn hội viên đã đóng vĩnh viễn. Vui lòng sử dụng trạm quét xác thực /camera/scan hoặc điểm danh thủ công tại quầy.',
+    );
+  }
+
+  @Post('checkin')
+  @Header('Cache-Control', 'no-store')
+  checkinLegacyAlias(): never {
+    throwLegacyCameraEndpointRetired(
+      'Đường check-in camera cũ tự chọn hội viên đã đóng vĩnh viễn. Vui lòng sử dụng trạm quét xác thực /camera/scan hoặc điểm danh thủ công tại quầy.',
+    );
   }
 
   @Get(':stationId')
@@ -94,30 +94,12 @@ export class CameraStationsController {
   }
 
   @Post(':stationId/heartbeat')
-  @HttpCode(200)
-  heartbeat(@Param() params: CameraStationParamsDto): CameraStationState {
-    const state = this.stations.heartbeat(params.stationId);
-    return { ...state, latest: null };
-  }
-
-  @Post()
-  @HttpCode(200)
-  async checkin(
-    @Body() dto: CameraCheckinDto,
-    @CurrentUser() user: AuthUser,
-  ): Promise<CheckinDetail> {
-    await validateCameraPortrait(dto.capturedPhoto);
-    // The existing service remains responsible for payment, subscription, quota and access checks.
-    const result = await this.checkins.recordCheckin(
-      {
-        memberId: dto.memberId,
-        gateIdentifier: dto.stationId,
-        idempotencyKey: dto.idempotencyKey,
-        photoVersion: dto.photoVersion,
-      },
-      user.id,
+  @HttpCode(HttpStatus.GONE)
+  @Header('Cache-Control', 'no-store')
+  heartbeat(@Param() _params: CameraStationParamsDto): never {
+    void _params;
+    throwLegacyCameraEndpointRetired(
+      'Trạm camera cũ đã ngừng hoạt động. Vui lòng ghép nối trạm tại /camera/scan.',
     );
-    this.stations.publish(dto.stationId, result, dto.capturedPhoto);
-    return result;
   }
 }

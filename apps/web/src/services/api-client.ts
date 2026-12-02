@@ -63,6 +63,16 @@ export function clearApiClientCache(): void {
   inflightGetRequests.clear();
 }
 
+function isFormDataBody(body: unknown): body is FormData {
+  return typeof FormData !== 'undefined' && body instanceof FormData;
+}
+
+function serializeRequestBody(body: unknown): BodyInit | undefined {
+  if (body === undefined) return undefined;
+  if (isFormDataBody(body)) return body;
+  return JSON.stringify(body);
+}
+
 async function executeRequest<T>(
   path: string,
   options: ApiClientRequestOptions = {},
@@ -71,8 +81,11 @@ async function executeRequest<T>(
   delete init.skipCache;
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
-  if (init.body && !(init.body instanceof FormData))
+  if (init.body !== undefined && !isFormDataBody(init.body)) {
     headers.set('Content-Type', 'application/json');
+  } else if (isFormDataBody(init.body)) {
+    headers.delete('Content-Type');
+  }
 
   const tokenToUse = accessToken ?? (await getToken(ACCESS_TOKEN_KEY));
   if (tokenToUse) headers.set('Authorization', `Bearer ${tokenToUse}`);
@@ -222,7 +235,7 @@ export const apiClient = Object.assign(baseApiClient, {
     return baseApiClient<T>(path, {
       ...options,
       method: 'POST',
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: serializeRequestBody(body),
     });
   },
   patch<T>(
@@ -233,7 +246,7 @@ export const apiClient = Object.assign(baseApiClient, {
     return baseApiClient<T>(path, {
       ...options,
       method: 'PATCH',
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: serializeRequestBody(body),
     });
   },
   put<T>(
@@ -244,7 +257,7 @@ export const apiClient = Object.assign(baseApiClient, {
     return baseApiClient<T>(path, {
       ...options,
       method: 'PUT',
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: serializeRequestBody(body),
     });
   },
   delete<T>(path: string, options?: ApiClientRequestOptions): Promise<T> {

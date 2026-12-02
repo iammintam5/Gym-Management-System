@@ -5,9 +5,10 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Prisma } from '@gym/database';
-import type {
-  FaceDescriptorSnapshot,
-  MemberFaceConflict,
+import {
+  FACE_ENROLLMENT_LOCK_ORDER,
+  type FaceDescriptorSnapshot,
+  type MemberFaceConflict,
 } from '@gym/contracts';
 import { FaceRecognitionService } from './face-recognition.service';
 
@@ -47,6 +48,7 @@ export class FaceEnrollmentService {
   }
 
   async lock(tx: Prisma.TransactionClient): Promise<void> {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${FACE_ENROLLMENT_LOCK_ORDER.globalEnrollmentLockKey}, 0))::text`;
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended('member-face-enrollment', 0))::text`;
   }
 

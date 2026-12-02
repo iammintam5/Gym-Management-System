@@ -3,6 +3,9 @@ on: [push, pull_request]
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      # Disposable CI service; never use an application Supabase connection here.
+      DATABASE_URL: postgresql://gym:gym@127.0.0.1:5432/gym_management?schema=public
     services:
       postgres:
         image: postgres:17-alpine
@@ -48,4 +51,8 @@ jobs:
           "$PG_BINDIR/postgres" --version
           "$PG_BINDIR/pg_ctl" --version
       - run: pnpm test
+      - name: Verify container helpers
+        run: |
+          node --test deploy/render/start-api.test.cjs
+          python3 -B -m unittest discover -s deploy/render -p test_download_models.py
       - run: pnpm build

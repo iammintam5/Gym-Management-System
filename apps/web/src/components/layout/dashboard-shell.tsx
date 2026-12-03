@@ -1,6 +1,7 @@
 'use client';
 
 import { ModalFrame } from '@/components/ui/modal-frame';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
@@ -816,6 +817,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           {/* Right Utility Controls */}
           <div className="relative flex items-center gap-3">
+            <ThemeToggle />
             {/* Notifications Bell & Popover */}
             <div className="relative">
               <button

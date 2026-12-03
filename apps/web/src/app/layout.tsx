@@ -31,13 +31,22 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="vi"
+      data-theme="light"
+      suppressHydrationWarning
       className={cn(
-        'dark font-sans antialiased',
+        'font-sans antialiased',
         geistSans.variable,
         geistMono.variable,
         oswaldHeading.variable,
       )}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{const dark=localStorage.getItem('aura-theme')==='dark';document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.classList.toggle('dark',dark)}catch{document.documentElement.dataset.theme='light'}`,
+          }}
+        />
+      </head>
       <body className="min-h-screen bg-background text-foreground">
         <QueryProvider>{children}</QueryProvider>
       </body>

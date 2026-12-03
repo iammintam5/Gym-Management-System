@@ -6,6 +6,7 @@ import { Flame, LogOut } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { clearTokens } from '@/lib/auth-tokens';
 import { apiClient } from '@/services/api-client';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 export function SiteHeader() {
   const router = useRouter();
@@ -68,6 +69,7 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           {isAuthenticated && user ? (
             <>
               <Link

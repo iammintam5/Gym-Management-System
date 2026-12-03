@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { Flame } from 'lucide-react';
 import { LoginForm } from '@/features/auth/login-form';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 export default function LoginPage() {
   return (
-    <div className="grid min-h-screen bg-[#F8F7F4] text-zinc-900 lg:grid-cols-2">
+    <div className="login-shell grid min-h-screen bg-[#F8F7F4] text-zinc-900 lg:grid-cols-2">
       {/* Left Column: Full-bleed Gym Photography */}
       <div className="relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -39,6 +40,9 @@ export default function LoginPage() {
       <div className="flex flex-col justify-center bg-[radial-gradient(circle_at_top_right,rgba(255,85,0,0.08),transparent_45%)] px-6 py-12 sm:px-12 lg:px-20">
         <div className="mx-auto w-full max-w-sm">
           <div className="mb-8">
+            <div className="mb-8 flex justify-end">
+              <ThemeToggle />
+            </div>
             <Link
               href="/"
               className="mb-6 inline-flex items-center gap-2 lg:hidden"

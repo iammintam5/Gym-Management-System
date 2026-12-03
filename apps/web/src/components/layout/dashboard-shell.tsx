@@ -1,6 +1,7 @@
 'use client';
 
 import { ModalFrame } from '@/components/ui/modal-frame';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
@@ -581,7 +582,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0B0E] text-[#FAFAFA] flex">
+    <div className="dashboard-light min-h-screen flex bg-[#F8F7F4] text-zinc-900">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:p-3 focus:text-black"
@@ -816,6 +817,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           {/* Right Utility Controls */}
           <div className="relative flex items-center gap-3">
+            <ThemeToggle />
             {/* Notifications Bell & Popover */}
             <div className="relative">
               <button

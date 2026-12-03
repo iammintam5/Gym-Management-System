@@ -189,15 +189,15 @@ export default function Home() {
   return (
     <div className="space-y-24 pb-20">
       {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden border-b border-zinc-900">
+      <section className="relative overflow-hidden border-b border-zinc-200 bg-[radial-gradient(circle_at_80%_15%,rgba(255,85,0,0.08),transparent_38%)]">
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-6 pt-10 pb-16 lg:grid-cols-12 lg:py-20">
           <div className="z-10 space-y-6 lg:col-span-6">
-            <h1 className="font-heading text-6xl leading-[0.98] font-bold tracking-tight uppercase text-white sm:text-7xl">
+            <h1 className="font-heading text-6xl leading-[0.98] font-bold tracking-tight uppercase text-zinc-950 sm:text-7xl">
               BỨT PHÁ <br />
               <span className="text-[#FF5500]">GIỚI HẠN</span>
             </h1>
 
-            <p className="max-w-md text-sm leading-relaxed text-zinc-400">
+            <p className="max-w-md text-sm leading-relaxed text-zinc-600">
               Tham gia cộng đồng rèn luyện thể hình chuẩn quốc tế — nơi mục tiêu
               được chinh phục bằng kỷ luật, sức mạnh và lộ trình bài bản.
             </p>
@@ -211,7 +211,7 @@ export default function Home() {
               </Link>
               <Link
                 href="#programs"
-                className="rounded-[10px] border border-[#FF5500] px-7 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#FF5500]/10"
+                className="rounded-[10px] border border-[#FF5500] px-7 py-3 text-xs font-semibold text-[#C74300] transition-colors hover:bg-[#FF5500]/10"
               >
                 Khám phá thêm
               </Link>
@@ -226,8 +226,7 @@ export default function Home() {
                 alt="Aura Gym Athlete"
                 className="h-full w-full object-cover object-center grayscale contrast-125"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#09090B] via-transparent to-[#09090B]/60" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-transparent to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/15 via-transparent to-black/20" />
             </div>
           </div>
         </div>
@@ -247,10 +246,10 @@ export default function Home() {
       {/* 2. OUR PROGRAMS (Fetched from GET /classes) */}
       <section id="programs" className="mx-auto max-w-6xl px-6">
         <div className="mb-10 text-center">
-          <h2 className="font-heading text-3xl font-bold tracking-wide uppercase text-white sm:text-4xl">
+          <h2 className="font-heading text-3xl font-bold tracking-wide uppercase text-zinc-950 sm:text-4xl">
             CHƯƠNG TRÌNH HUẤN LUYỆN
           </h2>
-          <p className="mx-auto mt-2 max-w-sm text-xs text-zinc-400">
+          <p className="mx-auto mt-2 max-w-sm text-xs text-zinc-600">
             Lựa chọn bộ môn phù hợp nhất với thể trạng và mục tiêu hình thể của
             bạn.
           </p>
@@ -303,11 +302,11 @@ export default function Home() {
           </div>
 
           <div className="space-y-4 md:col-span-6 md:pl-4">
-            <h2 className="font-heading text-3xl leading-tight font-bold uppercase text-white sm:text-4xl">
+            <h2 className="font-heading text-3xl leading-tight font-bold uppercase text-zinc-950 sm:text-4xl">
               KIẾN TẠO VÓC DÁNG <br />
               VỮNG CHẮC MỖI NGÀY
             </h2>
-            <p className="max-w-md text-xs leading-relaxed text-zinc-400">
+            <p className="max-w-md text-xs leading-relaxed text-zinc-600">
               Tại <span className="font-semibold text-[#FF5500]">AURAGYM</span>,
               chúng tôi đồng hành cùng bạn xây dựng nền tảng thể lực, sự tự tin
               và thói quen tập luyện bền vững dưới sự dẫn dắt của đội ngũ HLV
@@ -328,7 +327,7 @@ export default function Home() {
       {/* 4. OUR SCHEDULE (Fetched from GET /class-schedules) */}
       <section id="schedule" className="mx-auto max-w-5xl px-6">
         <div className="mb-8 text-center">
-          <h2 className="font-heading text-3xl font-bold tracking-wide uppercase text-white sm:text-4xl">
+          <h2 className="font-heading text-3xl font-bold tracking-wide uppercase text-zinc-950 sm:text-4xl">
             LỊCH LỚP HỌC TRONG TUẦN
           </h2>
         </div>
@@ -342,7 +341,7 @@ export default function Home() {
               {scheduleColumns.map((col) => (
                 <div
                   key={col}
-                  className="flex items-center justify-center rounded border border-zinc-800 bg-[#0d0d0f] px-2 py-3 text-center text-xs text-zinc-300"
+                  className="flex items-center justify-center rounded border border-zinc-200 bg-white px-2 py-3 text-center text-xs text-zinc-700"
                 >
                   {col}
                 </div>
@@ -351,13 +350,13 @@ export default function Home() {
 
             {scheduleRows.map((row) => (
               <div key={row.day} className="grid grid-cols-6 gap-2">
-                <div className="flex items-center justify-center rounded border border-zinc-800 bg-[#0d0d0f] py-3 text-xs font-semibold text-[#FF5500]">
+                <div className="flex items-center justify-center rounded border border-zinc-200 bg-[#FFF2E9] py-3 text-xs font-semibold text-[#C74300]">
                   {row.day}
                 </div>
                 {row.slots.map((slot, idx) => (
                   <div
                     key={`${row.day}-${idx}`}
-                    className="flex items-center justify-center rounded border border-zinc-800/80 bg-[#09090B] py-3 text-[11px] tabular-nums text-zinc-300"
+                    className="flex items-center justify-center rounded border border-zinc-200 bg-white py-3 text-[11px] tabular-nums text-zinc-700"
                   >
                     {slot}
                   </div>
@@ -383,11 +382,11 @@ export default function Home() {
 
           <div className="space-y-5 md:col-span-6">
             <div>
-              <h3 className="font-heading text-2xl leading-snug font-bold uppercase text-white">
+              <h3 className="font-heading text-2xl leading-snug font-bold uppercase text-zinc-950">
                 NÂNG TẦM THỂ LỰC CÙNG ĐỘI NGŨ <br />
                 HUẤN LUYỆN VIÊN GIÀU KINH NGHIỆM
               </h3>
-              <p className="mt-1.5 text-xs text-zinc-400">
+              <p className="mt-1.5 text-xs text-zinc-600">
                 Các lớp học có HLV phụ trách, hướng dẫn kỹ thuật và hỗ trợ hội
                 viên luyện tập phù hợp với bộ môn.
               </p>
@@ -400,11 +399,11 @@ export default function Home() {
                 { label: 'Bodybuilding & Hypertrophy', pct: 88 },
               ].map((bar) => (
                 <div key={bar.label} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs italic text-zinc-200">
+                  <div className="flex items-center justify-between text-xs italic text-zinc-700">
                     <span>{bar.label}</span>
                     <span className="tabular-nums">{bar.pct}%</span>
                   </div>
-                  <div className="h-1 w-full bg-zinc-800">
+                  <div className="h-1 w-full bg-zinc-200">
                     <div
                       className="h-full bg-[#FF5500]"
                       style={{ width: `${bar.pct}%` }}
@@ -420,11 +419,11 @@ export default function Home() {
       {/* 6. PRICING PACKAGES (Fetched from GET /membership-plans/public) */}
       <section id="packages" className="mx-auto max-w-6xl px-6">
         <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <h2 className="font-heading text-2xl leading-tight font-bold uppercase text-white sm:text-3xl">
+          <h2 className="font-heading text-2xl leading-tight font-bold uppercase text-zinc-950 sm:text-3xl">
             KHỞI ĐẦU MỤC TIÊU HÌNH THỂ <br />
             VỚI GÓI PASS PHÙ HỢP
           </h2>
-          <p className="max-w-md text-xs leading-relaxed text-zinc-400">
+          <p className="max-w-md text-xs leading-relaxed text-zinc-600">
             Lựa chọn gói thẻ hội viên linh hoạt theo nhu cầu tập Full Gym, Group
             Class năng động và các tiện ích tại phòng tập.
           </p>
@@ -436,10 +435,10 @@ export default function Home() {
       {/* 7. OUR TRAINERS (Fetched from active scheduled trainers) */}
       <section id="trainers" className="mx-auto max-w-6xl px-6">
         <div className="mb-8">
-          <h2 className="font-heading text-2xl font-bold uppercase text-white sm:text-3xl">
+          <h2 className="font-heading text-2xl font-bold uppercase text-zinc-950 sm:text-3xl">
             ĐỘI NGŨ HUẤN LUYỆN VIÊN
           </h2>
-          <p className="mt-1 max-w-xs text-xs text-zinc-400">
+          <p className="mt-1 max-w-xs text-xs text-zinc-600">
             Chuyên môn vững vàng, tận tâm hướng dẫn kỹ thuật chuẩn xác trong
             từng buổi tập.
           </p>
@@ -454,10 +453,10 @@ export default function Home() {
                 size="xl"
                 className="mx-auto"
               />
-              <h3 className="mt-3 text-sm font-semibold text-white">
+              <h3 className="mt-3 text-sm font-semibold text-zinc-950">
                 {trainer.name}
               </h3>
-              <p className="text-[11px] text-zinc-400">{trainer.role}</p>
+              <p className="text-[11px] text-zinc-600">{trainer.role}</p>
             </div>
           ))}
         </div>
@@ -467,22 +466,22 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-6">
         <div className="grid items-center gap-8 md:grid-cols-12">
           <div className="space-y-3 md:col-span-4">
-            <h2 className="font-heading text-3xl leading-tight font-bold uppercase text-white">
+            <h2 className="font-heading text-3xl leading-tight font-bold uppercase text-zinc-950">
               CẢM NHẬN TỪ <br />
               <span className="text-[#FF5500]">HỘI VIÊN AURA GYM</span>
             </h2>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-zinc-600">
               Hơn 10.000+ hội viên tin tưởng tập luyện
             </p>
           </div>
 
-          <div className="border border-[#FF5500]/60 bg-[#0d0d0f] p-8 md:col-span-8">
+          <div className="rounded-2xl border border-[#FF5500]/30 bg-white p-8 shadow-[0_12px_40px_rgba(38,28,20,0.05)] md:col-span-8">
             <div className="mb-4 flex items-center justify-center gap-1 text-[#FF5500]">
               {Array.from({ length: 5 }).map((_, i) => (
                 <Star key={i} className="h-3.5 w-3.5 fill-current" />
               ))}
             </div>
-            <p className="mx-auto max-w-xl text-center text-xs leading-relaxed text-zinc-300">
+            <p className="mx-auto max-w-xl text-center text-xs leading-relaxed text-zinc-700">
               <span className="font-serif text-base text-[#FF5500]">“</span>
               Đăng ký tập luyện tại Aura Gym là quyết định tuyệt vời nhất cho
               sức khỏe của mình. Huấn luyện viên theo sát từng động tác, không
@@ -491,7 +490,7 @@ export default function Home() {
               <span className="font-serif text-base text-[#FF5500]">”</span>
             </p>
             <div className="mt-6 flex items-center justify-between">
-              <span className="text-xs font-medium text-zinc-300">
+              <span className="text-xs font-medium text-zinc-700">
                 Lê Minh Khôi — Hội viên chính thức
               </span>
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FF5500] text-white">
@@ -533,12 +532,12 @@ export default function Home() {
       </section>
 
       {/* 10. FOOTER */}
-      <footer className="mx-auto max-w-6xl border-t border-zinc-900 px-6 pt-12">
+      <footer className="mx-auto max-w-6xl border-t border-zinc-200 px-6 pt-12">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <Flame className="h-4 w-4 fill-[#FF5500] text-[#FF5500]" />
-              <span className="font-heading text-lg font-bold tracking-wider uppercase text-white">
+              <span className="font-heading text-lg font-bold tracking-wider uppercase text-zinc-950">
                 AURA<span className="text-[#FF5500]">GYM</span>
               </span>
             </div>
@@ -549,22 +548,22 @@ export default function Home() {
           </div>
 
           <div>
-            <h3 className="font-heading text-sm font-bold uppercase text-white">
+            <h3 className="font-heading text-sm font-bold uppercase text-zinc-950">
               VỀ CHÚNG TÔI
             </h3>
-            <ul className="mt-3 space-y-2 text-xs text-zinc-400">
+            <ul className="mt-3 space-y-2 text-xs text-zinc-600">
               <li>
-                <Link href="/#programs" className="hover:text-white">
+                <Link href="/#programs" className="hover:text-[#C74300]">
                   Chương trình tập
                 </Link>
               </li>
               <li>
-                <Link href="/#packages" className="hover:text-white">
+                <Link href="/#packages" className="hover:text-[#C74300]">
                   Bảng giá gói tập
                 </Link>
               </li>
               <li>
-                <Link href="/#trainers" className="hover:text-white">
+                <Link href="/#trainers" className="hover:text-[#C74300]">
                   Đội ngũ HLV
                 </Link>
               </li>
@@ -572,10 +571,10 @@ export default function Home() {
           </div>
 
           <div>
-            <h3 className="font-heading text-sm font-bold uppercase text-white">
+            <h3 className="font-heading text-sm font-bold uppercase text-zinc-950">
               DỊCH VỤ
             </h3>
-            <ul className="mt-3 space-y-2 text-xs text-zinc-400">
+            <ul className="mt-3 space-y-2 text-xs text-zinc-600">
               <li>Lớp Yoga, Boxing, HIIT</li>
               <li>Group Class / Group X</li>
               <li>Full Gym Member Pass</li>
@@ -583,17 +582,17 @@ export default function Home() {
           </div>
 
           <div>
-            <h3 className="font-heading text-sm font-bold uppercase text-white">
+            <h3 className="font-heading text-sm font-bold uppercase text-zinc-950">
               LIÊN HỆ
             </h3>
-            <ul className="mt-3 space-y-2 text-xs tabular-nums text-zinc-400">
+            <ul className="mt-3 space-y-2 text-xs tabular-nums text-zinc-600">
               <li>Email: info@auragym.vn</li>
               <li>Hotline: 0901 234 567</li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 border-t border-zinc-900 pt-6 text-center text-[11px] text-zinc-600">
+        <div className="mt-10 border-t border-zinc-200 pt-6 text-center text-[11px] text-zinc-500">
           Bản quyền © 2026 Aura Gym. Bảo lưu mọi quyền.
         </div>
       </footer>

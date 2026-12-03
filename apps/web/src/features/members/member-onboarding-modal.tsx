@@ -2072,7 +2072,7 @@ export function MemberOnboardingModal({
                 </div>
 
                 {/* THẺ HỘI VIÊN AURA GYM */}
-                <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#18181F] via-[#121216] to-[#09090B] p-5 shadow-xl">
+                <div className="member-pass-preview relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#18181F] via-[#121216] to-[#09090B] p-5 shadow-xl">
                   <div className="inset-x-0 top-0 h-1 bg-[#FF5500] absolute" />
 
                   <div className="flex items-center justify-between">

@@ -125,7 +125,7 @@ export function LoginForm() {
         <div>
           <label
             htmlFor="email"
-            className="mb-1.5 block text-xs font-medium text-zinc-300"
+            className="mb-1.5 block text-xs font-medium text-zinc-700"
           >
             Email
           </label>
@@ -136,7 +136,7 @@ export function LoginForm() {
             aria-describedby={errors.email ? 'email-error' : undefined}
             autoComplete="email"
             placeholder="name@gym.com"
-            className="w-full rounded-lg border border-zinc-800 bg-[#0d0d0f] px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 transition-colors focus:border-[#FF5500] focus:outline-none"
+            className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder-zinc-400 transition-colors focus:border-[#FF5500] focus:outline-none"
             {...register('email')}
           />
           {errors.email ? (
@@ -149,7 +149,7 @@ export function LoginForm() {
         <div>
           <label
             htmlFor="password"
-            className="mb-1.5 block text-xs font-medium text-zinc-300"
+            className="mb-1.5 block text-xs font-medium text-zinc-700"
           >
             Mật khẩu
           </label>
@@ -160,14 +160,14 @@ export function LoginForm() {
             aria-describedby={errors.password ? 'password-error' : undefined}
             autoComplete="current-password"
             placeholder="••••••••"
-            className="w-full rounded-lg border border-zinc-800 bg-[#0d0d0f] px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 transition-colors focus:border-[#FF5500] focus:outline-none"
+            className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder-zinc-400 transition-colors focus:border-[#FF5500] focus:outline-none"
             {...register('password')}
           />
           <button
             type="button"
             aria-pressed={showPassword}
             onClick={() => setShowPassword((value) => !value)}
-            className="mt-2 inline-flex items-center gap-2 rounded-lg py-1 text-sm text-zinc-300"
+            className="mt-2 inline-flex items-center gap-2 rounded-lg py-1 text-sm text-zinc-600 hover:text-zinc-950"
           >
             {showPassword ? (
               <EyeOff aria-hidden="true" className="size-4" />
@@ -206,7 +206,7 @@ export function LoginForm() {
       </form>
 
       {process.env.NODE_ENV !== 'production' && (
-        <div className="border-t border-zinc-900 pt-4">
+        <div className="border-t border-zinc-200 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] text-zinc-500">Điền nhanh:</span>
             <div className="flex flex-wrap gap-1.5">
@@ -215,7 +215,7 @@ export function LoginForm() {
                   key={acc.role}
                   type="button"
                   onClick={() => fillDemoAccount(acc.email, acc.password)}
-                  className="cursor-pointer rounded border border-zinc-800 px-2.5 py-1 text-[11px] text-zinc-400 transition-colors hover:border-zinc-700 hover:text-white"
+                  className="cursor-pointer rounded border border-zinc-300 bg-white px-2.5 py-1 text-[11px] text-zinc-600 transition-colors hover:border-[#FF5500] hover:text-zinc-950"
                 >
                   {acc.label}
                 </button>

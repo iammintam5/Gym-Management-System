@@ -11,7 +11,6 @@ import {
 import {
   ApiBearerAuth,
   ApiOperation,
-  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -21,25 +20,19 @@ import {
   UserNotificationsResponse,
 } from '@gym/contracts';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { QueryMyNotificationsDto } from './dto/query-my-notifications.dto';
 import { NotificationsService } from './notifications.service';
 
 @ApiTags('Notifications')
 @Controller('notifications')
 @ApiBearerAuth()
 export class NotificationsController {
-  constructor(
-    private readonly notificationsService: NotificationsService,
-  ) {}
+  constructor(private readonly notificationsService: NotificationsService) {}
 
   @Get('my')
   @ApiOperation({
-    summary: 'Get notifications for current logged in user with unread count',
-  })
-  @ApiQuery({
-    name: 'unreadOnly',
-    required: false,
-    type: Boolean,
-    description: 'Filter only unread notifications',
+    summary:
+      'Get bounded paginated notifications for current logged in user with unread count',
   })
   @ApiResponse({
     status: 200,
@@ -47,16 +40,19 @@ export class NotificationsController {
   })
   async getMyNotifications(
     @CurrentUser() user: AuthUser,
-    @Query('unreadOnly') unreadOnly?: string,
+    @Query() query: QueryMyNotificationsDto,
   ): Promise<UserNotificationsResponse> {
-    const isUnreadOnly = unreadOnly === 'true' || unreadOnly === '1';
-    return this.notificationsService.getMyNotifications(user.id, isUnreadOnly);
+    return this.notificationsService.getMyNotifications(user.id, {
+      unreadOnly: query.unreadOnly,
+      page: query.page,
+      limit: query.limit,
+    });
   }
 
   @Patch(':id/read')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Mark a single notification as read',
+    summary: 'Mark a single notification as read (owner only)',
   })
   @ApiResponse({
     status: 200,

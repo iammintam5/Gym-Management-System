@@ -1,8 +1,12 @@
 'use client';
+import { useToast } from '@/components/ui/toast';
+import { DateField } from '@/components/shared/date-field';
+import { MemberCombobox } from '@/components/shared/member-combobox';
+import type { MemberLookupItem } from '@gym/contracts';
 
 import { staffDate } from '@/lib/staff-date';
 
-import { formatDurationVi } from '@/lib/formatters';
+import { formatDurationVi, formatDateVi } from '@/lib/formatters';
 
 import { DataState, assertDataLoaded } from '@/components/shared/data-state';
 
@@ -59,13 +63,7 @@ interface ActiveSubOption {
 }
 
 function formatShortDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
+  return formatDateVi(iso);
 }
 
 export default function StaffFreezesPage() {
@@ -95,12 +93,24 @@ export default function StaffFreezesPage() {
   const [activeSubOptions, setActiveSubOptions] = useState<
     ReadonlyArray<ActiveSubOption>
   >([]);
-  const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
+  const { showToast } = useToast();
+  const setFeedbackBanner = useCallback(
+    (message: string | null) => {
+      if (message)
+        showToast(
+          message,
+          /^Đã|thành công/i.test(message) ? 'success' : 'error',
+        );
+    },
+    [showToast],
+  );
   const [confirmRejectId, setConfirmRejectId] = useState<string | null>(null);
 
   // Create Freeze Modal
   const [createFreezeOpen, setCreateFreezeOpen] = useState(false);
-  const [freezeMemberSearch, setFreezeMemberSearch] = useState('');
+  const [freezeMember, setFreezeMember] = useState<MemberLookupItem | null>(
+    null,
+  );
   const [selectedSubId, setSelectedSubId] = useState('');
   const [freezeStart, setFreezeStart] = useState(() => staffDate());
   const [freezeDays, setFreezeDays] = useState(14);
@@ -114,12 +124,21 @@ export default function StaffFreezesPage() {
     if (query.get('action') !== 'create' || !query.get('subscriptionId'))
       return;
     const timer = window.setTimeout(() => {
-      setFreezeMemberSearch(query.get('memberCode') ?? '');
+      void apiClient<SubscriptionDetail>(
+        `/subscriptions/${query.get('subscriptionId')}`,
+      )
+        .then((sub) =>
+          apiClient<MemberLookupItem>(`/members/lookup/${sub.memberId}`),
+        )
+        .then(setFreezeMember)
+        .catch(() =>
+          setFeedbackBanner('Không thể tải hội viên. Vui lòng chọn lại.'),
+        );
       setSelectedSubId(query.get('subscriptionId') ?? '');
       setCreateFreezeOpen(true);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [setFeedbackBanner]);
 
   const loadFreezes = useCallback(async () => {
     const loadSeq = ++freezeLoadSeq.current;
@@ -129,9 +148,14 @@ export default function StaffFreezesPage() {
     setLoadError('');
     try {
       const [subsRes, freezesRes, statsRes] = await Promise.allSettled([
-        apiClient.get<PaginatedSubscriptionsResponse>(
-          `/subscriptions?limit=100&status=ACTIVE&paymentStatus=PAID&search=${encodeURIComponent(freezeMemberSearch)}`,
-        ),
+        freezeMember
+          ? apiClient.get<PaginatedSubscriptionsResponse>(
+              `/subscriptions?limit=100&status=ACTIVE&paymentStatus=PAID&memberId=${encodeURIComponent(freezeMember?.id ?? '')}`,
+            )
+          : Promise.resolve({
+              data: [],
+              meta: { total: 0, totalPages: 0, page: 1, limit: 100 },
+            }),
         apiClient.get<PaginatedFreezesResponse>(
           `/freezes?limit=${PAGE_SIZE}&page=${currentPage}&search=${encodeURIComponent(searchQuery)}${statusFilter === 'ALL' ? '' : `&phase=${encodeURIComponent(statusFilter)}`}`,
         ),
@@ -218,7 +242,7 @@ export default function StaffFreezesPage() {
     } finally {
       if (loadSeq === freezeLoadSeq.current) setLoading(false);
     }
-  }, [currentPage, searchQuery, statusFilter, freezeMemberSearch]);
+  }, [currentPage, searchQuery, statusFilter, freezeMember]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -371,20 +395,6 @@ export default function StaffFreezesPage() {
         </button>
       </div>
 
-      {feedbackBanner && (
-        <div className="flex items-center justify-between rounded-xl border border-[#FF5500]/30 bg-[#FF5500]/10 px-4 py-3 text-[13px] text-white">
-          <span>{feedbackBanner}</span>
-          <button
-            type="button"
-            onClick={() => setFeedbackBanner(null)}
-            className="text-zinc-400 hover:text-white"
-            aria-label="Đóng"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
       {/* Row 1: 3 Dedicated Freeze KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-white/[0.06] bg-[#141418] p-5">
@@ -451,7 +461,7 @@ export default function StaffFreezesPage() {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Tìm theo họ tên, mã MEM-XXXXXXXX, gói tập hoặc lý do bảo lưu..."
+              placeholder="Tìm theo họ tên, gói tập hoặc lý do bảo lưu..."
               className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#18181C] pl-10 pr-4 text-[13px] text-white placeholder-zinc-500 focus:border-[#FF5500] focus:outline-none"
             />
           </div>
@@ -658,75 +668,54 @@ export default function StaffFreezesPage() {
               gói
             </p>
             <form onSubmit={handleCreateFreeze} className="mt-4 space-y-3.5">
-              {feedbackBanner && (
-                <p
-                  role="alert"
-                  className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200"
-                >
-                  {feedbackBanner}
-                </p>
-              )}
-              <div>
-                <label className="mb-1 block text-[13px] font-medium text-zinc-300">
-                  Hội viên &amp; Gói đang tập
-                </label>
-                <input
-                  type="text"
-                  value={freezeMemberSearch}
-                  onChange={(e) => {
-                    const q = e.target.value;
-                    setFreezeMemberSearch(q);
-                    const qLower = q.toLowerCase().trim();
-                    const matched = activeSubOptions.find(
-                      (opt) =>
-                        opt.freezesUsed < 2 &&
-                        (opt.memberName.toLowerCase().includes(qLower) ||
-                          opt.memberCode.toLowerCase().includes(qLower)),
-                    );
-                    if (matched) {
-                      setSelectedSubId(matched.subscriptionId);
-                    }
-                  }}
-                  placeholder="Tìm nhanh theo tên hoặc mã MEM-XXXXXXXX..."
-                  className="mb-1.5 h-8 w-full rounded-lg border border-white/10 bg-[#18181C] px-3 text-[13px] text-white placeholder-zinc-500 focus:border-[#FF5500] focus:outline-none"
-                />
-                <select
-                  value={selectedSubId}
-                  onChange={(e) => setSelectedSubId(e.target.value)}
-                  aria-label="Chọn hội viên và gói đang tập"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
-                >
-                  {activeSubOptions
-                    .filter((opt) => {
-                      const q = freezeMemberSearch.toLowerCase().trim();
-                      if (!q) return true;
-                      return (
-                        opt.memberName.toLowerCase().includes(q) ||
-                        opt.memberCode.toLowerCase().includes(q)
-                      );
-                    })
-                    .map((opt) => (
+              <MemberCombobox
+                value={freezeMember}
+                disabled={isSubmitting}
+                onChange={(member) => {
+                  setFreezeMember(member);
+                  setSelectedSubId('');
+                  setActiveSubOptions([]);
+                }}
+              />
+              {freezeMember && (
+                <div>
+                  <label
+                    htmlFor="freeze-subscription"
+                    className="mb-1 block text-sm text-zinc-400"
+                  >
+                    Gói tập
+                  </label>
+                  <select
+                    id="freeze-subscription"
+                    value={selectedSubId}
+                    onChange={(event) => setSelectedSubId(event.target.value)}
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-sm text-white"
+                  >
+                    <option value="">Chọn gói đủ điều kiện bảo lưu</option>
+                    {activeSubOptions.map((option) => (
                       <option
-                        key={opt.subscriptionId}
-                        value={opt.subscriptionId}
-                        disabled={opt.freezesUsed >= 2}
+                        key={option.subscriptionId}
+                        value={option.subscriptionId}
+                        disabled={option.freezesUsed >= 2}
                       >
-                        {opt.memberName} ({opt.memberCode}) — {opt.planName}{' '}
-                        {opt.freezesUsed >= 2
-                          ? '[Đã hết lượt 2/2]'
-                          : `[Đã bảo lưu ${opt.freezesUsed}/2 lần]`}
+                        {option.planName} · Đã bảo lưu {option.freezesUsed}/2
+                        lần
                       </option>
                     ))}
-                </select>
-              </div>
-
+                  </select>
+                  {activeSubOptions.length === 0 && (
+                    <p className="mt-1 text-xs text-zinc-400">
+                      Không có gói đang tập đủ điều kiện bảo lưu.
+                    </p>
+                  )}
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="mb-1 block text-[13px] font-medium text-zinc-300">
                     Ngày bắt đầu nghỉ
                   </label>
-                  <input
-                    type="date"
+                  <DateField
                     required
                     value={freezeStart}
                     onChange={(e) => setFreezeStart(e.target.value)}
@@ -776,8 +765,7 @@ export default function StaffFreezesPage() {
                     <div className="flex items-center justify-between text-zinc-400">
                       <span>Kỳ hạn tạm khóa cổng</span>
                       <span className="font-mono text-[13px] tabular-nums text-zinc-200">
-                        {sObj.toLocaleDateString('vi-VN')} –{' '}
-                        {eObj.toLocaleDateString('vi-VN')}
+                        {formatDateVi(sObj)} – {formatDateVi(eObj)}
                       </span>
                     </div>
                     <div className="mt-2 flex items-center justify-between border-t border-white/[0.06] pt-2">

@@ -2,6 +2,8 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   IsArray,
+  ArrayUnique,
+  IsUUID,
   IsBoolean,
   IsDateString,
   IsEmail,
@@ -17,7 +19,10 @@ import {
 import { GYM_DOMAIN_RULES, UserRole } from '@gym/contracts';
 
 export class CreateEmployeeDto {
-  @ApiProperty({ example: 'staff.member@gym.local', description: 'Employee account email' })
+  @ApiProperty({
+    example: 'staff.member@gym.local',
+    description: 'Employee account email',
+  })
   @IsEmail({}, { message: 'Invalid email address' })
   @IsNotEmpty({ message: 'Email is required' })
   email!: string;
@@ -32,7 +37,8 @@ export class CreateEmployeeDto {
   @ApiProperty({
     enum: [UserRole.STAFF, UserRole.TRAINER],
     example: UserRole.STAFF,
-    description: 'Employee role (STAFF or TRAINER only; ADMIN/MEMBER are forbidden)',
+    description:
+      'Employee role (STAFF or TRAINER only; ADMIN/MEMBER are forbidden)',
   })
   @IsIn([UserRole.STAFF, UserRole.TRAINER], {
     message: 'Role must be either STAFF or TRAINER',
@@ -41,7 +47,8 @@ export class CreateEmployeeDto {
 
   @ApiPropertyOptional({
     example: 'Staff@123456',
-    description: 'Initial password (min 8 characters). Defaults based on role if omitted.',
+    description:
+      'Initial password (min 8 characters). Defaults based on role if omitted.',
   })
   @IsOptional()
   @IsString()
@@ -49,7 +56,10 @@ export class CreateEmployeeDto {
   @MaxLength(100, { message: 'Password must not exceed 100 characters' })
   password?: string;
 
-  @ApiPropertyOptional({ example: '0901234567', description: 'Employee phone number' })
+  @ApiPropertyOptional({
+    example: '0901234567',
+    description: 'Employee phone number',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(20, { message: 'Phone number must not exceed 20 characters' })
@@ -57,7 +67,8 @@ export class CreateEmployeeDto {
 
   @ApiPropertyOptional({
     example: 'Customer Service & Reception',
-    description: 'Legacy specialization or area of expertise (compatible with older callers)',
+    description:
+      'Legacy specialization or area of expertise (compatible with older callers)',
   })
   @IsOptional()
   @IsString()
@@ -88,8 +99,20 @@ export class CreateEmployeeDto {
   specialties?: string[];
 
   @ApiPropertyOptional({
+    type: [String],
+    description: 'Admin-approved group class IDs',
+  })
+  @ValidateIf((_obj: unknown, value: unknown) => value !== undefined)
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  classIds?: string[];
+
+  @ApiPropertyOptional({
     example: true,
-    description: 'Whether this trainer can be assigned to group classes (TRAINER role only)',
+    description:
+      'Whether this trainer can be assigned to group classes (TRAINER role only)',
   })
   @ValidateIf((_obj: unknown, value: unknown) => value !== undefined)
   @IsBoolean({ message: 'canTeachClasses must be a boolean' })
@@ -97,13 +120,17 @@ export class CreateEmployeeDto {
 
   @ApiPropertyOptional({
     example: true,
-    description: 'Whether this trainer can coach 1-on-1 PT sessions (TRAINER role only)',
+    description:
+      'Whether this trainer can coach 1-on-1 PT sessions (TRAINER role only)',
   })
   @ValidateIf((_obj: unknown, value: unknown) => value !== undefined)
   @IsBoolean({ message: 'canCoachPt must be a boolean' })
   canCoachPt?: boolean;
 
-  @ApiPropertyOptional({ example: '2024-06-01', description: 'Hire date in YYYY-MM-DD format' })
+  @ApiPropertyOptional({
+    example: '2024-06-01',
+    description: 'Hire date in YYYY-MM-DD format',
+  })
   @IsOptional()
   @IsDateString({}, { message: 'Hire date must be a valid ISO date string' })
   hiredAt?: string;

@@ -161,42 +161,58 @@ test('renewal success restores the profile, failure retains the form and entered
   }
 });
 
-test('nested modal scroll locking releases only after the last modal closes in either order', () => {
+test('nested modals retain scroll locking and expose the active top-layer root for corner toasts in either close order', () => {
   const effects = [];
   const document = {
     activeElement: null,
     body: { style: { overflow: 'auto' } },
   };
   const jsx = (type, props) => ({ type, props });
-  const { ModalFrame } = loadComponent('src/components/ui/modal-frame.tsx', {
-    document,
-    HTMLElement: class HTMLElement {},
-    require: (name) => {
-      if (name === 'react')
-        return {
-          useRef: () => ({ current: { showModal() {}, close() {} } }),
-          useEffect: (effect) => effects.push(effect),
-        };
-      if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
-      if (name === '@/lib/utils')
-        return { cn: (...values) => values.join(' ') };
-      throw new Error('Unexpected import ' + name);
+  const { ModalFrame, getActiveModalRoot, subscribeModalRoots } = loadComponent(
+    'src/components/ui/modal-frame.tsx',
+    {
+      document,
+      HTMLElement: class HTMLElement {},
+      require: (name) => {
+        if (name === 'react')
+          return {
+            useRef: () => ({ current: { showModal() {}, close() {} } }),
+            useEffect: (effect) => effects.push(effect),
+          };
+        if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
+        if (name === '@/lib/utils')
+          return { cn: (...values) => values.join(' ') };
+        throw new Error('Unexpected import ' + name);
+      },
     },
+  );
+  let changes = 0;
+  const unsubscribe = subscribeModalRoots(() => {
+    changes += 1;
   });
+  assert.equal(getActiveModalRoot(), null);
   for (const order of [
     [0, 1],
     [1, 0],
   ]) {
     ModalFrame({ onClose() {}, children: null });
     const first = effects.shift()();
+    const firstRoot = getActiveModalRoot();
+    assert.ok(firstRoot);
     ModalFrame({ onClose() {}, children: null });
     const second = effects.shift()();
+    const secondRoot = getActiveModalRoot();
+    assert.notEqual(secondRoot, firstRoot);
     const cleanups = [first, second];
     cleanups[order[0]]();
     assert.equal(document.body.style.overflow, 'hidden');
+    assert.equal(getActiveModalRoot(), order[0] === 0 ? secondRoot : firstRoot);
     cleanups[order[1]]();
     assert.equal(document.body.style.overflow, 'auto');
+    assert.equal(getActiveModalRoot(), null);
   }
+  assert.equal(changes, 8);
+  unsubscribe();
 });
 
 test('busy form modal disables fields and ignores Escape-driven close requests', () => {

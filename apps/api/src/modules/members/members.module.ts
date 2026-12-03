@@ -1,3 +1,4 @@
+import { AuditLogsModule } from '../audit-logs/audit-logs.module';
 import { CheckinsModule } from '../checkins/checkins.module';
 import { FaceRecognitionModule } from '../face-recognition/face-recognition.module';
 import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
@@ -12,6 +13,7 @@ import { MembersService } from './members.service';
     FaceRecognitionModule,
     SubscriptionsModule,
     CheckinsModule,
+    AuditLogsModule,
   ],
   controllers: [MembersController],
   providers: [MembersService],

@@ -45,14 +45,20 @@ export class ClassSchedulesController {
     summary: 'Schedule a new class session (ADMIN and STAFF only)',
   })
   @ApiResponse({ status: 201, description: 'Schedule created successfully' })
-  @ApiResponse({ status: 400, description: 'Timing or trainer validation error' })
+  @ApiResponse({
+    status: 400,
+    description: 'Timing or trainer validation error',
+  })
   @ApiResponse({ status: 404, description: 'Class or Trainer not found' })
-  @ApiResponse({ status: 409, description: 'Trainer schedule conflict or inactive class' })
+  @ApiResponse({
+    status: 409,
+    description: 'Trainer schedule conflict or inactive class',
+  })
   async createSchedule(
     @Body() dto: CreateClassScheduleDto,
     @CurrentUser() user: AuthUser,
   ): Promise<ClassScheduleDetail> {
-    return this.schedulesService.createSchedule(dto, user.id);
+    return this.schedulesService.createSchedule(dto, user);
   }
 
   @Get()
@@ -60,7 +66,10 @@ export class ClassSchedulesController {
   @ApiOperation({
     summary: 'Query class schedule timetable with filters and pagination',
   })
-  @ApiResponse({ status: 200, description: 'Paginated list of class schedules' })
+  @ApiResponse({
+    status: 200,
+    description: 'Paginated list of class schedules',
+  })
   async findAll(
     @Query() query: QueryClassSchedulesDto,
   ): Promise<PaginatedClassSchedulesResponse> {
@@ -106,13 +115,16 @@ export class ClassSchedulesController {
   @ApiResponse({ status: 200, description: 'Schedule updated successfully' })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 404, description: 'Schedule or Trainer not found' })
-  @ApiResponse({ status: 409, description: 'Conflict error or capacity reduction below bookings' })
+  @ApiResponse({
+    status: 409,
+    description: 'Conflict error or capacity reduction below bookings',
+  })
   async updateSchedule(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateClassScheduleDto,
     @CurrentUser() user: AuthUser,
   ): Promise<ClassScheduleDetail> {
-    return this.schedulesService.updateSchedule(id, dto, user.id);
+    return this.schedulesService.updateSchedule(id, dto, user);
   }
 
   @Post(':id/cancel')
@@ -120,16 +132,23 @@ export class ClassSchedulesController {
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Cancel class schedule and cascade refund member quotas (ADMIN & STAFF only)',
+    summary:
+      'Cancel class schedule and cascade refund member quotas atomically (ADMIN & STAFF only)',
   })
-  @ApiResponse({ status: 200, description: 'Schedule cancelled and quotas refunded' })
+  @ApiResponse({
+    status: 200,
+    description: 'Schedule cancelled and eligible reserved quotas refunded',
+  })
   @ApiResponse({ status: 404, description: 'Schedule not found' })
-  @ApiResponse({ status: 409, description: 'Schedule already cancelled or completed' })
+  @ApiResponse({
+    status: 409,
+    description: 'Schedule already cancelled or completed',
+  })
   async cancelSchedule(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CancelClassScheduleDto,
     @CurrentUser() user: AuthUser,
   ): Promise<ClassScheduleDetail> {
-    return this.schedulesService.cancelSchedule(id, dto, user.id);
+    return this.schedulesService.cancelSchedule(id, dto ?? {}, user);
   }
 }

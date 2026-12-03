@@ -254,7 +254,7 @@ test('incomplete onboarding retry freezes persisted identity/photo, avoids dupli
   assert.equal(createMemberCalls, 1);
   assert.equal(validatePhotoCalls, 1);
   assert.equal(state.createdMemberCache.id, 'mem-retry-1');
-  assert.equal(state.activeStep, 3);
+  assert.equal(state.activeStep, 2);
   assert.equal(state.fieldErrors.general, 'Thiết bị POS tạm mất kết nối');
   assert.equal(flowMod.isOnboardingIdentityLocked(state), true);
 
@@ -995,7 +995,7 @@ test('duplicate face response keeps onboarding data and matching profile links u
   assert.equal(result.status, 'member_failed');
   assert.equal(state.fields.photoDataUrl, PHOTO_A);
   assert.equal(state.fields.fullName, 'Test Member');
-  assert.equal(state.activeStep, 2);
+  assert.equal(state.activeStep, 3);
   assert.deepEqual(state.fieldErrors.conflicts, conflicts);
   state.cameraNotice = 'Old warning';
   state = flowMod.updateOnboardingIdentityFields(state, {

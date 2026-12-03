@@ -91,6 +91,7 @@ export interface EmployeeSummary {
   phone?: string | null;
   specialization?: string | null;
   specialties: string[];
+  qualifiedClasses?: Array<{ id: string; name: string; isActive: boolean }>;
   canTeachClasses: boolean;
   canCoachPt: boolean;
   email?: string;
@@ -106,6 +107,7 @@ export interface EmployeeDetail {
   phone?: string | null;
   specialization?: string | null;
   specialties: string[];
+  qualifiedClasses?: Array<{ id: string; name: string; isActive: boolean }>;
   canTeachClasses: boolean;
   canCoachPt: boolean;
   hiredAt?: string | Date | null;
@@ -129,6 +131,7 @@ export interface CreateEmployeeRequest {
   phone?: string;
   specialization?: string;
   specialties?: string[];
+  classIds?: string[];
   canTeachClasses?: boolean;
   canCoachPt?: boolean;
   hiredAt?: string | Date;
@@ -139,6 +142,7 @@ export interface UpdateEmployeeRequest {
   phone?: string;
   specialization?: string | null;
   specialties?: string[];
+  classIds?: string[];
   canTeachClasses?: boolean;
   canCoachPt?: boolean;
   hiredAt?: string | Date | null;
@@ -148,10 +152,8 @@ export interface UpdateEmployeeRequest {
 /**
  * Employee self-service update contract.
  * `canTeachClasses` and `canCoachPt` are intentionally excluded because capabilities are admin-managed only.
+ * Only contact details are self-managed; identity and qualifications are admin-managed.
  */
 export interface UpdateEmployeeSelfRequest {
-  fullName?: string;
   phone?: string;
-  specialization?: string | null;
-  specialties?: string[];
 }

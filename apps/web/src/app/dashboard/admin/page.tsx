@@ -7,15 +7,7 @@ import { DataState, assertDataLoaded } from '@/components/shared/data-state';
 import { ModalFrame } from '@/components/ui/modal-frame';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Check,
-  Zap,
-  Star,
-  Crown,
-  SquarePen,
-  AlertTriangle,
-  X,
-} from 'lucide-react';
+import { Check, SquarePen, AlertTriangle, X } from 'lucide-react';
 import {
   ServiceTypeCode,
   GYM_ACCESS_ENTITLEMENT,
@@ -40,15 +32,12 @@ interface MembershipPlanCardItem {
   description: string;
   isActive: boolean;
   popular?: boolean;
-  iconBg: string;
-  iconColor: string;
-  icon: typeof Zap;
   entitlements: PlanEntitlementItem[];
   features: ReadonlyArray<string>;
 }
 
 function formatPriceVnd(price: number): string {
-  return `${Math.round(price).toLocaleString('vi-VN')}đ`;
+  return `${Math.round(price).toLocaleString('vi-VN')} ₫`;
 }
 
 function formatDurationLabel(days: number): string {
@@ -143,18 +132,12 @@ export default function MembershipPlansPage() {
       assertDataLoaded([plansRes], false);
 
       if (plansRes.status === 'fulfilled') {
-        const icons = [
-          { icon: Zap, bg: 'bg-zinc-500/15', color: 'text-zinc-300' },
-          { icon: Star, bg: 'bg-[#FF5500]/15', color: 'text-[#FF5500]' },
-          { icon: Crown, bg: 'bg-amber-500/15', color: 'text-amber-400' },
-        ];
         setPlans(
-          plansRes.value.data.map((p: MembershipPlanDetail, idx: number) => {
-            const style = icons[idx % icons.length] ?? icons[0]!;
+          plansRes.value.data.map((p: MembershipPlanDetail) => {
             const entFeatures =
               p.entitlements.length > 0
                 ? p.entitlements.map(formatEntitlementHumanLabel)
-                : ['Vào cửa khu tập Gym & tủ đồ không giới hạn'];
+                : ['Chưa khai báo quyền lợi'];
             return {
               id: p.id,
               name: p.name,
@@ -165,10 +148,7 @@ export default function MembershipPlansPage() {
                 p.description ??
                 `Trọn gói tập luyện tại CLB trong ${formatDurationLabel(p.durationDays)}`,
               isActive: p.isActive,
-              popular: idx === 1,
-              iconBg: style.bg,
-              iconColor: style.color,
-              icon: style.icon,
+              popular: p.isPopular === true,
               entitlements: p.entitlements,
               features: [
                 ...entFeatures,
@@ -424,8 +404,6 @@ export default function MembershipPlansPage() {
       {/* Row 1: Tier Pricing Cards (Real Price + Fixed DurationDays + Entitlements) */}
       <div className="grid grid-cols-1 gap-6 pt-2 lg:grid-cols-3">
         {visiblePlans.map((tier) => {
-          const Icon = tier.icon;
-
           return (
             <div
               key={tier.id}
@@ -439,15 +417,6 @@ export default function MembershipPlansPage() {
 
               <div>
                 <div className="flex items-center justify-between">
-                  <div
-                    className={cn(
-                      'flex h-11 w-11 items-center justify-center rounded-xl',
-                      tier.iconBg,
-                      tier.iconColor,
-                    )}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </div>
                   <span
                     className={cn(
                       'rounded-full border px-2.5 py-0.5 text-[13px] font-semibold',
@@ -518,34 +487,19 @@ export default function MembershipPlansPage() {
             </h3>
 
             <div className="mt-5 space-y-4">
-              {planRevenueRows.map((row, idx) => {
-                const Icon = idx === 0 ? Zap : idx === 1 ? Star : Crown;
-                const badgeClass =
-                  idx === 0
-                    ? 'bg-zinc-500/15 text-zinc-300'
-                    : idx === 1
-                      ? 'bg-[#FF5500]/15 text-[#FF5500]'
-                      : 'bg-amber-500/15 text-amber-400';
+              {planRevenueRows.map((row) => {
                 return (
                   <div
                     key={row.planName}
                     className="flex items-center justify-between"
                   >
                     <div className="flex items-center gap-3">
-                      <div
-                        className={cn(
-                          'flex h-9 w-9 items-center justify-center rounded-xl',
-                          badgeClass,
-                        )}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </div>
                       <div>
                         <p className="text-[13px] font-semibold text-white">
                           {row.planName}
                         </p>
                         <p className="text-[13px] tabular-nums text-zinc-500">
-                          {row.count} lượt đăng ký
+                          {row.count.toLocaleString('vi-VN')} biên lai đã thu
                         </p>
                       </div>
                     </div>

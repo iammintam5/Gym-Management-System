@@ -20,10 +20,12 @@ import {
 } from '@nestjs/swagger';
 import {
   UserRole,
+  type AuthUser,
   type MembershipPlanDetail,
   type PaginatedMembershipPlansResponse,
   type ServiceTypeItem,
 } from '@gym/contracts';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { MembershipPlansService } from './membership-plans.service';
@@ -53,14 +55,16 @@ export class MembershipPlansController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   async create(
     @Body() dto: CreateMembershipPlanDto,
+    @CurrentUser() user: AuthUser,
   ): Promise<MembershipPlanDetail> {
-    return this.membershipPlansService.create(dto);
+    return this.membershipPlansService.create(dto, user.id);
   }
 
   @Get('public')
   @Public()
   @ApiOperation({
-    summary: 'Get all active membership plans for public display (No auth required)',
+    summary:
+      'Get all active membership plans for public display (No auth required)',
   })
   @ApiOkResponse({ description: 'List of active membership plans' })
   async findPublicPlans(): Promise<MembershipPlanDetail[]> {
@@ -80,7 +84,8 @@ export class MembershipPlansController {
   @Get()
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @ApiOperation({
-    summary: 'List membership plans with pagination, search, filter and sorting (Admin & Staff)',
+    summary:
+      'List membership plans with pagination, search, filter and sorting (Admin & Staff)',
   })
   @ApiOkResponse({ description: 'Paginated list of membership plans' })
   @ApiForbiddenResponse({ description: 'Forbidden (Admin/Staff only)' })
@@ -118,8 +123,9 @@ export class MembershipPlansController {
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateMembershipPlanDto,
+    @CurrentUser() user: AuthUser,
   ): Promise<MembershipPlanDetail> {
-    return this.membershipPlansService.update(id, dto);
+    return this.membershipPlansService.update(id, dto, user.id);
   }
 
   @Patch(':id/status')
@@ -134,14 +140,16 @@ export class MembershipPlansController {
   async updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateMembershipPlanStatusDto,
+    @CurrentUser() user: AuthUser,
   ): Promise<MembershipPlanDetail> {
-    return this.membershipPlansService.updateStatus(id, dto);
+    return this.membershipPlansService.updateStatus(id, dto, user.id);
   }
 
   @Put(':id/entitlements')
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'Replace entitlements for a membership plan atomically (Admin only)',
+    summary:
+      'Replace entitlements for a membership plan atomically (Admin only)',
   })
   @ApiOkResponse({ description: 'Plan entitlements successfully updated' })
   @ApiNotFoundResponse({ description: 'Membership plan not found' })
@@ -150,8 +158,9 @@ export class MembershipPlansController {
   async updateEntitlements(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpsertPlanEntitlementsDto,
+    @CurrentUser() user: AuthUser,
   ): Promise<MembershipPlanDetail> {
-    return this.membershipPlansService.updateEntitlements(id, dto);
+    return this.membershipPlansService.updateEntitlements(id, dto, user.id);
   }
 }
 

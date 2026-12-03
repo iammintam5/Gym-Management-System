@@ -392,6 +392,9 @@ test(
         const course = await db.gymClass.create({
           data: { name: 'Retirement Yoga' },
         });
+        await db.employeeClassQualification.create({
+          data: { employeeId: trainer.trainerId, classId: course.id },
+        });
         const scheduled = expect(
           await api('POST', '/class-schedules', staff, {
             classId: course.id,

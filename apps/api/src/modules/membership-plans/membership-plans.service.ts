@@ -1,3 +1,4 @@
+import { Prisma } from '@gym/database';
 import { CatalogReadCache } from './catalog-read-cache';
 import {
   BadRequestException,
@@ -7,6 +8,8 @@ import {
   Optional,
 } from '@nestjs/common';
 import {
+  AuditAction,
+  AuditEntityType,
   ServiceTypeCode,
   resolveServiceAllocation,
   type MembershipPlanDetail,
@@ -14,6 +17,7 @@ import {
   type PlanEntitlementItem,
   type ServiceTypeItem,
 } from '@gym/contracts';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { DatabaseService } from '../database/database.module';
 import { PtCreditService } from '../pt-packages/pt-credit.service';
 import type { CreateMembershipPlanDto } from './dto/create-membership-plan.dto';
@@ -47,13 +51,53 @@ interface RawPlanWithEntitlements {
 export class MembershipPlansService {
   private readonly logger = new Logger(MembershipPlansService.name);
   private readonly ptCredits: PtCreditService;
+  private readonly auditLogs: AuditLogsService;
   private readonly catalogCache = new CatalogReadCache();
 
   constructor(
     private readonly db: DatabaseService,
     @Optional() ptCreditService?: PtCreditService,
+    @Optional() auditLogsService?: AuditLogsService,
   ) {
     this.ptCredits = ptCreditService ?? new PtCreditService(this.db);
+    this.auditLogs = auditLogsService ?? new AuditLogsService(this.db);
+  }
+
+  private async withPopularity(
+    plans: MembershipPlanDetail[],
+  ): Promise<MembershipPlanDetail[]> {
+    const rows = await this.db.client.$queryRaw<
+      Array<{ planId: string; count: bigint }>
+    >(Prisma.sql`
+      WITH receipts AS (
+        SELECT s.id, s.plan_id, s.agreed_price, p.confirmed_at,
+          SUM(p.amount) OVER (PARTITION BY s.id ORDER BY p.confirmed_at, p.id ROWS UNBOUNDED PRECEDING) AS received
+        FROM subscriptions s JOIN member_profiles m ON m.id = s.member_id
+        JOIN payment_records p ON p.subscription_id = s.id
+        WHERE s.status <> 'CANCELLED' AND s.payment_status = 'PAID' AND s.agreed_price > 0
+          AND NOT m.is_test_data AND p.status = 'PAID' AND p.confirmed_at IS NOT NULL
+      ), paid AS (
+        SELECT id, plan_id, MIN(confirmed_at) AS paid_at FROM receipts WHERE received >= agreed_price GROUP BY id, plan_id
+      ) SELECT plan_id AS "planId", COUNT(*)::bigint AS count FROM paid
+        WHERE paid_at >= NOW() - INTERVAL '90 days' AND paid_at <= NOW() GROUP BY plan_id
+    `);
+    const counts = new Map(rows.map((row) => [row.planId, Number(row.count)]));
+    const active = await this.db.client.membershipPlan.findMany({
+      where: { isActive: true },
+      select: { id: true },
+    });
+    const ranked = active
+      .map((plan) => ({ id: plan.id, count: counts.get(plan.id) ?? 0 }))
+      .sort((a, b) => b.count - a.count);
+    const leader =
+      ranked[0] && ranked[0].count > 0 && ranked[0].count !== ranked[1]?.count
+        ? ranked[0].id
+        : null;
+    return plans.map((plan) => ({
+      ...plan,
+      paidRegistrations90Days: counts.get(plan.id) ?? 0,
+      isPopular: plan.id === leader,
+    }));
   }
 
   private mapPlanDetail(
@@ -216,7 +260,10 @@ export class MembershipPlansService {
       }));
   }
 
-  async create(dto: CreateMembershipPlanDto): Promise<MembershipPlanDetail> {
+  async create(
+    dto: CreateMembershipPlanDto,
+    actorId?: string,
+  ): Promise<MembershipPlanDetail> {
     const name = dto.name.trim();
     if (!name) {
       throw new BadRequestException('Plan name cannot be empty');
@@ -275,6 +322,19 @@ export class MembershipPlansService {
           });
         }
 
+        await this.auditLogs.recordInTx(tx, {
+          actorId: actorId ?? null,
+          action: AuditAction.CREATE_MEMBERSHIP_PLAN,
+          entityType: AuditEntityType.MEMBERSHIP_PLAN,
+          entityId: plan.id,
+          metadata: {
+            name: plan.name,
+            durationDays: plan.durationDays,
+            price: Number(plan.price),
+            isActive: plan.isActive,
+          },
+        });
+
         const loaded = await tx.membershipPlan.findUniqueOrThrow({
           where: { id: plan.id },
           include: {
@@ -312,7 +372,8 @@ export class MembershipPlansService {
       query.sortBy ?? 'createdAt',
       query.sortOrder ?? 'desc',
     ]);
-    return this.catalogCache.get(key, () => this.loadAll(query));
+    const result = await this.catalogCache.get(key, () => this.loadAll(query));
+    return { ...result, data: await this.withPopularity(result.data) };
   }
 
   private async loadAll(
@@ -397,7 +458,9 @@ export class MembershipPlansService {
   }
 
   async findPublic(): Promise<MembershipPlanDetail[]> {
-    return this.catalogCache.get('public', () => this.loadfindPublic());
+    return this.withPopularity(
+      await this.catalogCache.get('public', () => this.loadfindPublic()),
+    );
   }
 
   private async loadfindPublic(): Promise<MembershipPlanDetail[]> {
@@ -444,6 +507,7 @@ export class MembershipPlansService {
   async update(
     id: string,
     dto: UpdateMembershipPlanDto,
+    actorId?: string,
   ): Promise<MembershipPlanDetail> {
     const existing = await this.db.client.membershipPlan.findUnique({
       where: { id },
@@ -482,16 +546,33 @@ export class MembershipPlansService {
       data.price = dto.price;
     }
 
-    const updated = await this.db.client.membershipPlan.update({
-      where: { id },
-      data,
-      include: {
-        entitlements: {
-          include: {
-            serviceType: true,
+    const updated = await this.db.client.$transaction(async (tx) => {
+      const record = await tx.membershipPlan.update({
+        where: { id },
+        data,
+        include: {
+          entitlements: {
+            include: {
+              serviceType: true,
+            },
           },
         },
-      },
+      });
+
+      await this.auditLogs.recordInTx(tx, {
+        actorId: actorId ?? null,
+        action: AuditAction.UPDATE_MEMBERSHIP_PLAN,
+        entityType: AuditEntityType.MEMBERSHIP_PLAN,
+        entityId: id,
+        metadata: {
+          previousName: existing.name,
+          name: record.name,
+          durationDays: record.durationDays,
+          price: Number(record.price),
+        },
+      });
+
+      return record;
     });
 
     this.catalogCache.invalidate();
@@ -504,6 +585,7 @@ export class MembershipPlansService {
   async updateStatus(
     id: string,
     dto: UpdateMembershipPlanStatusDto,
+    actorId?: string,
   ): Promise<MembershipPlanDetail> {
     const existing = await this.db.client.membershipPlan.findUnique({
       where: { id },
@@ -512,18 +594,36 @@ export class MembershipPlansService {
       throw new NotFoundException(`Membership plan with ID "${id}" not found`);
     }
 
-    const updated = await this.db.client.membershipPlan.update({
-      where: { id },
-      data: {
-        isActive: dto.isActive,
-      },
-      include: {
-        entitlements: {
-          include: {
-            serviceType: true,
+    const updated = await this.db.client.$transaction(async (tx) => {
+      const record = await tx.membershipPlan.update({
+        where: { id },
+        data: {
+          isActive: dto.isActive,
+        },
+        include: {
+          entitlements: {
+            include: {
+              serviceType: true,
+            },
           },
         },
-      },
+      });
+
+      await this.auditLogs.recordInTx(tx, {
+        actorId: actorId ?? null,
+        action: record.isActive
+          ? AuditAction.ACTIVATE_MEMBERSHIP_PLAN
+          : AuditAction.DEACTIVATE_MEMBERSHIP_PLAN,
+        entityType: AuditEntityType.MEMBERSHIP_PLAN,
+        entityId: id,
+        metadata: {
+          name: record.name,
+          previousIsActive: existing.isActive,
+          isActive: record.isActive,
+        },
+      });
+
+      return record;
     });
 
     this.catalogCache.invalidate();
@@ -536,6 +636,7 @@ export class MembershipPlansService {
   async updateEntitlements(
     id: string,
     dto: UpsertPlanEntitlementsDto,
+    actorId?: string,
   ): Promise<MembershipPlanDetail> {
     const existing = await this.db.client.membershipPlan.findUnique({
       where: { id },
@@ -578,6 +679,20 @@ export class MembershipPlansService {
             })),
           });
         }
+
+        await this.auditLogs.recordInTx(tx, {
+          actorId: actorId ?? null,
+          action: AuditAction.UPDATE_PLAN_ENTITLEMENTS,
+          entityType: AuditEntityType.MEMBERSHIP_PLAN,
+          entityId: id,
+          metadata: {
+            name: existing.name,
+            services: resolvedEntitlements.map((e) => ({
+              service: e.code,
+              allocated: e.allocated,
+            })),
+          },
+        });
 
         const loaded = await tx.membershipPlan.findUniqueOrThrow({
           where: { id },

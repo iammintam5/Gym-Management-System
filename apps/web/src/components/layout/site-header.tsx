@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { UserRole } from '@gym/contracts';
 import { Flame, LogOut } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { clearTokens } from '@/lib/auth-tokens';
@@ -11,6 +12,13 @@ export function SiteHeader() {
   const router = useRouter();
   const { isAuthenticated, user, logout } = useAuthStore();
 
+  const destination = user?.roles.includes(UserRole.ADMIN)
+    ? ['/dashboard', 'Quản trị']
+    : user?.roles.includes(UserRole.STAFF)
+      ? ['/dashboard/staff', 'Quầy lễ tân']
+      : user?.roles.includes(UserRole.TRAINER)
+        ? ['/dashboard/schedule', 'Lịch giảng dạy']
+        : ['/dashboard/member', 'Khu vực hội viên'];
   async function handleLogout() {
     try {
       await apiClient('/auth/logout', { method: 'POST' });
@@ -71,10 +79,10 @@ export function SiteHeader() {
           {isAuthenticated && user ? (
             <>
               <Link
-                href="/dashboard"
+                href={destination[0]!}
                 className="rounded-[10px] bg-[#FF5500] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#e04b00]"
               >
-                Vào bảng điều khiển
+                {destination[1]}
               </Link>
               <button
                 type="button"

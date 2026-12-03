@@ -70,7 +70,7 @@ test('POS renders receipts without loading member options or waiting for catalog
   tree = await settle(h);
   assert.match(text(tree), /Receipt Member/);
   assert.match(text(tree), /Đang tải gói tập/);
-  assert.equal(calls.filter((url) => url.startsWith('/members?')).length, 1);
+  assert.equal(calls.filter((url) => url.startsWith('/members?')).length, 0);
   await h.flush(250);
   resolvePlans({ data: [plan] });
   await h.flush(0);
@@ -79,7 +79,7 @@ test('POS renders receipts without loading member options or waiting for catalog
     calls.filter((url) => url.startsWith('/membership-plans?')).length,
     1,
   );
-  assert.equal(calls.filter((url) => url.startsWith('/members?')).length, 1);
+  assert.equal(calls.filter((url) => url.startsWith('/members?')).length, 0);
   nodes(tree)
     .find((n) => n.type === 'button' && n.props['aria-label'] === 'Đóng')
     .props.onClick();
@@ -96,7 +96,7 @@ test('POS renders receipts without loading member options or waiting for catalog
     calls.filter((url) => url.startsWith('/membership-plans?')).length,
     1,
   );
-  assert.equal(calls.filter((url) => url.startsWith('/members?')).length, 1);
+  assert.equal(calls.filter((url) => url.startsWith('/members?')).length, 0);
 });
 test('POS applies initial member filter before its first request and debounces only typing', async () => {
   const calls = [];
@@ -214,40 +214,32 @@ test('staff directory requests summaries immediately and pagination does not loa
   assert.ok(calls.every((url) => url.startsWith('/members/directory?')));
 });
 
-test('POS member lookup ignores an aborted older search and waits only for typed queries', async () => {
-  let finishOld;
-  const calls = [];
-  const api = async (url) => {
-    calls.push(url);
-    if (url.startsWith('/payments?')) return payments('Receipt');
-    if (url.startsWith('/membership-plans?')) return { data: [plan] };
-    if (url.startsWith('/members?')) {
-      if (new URL('http://test' + url).searchParams.get('search') === '')
-        return new Promise((r) => {
-          finishOld = r;
-        });
-      return { data: [{ ...member, fullName: 'New Search Member' }] };
-    }
-    throw Error(url);
-  };
+test('POS accepts one selected identity and clears it when the shared lookup changes', async () => {
+  const api = async (url) =>
+    url.startsWith('/payments?')
+      ? payments('Receipt')
+      : url.startsWith('/membership-plans?')
+        ? { data: [plan] }
+        : Promise.reject(Error(url));
   const h = harness(pos, api);
   let tree = await settle(h);
   button(tree, 'Bán gói / Gia hạn').props.onClick();
   tree = await settle(h);
-  assert.equal(calls.filter((url) => url.startsWith('/members?')).length, 1);
-  const input = nodes(tree).find(
-    (n) =>
-      n.type === 'input' && n.props.placeholder?.includes('Tìm nhanh theo tên'),
-  );
-  input.props.onChange({ target: { value: 'new' } });
-  tree = await settle(h);
-  assert.equal(calls.filter((url) => url.startsWith('/members?')).length, 1);
-  finishOld({ data: [{ ...member, fullName: 'Old Search Member' }] });
-  await h.flush(0);
+  let combo = nodes(tree).find((node) => node.type === 'MemberCombobox');
+  assert.equal(combo.props.value, null);
+  combo.props.onChange({
+    id: 'member',
+    fullName: 'Same Name',
+    phone: '0901234567',
+  });
   tree = h.render('default');
-  assert.doesNotMatch(text(tree), /Old Search Member/);
-  await h.flush(250);
-  tree = await settle(h);
-  assert.match(text(tree), /New Search Member/);
-  assert.doesNotMatch(text(tree), /Old Search Member/);
+  combo = nodes(tree).find((node) => node.type === 'MemberCombobox');
+  assert.equal(combo.props.value.id, 'member');
+  assert.equal(combo.props.value.phone, '0901234567');
+  combo.props.onChange(null);
+  tree = h.render('default');
+  assert.equal(
+    nodes(tree).find((node) => node.type === 'MemberCombobox').props.value,
+    null,
+  );
 });

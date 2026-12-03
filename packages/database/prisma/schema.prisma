@@ -115,6 +115,41 @@ enum ScheduleStatus {
   COMPLETED
 }
 
+enum ClassBookingSource {
+  MEMBER_SELF
+  STAFF_ON_BEHALF
+  DESK_WALK_IN
+}
+
+enum ClassCancellationSource {
+  MEMBER_SELF
+  STAFF_DESK
+  GYM_SCHEDULE_CANCELLED
+  SUBSCRIPTION_CANCELLED
+}
+
+enum ClassBookingEventType {
+  BOOKED
+  REBOOKED
+  WALK_IN_ATTENDED
+  CANCELLED_BY_MEMBER
+  CANCELLED_BY_STAFF
+  CANCELLED_BY_GYM
+  CANCELLED_BY_SUBSCRIPTION
+  ATTENDED
+  NO_SHOW
+}
+
+enum ClassQuotaEffect {
+  RESERVED_ONE
+  UNLIMITED_NO_DEDUCTION
+  RELEASED_ONE
+  CONSUMED_ONE
+  FORFEITED_NO_SHOW_ONE
+  RESERVED_AND_CONSUMED_ONE
+  NONE
+}
+
 enum FreezeStatus {
   REQUESTED
   APPROVED
@@ -157,6 +192,11 @@ model User {
   notifications        Notification[]
   sessions                AuthSession[]
   auditLogs               AuditLog[]
+  cancelledClassSchedules ClassSchedule[]          @relation("ClassScheduleCanceller")
+  createdClassBookings    ClassBooking[]           @relation("ClassBookingCreator")
+  cancelledClassBookings  ClassBooking[]           @relation("ClassBookingCanceller")
+  attendedClassBookings   ClassBooking[]           @relation("ClassBookingAttendanceActor")
+  classBookingEvents      ClassBookingEvent[]      @relation("ClassBookingEventActor")
   enrolledFaceEnrollments FaceEnrollment[]          @relation("FaceEnrollmentActor")
   consentFaceEnrollments  FaceEnrollment[]          @relation("FaceEnrollmentConsentActor")
   revokedFaceEnrollments  FaceEnrollment[]          @relation("FaceEnrollmentRevoker")
@@ -200,6 +240,9 @@ model UserRoleAssignment {
 }
 
 model MemberProfile {
+  isTestData Boolean @default(false) @map("is_test_data")
+  searchName String @default(dbgenerated()) @map("search_name")
+  searchPhone String? @default(dbgenerated()) @map("search_phone")
   id                 String              @id @default(uuid()) @db.Uuid
   userId             String              @unique @map("user_id") @db.Uuid
   fullName           String              @map("full_name")
@@ -214,6 +257,7 @@ model MemberProfile {
   subscriptions      Subscription[]
   checkins           Checkin[]
   classBookings      ClassBooking[]
+  classBookingEvents ClassBookingEvent[]
   ptBookings         PtBooking[]
   ptPackagePurchases PtPackagePurchase[]
 
@@ -239,6 +283,7 @@ model EmployeeProfile {
   updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
   user                  User             @relation(fields: [userId], references: [id], onDelete: Restrict)
   availability          PtAvailability[]
+  classQualifications   EmployeeClassQualification[]
   classSchedules        ClassSchedule[]
   ptBookings            PtBooking[]
   assignedSubscriptions Subscription[]   @relation("SubscriptionAssignedTrainer")
@@ -316,6 +361,7 @@ model Subscription {
   quotaTransactions      QuotaTransaction[]
   checkins               Checkin[]
   classBookings          ClassBooking[]
+  classBookingEvents     ClassBookingEvent[]
   ptBookings             PtBooking[]          @relation("PtBookingCoverageSubscription")
   sourcedPtBookings      PtBooking[]          @relation("PtBookingSourceSubscription")
   ptPackagePurchases     PtPackagePurchase[]
@@ -344,6 +390,7 @@ model SubscriptionQuota {
   transactions       QuotaTransaction[]
   checkins           Checkin[]
   classBookings      ClassBooking[]
+  classBookingEvents ClassBookingEvent[]
   ptBookings         PtBooking[]
   ptPackagePurchases PtPackagePurchase[]
 
@@ -460,51 +507,107 @@ model GymClass {
   name        String
   description String?
   isActive    Boolean         @default(true) @map("is_active")
+  qualifications EmployeeClassQualification[]
   schedules   ClassSchedule[]
 
   @@map("classes")
 }
 
 model ClassSchedule {
-  id        String          @id @default(uuid()) @db.Uuid
-  classId   String          @map("class_id") @db.Uuid
-  trainerId String          @map("trainer_id") @db.Uuid
-  startsAt  DateTime        @map("starts_at") @db.Timestamptz(3)
-  endsAt    DateTime        @map("ends_at") @db.Timestamptz(3)
-  capacity  Int
-  status    ScheduleStatus  @default(SCHEDULED)
-  gymClass  GymClass        @relation(fields: [classId], references: [id], onDelete: Restrict)
-  trainer   EmployeeProfile @relation(fields: [trainerId], references: [id], onDelete: Restrict)
-  bookings  ClassBooking[]
+  id                 String              @id @default(uuid()) @db.Uuid
+  classId            String              @map("class_id") @db.Uuid
+  trainerId          String              @map("trainer_id") @db.Uuid
+  startsAt           DateTime            @map("starts_at") @db.Timestamptz(3)
+  endsAt             DateTime            @map("ends_at") @db.Timestamptz(3)
+  capacity           Int
+  status             ScheduleStatus      @default(SCHEDULED)
+  cancelledAt        DateTime?           @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById      String?             @map("cancelled_by_id") @db.Uuid
+  cancelReason       String?             @map("cancel_reason")
+  cancelOperationKey String?             @unique @map("cancel_operation_key")
+  gymClass           GymClass            @relation(fields: [classId], references: [id], onDelete: Restrict)
+  trainer            EmployeeProfile     @relation(fields: [trainerId], references: [id], onDelete: Restrict)
+  cancelledBy        User?               @relation("ClassScheduleCanceller", fields: [cancelledById], references: [id], onDelete: SetNull)
+  bookings           ClassBooking[]
+  bookingEvents      ClassBookingEvent[]
 
   @@index([classId, startsAt])
   @@index([trainerId, startsAt])
+  @@index([cancelledById])
   @@map("class_schedules")
 }
 
 model ClassBooking {
-  id             String            @id @default(uuid()) @db.Uuid
-  scheduleId     String            @map("schedule_id") @db.Uuid
-  memberId       String            @map("member_id") @db.Uuid
-  subscriptionId String            @map("subscription_id") @db.Uuid
-  quotaId        String            @map("quota_id") @db.Uuid
-  status         BookingStatus     @default(BOOKED)
-  attendance     AttendanceStatus  @default(PENDING)
-  cancelledAt    DateTime?         @map("cancelled_at") @db.Timestamptz(3)
-  attendedAt     DateTime?         @map("attended_at") @db.Timestamptz(3)
-  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
-  schedule       ClassSchedule     @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
-  member         MemberProfile     @relation(fields: [memberId], references: [id], onDelete: Restrict)
-  subscription   Subscription      @relation(fields: [subscriptionId, memberId], references: [id, memberId], onDelete: Restrict)
-  quota          SubscriptionQuota @relation(fields: [quotaId, subscriptionId], references: [id, subscriptionId], onDelete: Restrict)
+  id                 String                   @id @default(uuid()) @db.Uuid
+  scheduleId         String                   @map("schedule_id") @db.Uuid
+  memberId           String                   @map("member_id") @db.Uuid
+  subscriptionId     String                   @map("subscription_id") @db.Uuid
+  quotaId            String                   @map("quota_id") @db.Uuid
+  status             BookingStatus            @default(BOOKED)
+  attendance         AttendanceStatus         @default(PENDING)
+  bookingSource      ClassBookingSource?      @map("booking_source")
+  createdById        String?                  @map("created_by_id") @db.Uuid
+  cancelledById      String?                  @map("cancelled_by_id") @db.Uuid
+  attendedById       String?                  @map("attended_by_id") @db.Uuid
+  cancellationSource ClassCancellationSource? @map("cancellation_source")
+  cancelReason       String?                  @map("cancel_reason")
+  lastQuotaEffect    ClassQuotaEffect?        @map("last_quota_effect")
+  cancelledAt        DateTime?                @map("cancelled_at") @db.Timestamptz(3)
+  attendedAt         DateTime?                @map("attended_at") @db.Timestamptz(3)
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  schedule           ClassSchedule            @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+  member             MemberProfile            @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  subscription       Subscription             @relation(fields: [subscriptionId, memberId], references: [id, memberId], onDelete: Restrict)
+  quota              SubscriptionQuota        @relation(fields: [quotaId, subscriptionId], references: [id, subscriptionId], onDelete: Restrict)
+  createdBy          User?                    @relation("ClassBookingCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  cancelledBy        User?                    @relation("ClassBookingCanceller", fields: [cancelledById], references: [id], onDelete: SetNull)
+  attendedBy         User?                    @relation("ClassBookingAttendanceActor", fields: [attendedById], references: [id], onDelete: SetNull)
+  events             ClassBookingEvent[]
 
-  // Rebooking updates this record; audit log retains transitions.
+  // Rebooking updates this record; append-only class_booking_events retains full transition history.
   @@unique([scheduleId, memberId])
   @@index([memberId, status])
   @@index([subscriptionId])
   @@index([quotaId])
+  @@index([createdById])
+  @@index([cancelledById])
+  @@index([attendedById])
   @@map("class_bookings")
+}
+
+// Append-only class booking lifecycle history preserving prior cancellations across rebookings.
+model ClassBookingEvent {
+  id                 String                   @id @default(uuid()) @db.Uuid
+  bookingId          String                   @map("booking_id") @db.Uuid
+  scheduleId         String                   @map("schedule_id") @db.Uuid
+  memberId           String                   @map("member_id") @db.Uuid
+  subscriptionId     String                   @map("subscription_id") @db.Uuid
+  quotaId            String                   @map("quota_id") @db.Uuid
+  eventType          ClassBookingEventType    @map("event_type")
+  bookingSource      ClassBookingSource?      @map("booking_source")
+  cancellationSource ClassCancellationSource? @map("cancellation_source")
+  quotaEffect        ClassQuotaEffect         @map("quota_effect")
+  reservedDelta      Int                      @default(0) @map("reserved_delta")
+  usedDelta          Int                      @default(0) @map("used_delta")
+  unlimitedQuota     Boolean                  @default(false) @map("unlimited_quota")
+  reason             String?
+  actorId            String?                  @map("actor_id") @db.Uuid
+  actorRole          UserRole?                @map("actor_role")
+  operationKey       String?                  @unique @map("operation_key")
+  occurredAt         DateTime                 @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  booking            ClassBooking             @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  schedule           ClassSchedule            @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+  member             MemberProfile            @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  subscription       Subscription             @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  quota              SubscriptionQuota        @relation(fields: [quotaId], references: [id], onDelete: Restrict)
+  actor              User?                    @relation("ClassBookingEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([memberId, occurredAt])
+  @@index([bookingId, occurredAt])
+  @@index([scheduleId, occurredAt])
+  @@index([actorId])
+  @@map("class_booking_events")
 }
 
 model PtAvailability {
@@ -624,6 +727,7 @@ model PtPackagePurchase {
 model Notification {
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @map("user_id") @db.Uuid
+  eventKey  String?   @map("event_key")
   title     String
   body      String
   data      Json?
@@ -631,23 +735,29 @@ model Notification {
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, eventKey])
   @@index([userId, readAt, createdAt])
+  @@index([userId, createdAt])
   @@map("notifications")
 }
 
 model AuditLog {
-  id         String   @id @default(uuid()) @db.Uuid
-  actorId    String?  @map("actor_id") @db.Uuid
-  action     String
-  entityType String   @map("entity_type")
-  entityId   String?  @map("entity_id") @db.Uuid
+  id           String   @id @default(uuid()) @db.Uuid
+  actorId      String?  @map("actor_id") @db.Uuid
+  action       String
+  entityType   String   @map("entity_type")
+  entityId     String?  @map("entity_id") @db.Uuid
+  operationKey String?  @map("operation_key")
   // Never store password hashes, JWTs or secrets here.
-  metadata   Json?
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  metadata     Json?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  actor        User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
 
+  @@unique([action, entityType, operationKey])
   @@index([entityType, entityId, createdAt])
   @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([createdAt])
   @@map("audit_logs")
 }
 
@@ -844,4 +954,16 @@ model FaceEnrollmentOperationRecord {
   @@index([actorId, createdAt])
   @@index([expiresAt])
   @@map("face_enrollment_operation_records")
+}
+
+// Explicit admin-approved subjects; legacy free-text specialties are not qualifications.
+model EmployeeClassQualification {
+  employeeId String          @map("employee_id") @db.Uuid
+  classId    String          @map("class_id") @db.Uuid
+  employee   EmployeeProfile @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  gymClass   GymClass        @relation(fields: [classId], references: [id], onDelete: Restrict)
+
+  @@id([employeeId, classId])
+  @@index([classId])
+  @@map("employee_class_qualifications")
 }

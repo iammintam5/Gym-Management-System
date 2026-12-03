@@ -504,7 +504,7 @@ export function createInitialOnboardingState(
       phone: '',
       gender: Gender.MALE,
       dob: '',
-      password: 'Member@123456',
+      password: '12345678',
       photoDataUrl: '',
       photoCaptureChannel: 'WEBCAM',
       faceDraftReference: '',
@@ -754,7 +754,7 @@ export async function runOnboardingSubmission(params: {
         const applied = commit((prev) => ({
           ...prev,
           isSubmitting: false,
-          activeStep: 2,
+          activeStep: 3,
           cameraNotice: message,
         }));
         return applied
@@ -776,7 +776,7 @@ export async function runOnboardingSubmission(params: {
           const applied = commit((prev) => ({
             ...prev,
             isSubmitting: false,
-            activeStep: 2,
+            activeStep: 3,
             cameraNotice: message,
           }));
           return applied
@@ -793,7 +793,7 @@ export async function runOnboardingSubmission(params: {
       const baseMemberPayload: CreateMemberRequest = {
         fullName: snapshot.fields.fullName.trim(),
         email: snapshot.fields.email.trim().toLowerCase(),
-        password: snapshot.fields.password || 'Member@123456',
+        password: snapshot.fields.password || '12345678',
         phone: cleanPhone || undefined,
         gender: snapshot.fields.gender,
         dateOfBirth: snapshot.fields.dob
@@ -893,7 +893,7 @@ export async function runOnboardingSubmission(params: {
       const applied = commit((prev) => ({
         ...prev,
         isSubmitting: false,
-        activeStep: 3,
+        activeStep: 2,
         createdMemberCache: persistedMember,
         fieldErrors: { general: message },
       }));
@@ -934,7 +934,7 @@ export async function runOnboardingSubmission(params: {
         return {
           ...prev,
           isSubmitting: false,
-          activeStep: 2,
+          activeStep: 3,
           fieldErrors: { general: message, conflicts: getFaceConflicts(error) },
         };
       }

@@ -99,6 +99,10 @@ function harness(file, apiClient) {
   const loadedModule = load(
     file,
     (name) => {
+      if (name === '@/components/shared/date-field')
+        return { DateField: 'DateField' };
+      if (name === '@/components/ui/toast')
+        return { useToast: () => ({ showToast() {} }) };
       if (name === 'react') return react;
       if (name === 'react/jsx-runtime')
         return {
@@ -129,6 +133,7 @@ function harness(file, apiClient) {
         return { ModalFrame: 'ModalFrame' };
       if (name === '@/components/shared/domain-status-badge')
         return {
+          SubscriptionStatusBadge: 'SubscriptionStatusBadge',
           FreezeStatusBadge: 'FreezeStatusBadge',
           PaymentStatusBadge: 'PaymentStatusBadge',
         };
@@ -267,20 +272,12 @@ test('member billing includes a standalone PT receipt even with no Gym subscript
     throw Error('Unexpected request ' + route);
   };
   api.get = api;
-  const view = harness('src/app/dashboard/member/billing/page.tsx', api);
-  view.render('default', {});
-  await view.flush();
-  let tree = view.render('default', {});
-  assert.ok(text(tree).includes('PT 5 đã mua'));
+  const mobileHarness=require('./helpers/component-harness.cjs').harness;
+  const view = mobileHarness('src/features/member-portal/member-billing.tsx', api);
+  view.render('MemberReceipts',{});await view.flush();let tree=view.render('MemberReceipts',{});
+  const row=nodes(tree).find(node=>node.type==='MemberRow');assert.equal(row.props.title,'PT 5 đã mua');
   assert.ok(routes.includes('/payments/me?limit=10&page=1'));
-  nodes(tree)
-    .find(
-      (node) => node.type === 'button' && text(node).includes('Xem biên lai'),
-    )
-    .props.onClick();
-  await view.flush();
-  tree = view.render('default', {});
-  assert.ok(text(tree).includes('Buổi PT'));
-  assert.ok(text(tree).includes('5 buổi · 60 phút/buổi'));
-  assert.ok(!text(tree).includes('1970'));
+  const detail=mobileHarness('src/features/member-portal/member-billing.tsx',async route=>api(route.replace('11111111-1111-4111-8111-111111111111','pt-receipt')));
+  detail.render('MemberReceiptDetail',{id:'11111111-1111-4111-8111-111111111111'});await detail.flush();tree=detail.render('MemberReceiptDetail',{id:'11111111-1111-4111-8111-111111111111'});
+  assert.ok(text(tree).includes('Buổi PT'));assert.ok(text(tree).includes('5 buổi · 60 phút/buổi'));assert.ok(!text(tree).includes('1970'));
 });

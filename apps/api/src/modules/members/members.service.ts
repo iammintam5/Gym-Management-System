@@ -1,6 +1,7 @@
 import { resolveEffectiveStatus } from '../subscriptions/helpers/subscription-status.helper';
 import {
   BadRequestException,
+  ForbiddenException,
   ConflictException,
   HttpException,
   HttpStatus,
@@ -11,8 +12,13 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
-import type { Prisma } from '@gym/database';
+import { Prisma } from '@gym/database';
 import {
+  normalizeMemberSearch,
+  normalizeMemberPhone,
+  type MemberLookupResponse,
+  AuditAction,
+  AuditEntityType,
   CameraStationErrorCode,
   Gender,
   UserRole,
@@ -22,6 +28,7 @@ import {
   type MemberDirectorySummaryResponse,
   type PaginatedMembersResponse,
 } from '@gym/contracts';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { memberCodeRange } from '../common/member-code';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { FaceEnrollmentService } from '../face-recognition/face-enrollment.service';
@@ -55,6 +62,7 @@ interface NormalizedMemberRegistrationInput {
 @Injectable()
 export class MembersService {
   private readonly logger = new Logger(MembersService.name);
+  private readonly auditLogs: AuditLogsService;
 
   constructor(
     private readonly db: DatabaseService,
@@ -62,7 +70,11 @@ export class MembersService {
     private readonly subscriptions: SubscriptionsService,
     @Optional()
     private readonly faceEnrollmentV2?: FaceEnrollmentV2Service,
-  ) {}
+    @Optional()
+    auditLogsService?: AuditLogsService,
+  ) {
+    this.auditLogs = auditLogsService ?? new AuditLogsService(this.db);
+  }
 
   private mapMemberDetail(profile: {
     id: string;
@@ -358,6 +370,23 @@ export class MembersService {
             },
           });
 
+          await this.auditLogs.recordInTx(tx, {
+            actorId: callerUser.id,
+            action: AuditAction.CREATE_MEMBER,
+            entityType: AuditEntityType.MEMBER_PROFILE,
+            entityId: profile.id,
+            operationKey: normalized.idempotencyKey
+              ? `create-member:${callerUser.id}:${normalized.idempotencyKey}`
+              : `create-member:${profile.id}`,
+            metadata: {
+              fullName: profile.fullName,
+              email,
+              hasPhone: Boolean(profile.phone),
+              gender: profile.gender,
+              registrationMode: 'FACE_V2_DRAFT',
+            },
+          });
+
           const activated = await prepared.activateForCreatedMember(
             profile.id,
             options?.beforeCommitHook,
@@ -545,6 +574,26 @@ export class MembersService {
             face.photoVersion,
           );
         }
+
+        await this.auditLogs.recordInTx(tx, {
+          actorId: effectiveActorId ?? null,
+          action: AuditAction.CREATE_MEMBER,
+          entityType: AuditEntityType.MEMBER_PROFILE,
+          entityId: profile.id,
+          operationKey:
+            normalized.idempotencyKey && effectiveActorId
+              ? `create-member:${effectiveActorId}:${normalized.idempotencyKey}`
+              : `create-member:${profile.id}`,
+          metadata: {
+            fullName: profile.fullName,
+            email,
+            hasPhone: Boolean(profile.phone),
+            gender: profile.gender,
+            registrationMode: face ? 'LEGACY_ID_PHOTO' : 'NO_PHOTO',
+            photoVersion: face?.photoVersion ?? null,
+          },
+        });
+
         if (options?.beforeCommitHook) {
           await options.beforeCommitHook(tx);
         }
@@ -595,8 +644,15 @@ export class MembersService {
       const search = query.search.trim();
       where.OR = [
         ...(memberCodeRange(search) ? [{ id: memberCodeRange(search) }] : []),
-        { fullName: { contains: search, mode: 'insensitive' } },
-        { phone: { contains: search, mode: 'insensitive' } },
+        {
+          AND: normalizeMemberSearch(search)
+            .split(' ')
+            .filter(Boolean)
+            .map((token) => ({ searchName: { contains: token } })),
+        },
+        ...(normalizeMemberPhone(search)
+          ? [{ searchPhone: { startsWith: normalizeMemberPhone(search) } }]
+          : []),
         { user: { email: { contains: search, mode: 'insensitive' } } },
       ];
     }
@@ -655,8 +711,15 @@ export class MembersService {
     const where: Prisma.MemberProfileWhereInput = {};
     if (search)
       where.OR = [
-        { fullName: { contains: search, mode: 'insensitive' } },
-        { phone: { contains: search.replace(/\s/g, ''), mode: 'insensitive' } },
+        {
+          AND: normalizeMemberSearch(search)
+            .split(' ')
+            .filter(Boolean)
+            .map((token) => ({ searchName: { contains: token } })),
+        },
+        ...(normalizeMemberPhone(search)
+          ? [{ searchPhone: { startsWith: normalizeMemberPhone(search) } }]
+          : []),
         ...(memberCodeRange(search) ? [{ id: memberCodeRange(search) }] : []),
       ];
     const live: Prisma.SubscriptionWhereInput = {
@@ -873,10 +936,57 @@ export class MembersService {
     return this.mapMemberDetail(profile);
   }
 
+  async lookupById(id: string) {
+    const member = await this.db.client.memberProfile.findUnique({
+      where: { id },
+      select: { id: true, fullName: true, phone: true },
+    });
+    if (!member) throw new NotFoundException('Không tìm thấy hội viên.');
+    return member;
+  }
+
+  async lookup(search: string): Promise<MemberLookupResponse> {
+    const q = normalizeMemberSearch(search).slice(0, 100);
+    const phone = normalizeMemberPhone(search);
+    const escape = (text: string) =>
+      text.replace(/[\\%_]/g, (character) => '\\' + character);
+    const tokens = q.split(' ').filter(Boolean).slice(0, 6);
+    const nameMatch =
+      tokens.length === 0
+        ? Prisma.sql`TRUE`
+        : q.length === 1
+          ? Prisma.sql`search_name LIKE ${escape(q) + '%'}`
+          : Prisma.join(
+              tokens.map(
+                (token) =>
+                  Prisma.sql`search_name LIKE ${'%' + escape(token) + '%'}`,
+              ),
+              ' AND ',
+            );
+    const phoneMatch = phone
+      ? Prisma.sql`search_phone LIKE ${phone + '%'}`
+      : Prisma.sql`FALSE`;
+    const data = await this.db.client.$queryRaw<
+      Array<{ id: string; fullName: string; phone: string | null }>
+    >(Prisma.sql`
+      SELECT id, full_name AS "fullName", phone FROM member_profiles
+      WHERE (${nameMatch}) OR (${phoneMatch})
+      ORDER BY CASE WHEN ${phone} <> '' AND search_phone = ${phone} THEN 0
+                    WHEN search_name LIKE ${escape(q) + '%'} THEN 1 ELSE 2 END,
+               search_name ASC, id ASC LIMIT 15
+    `);
+    return { data };
+  }
+
   async updateSelf(
     userId: string,
     dto: UpdateMemberSelfDto,
   ): Promise<MemberDetail> {
+    if (Object.keys(dto).some((key) => !['phone', 'gender'].includes(key))) {
+      throw new ForbiddenException(
+        'Vui lòng liên hệ lễ tân để sửa thông tin định danh.',
+      );
+    }
     const existing = await this.db.client.memberProfile.findUnique({
       where: { userId },
     });
@@ -886,41 +996,49 @@ export class MembersService {
     }
 
     try {
-      const updated = await this.db.client.memberProfile.update({
-        where: { userId },
-        data: {
-          fullName:
-            dto.fullName !== undefined ? dto.fullName.trim() : undefined,
-          phone:
-            dto.phone !== undefined
-              ? dto.phone
-                ? dto.phone.trim()
-                : null
-              : undefined,
-          gender:
-            dto.gender !== undefined
-              ? dto.gender
-                ? (dto.gender as Gender)
-                : null
-              : undefined,
-          dateOfBirth:
-            dto.dateOfBirth !== undefined
-              ? dto.dateOfBirth
-                ? new Date(dto.dateOfBirth)
-                : null
-              : undefined,
-        },
-        include: {
-          user: {
-            include: {
-              roles: {
-                include: {
-                  role: true,
+      const updated = await this.db.client.$transaction(async (tx) => {
+        const profile = await tx.memberProfile.update({
+          where: { userId },
+          data: {
+            phone:
+              dto.phone !== undefined
+                ? dto.phone
+                  ? dto.phone.trim()
+                  : null
+                : undefined,
+            gender:
+              dto.gender !== undefined
+                ? dto.gender
+                  ? (dto.gender as Gender)
+                  : null
+                : undefined,
+          },
+          include: {
+            user: {
+              include: {
+                roles: {
+                  include: {
+                    role: true,
+                  },
                 },
               },
             },
           },
-        },
+        });
+
+        await this.auditLogs.recordInTx(tx, {
+          actorId: userId,
+          action: AuditAction.UPDATE_MEMBER_SELF_PROFILE,
+          entityType: AuditEntityType.MEMBER_PROFILE,
+          entityId: profile.id,
+          metadata: {
+            updatedFields: Object.keys(dto).filter(
+              (k) => (dto as Record<string, unknown>)[k] !== undefined,
+            ),
+          },
+        });
+
+        return profile;
       });
 
       this.logger.log(
@@ -1033,6 +1151,22 @@ export class MembersService {
             face?.photoVersion,
           );
         }
+
+        await this.auditLogs.recordInTx(tx, {
+          actorId: actorId ?? null,
+          action: AuditAction.UPDATE_MEMBER_PROFILE,
+          entityType: AuditEntityType.MEMBER_PROFILE,
+          entityId: profile.id,
+          metadata: {
+            fullName: profile.fullName,
+            updatedFields: Object.keys(dto).filter(
+              (k) =>
+                k !== 'idPhotoUrl' &&
+                (dto as Record<string, unknown>)[k] !== undefined,
+            ),
+            photoChanged: normalizedPhoto !== undefined,
+          },
+        });
         return profile;
       });
 

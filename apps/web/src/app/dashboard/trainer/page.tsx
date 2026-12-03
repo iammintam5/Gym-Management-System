@@ -1,4 +1,5 @@
 'use client';
+import { DateField } from '@/components/shared/date-field';
 
 import { Toast, useToast } from '@/components/ui/toast';
 
@@ -10,7 +11,6 @@ import {
   applyEmployeeFormRoleChange,
   buildCreateEmployeePayload,
   buildUpdateEmployeeSubmission,
-  commitSpecialtyDraft,
   createInitialEmployeeFormState,
   employeeDetailToFormState,
   formatTrainerServicesBadges,
@@ -23,6 +23,8 @@ import { apiClient } from '@/services/api-client';
 import {
   UserRole,
   type EmployeeDetail,
+  type GymClassDetail,
+  type PaginatedClassesResponse,
   type PaginatedEmployeesResponse,
   type TrainerPerformanceReport,
 } from '@gym/contracts';
@@ -31,7 +33,6 @@ import {
   Lock,
   Plus,
   Search,
-  ShieldCheck,
   SquarePen,
   Unlock,
   X,
@@ -42,7 +43,6 @@ import {
   useRef,
   useState,
   type FormEvent,
-  type KeyboardEvent,
 } from 'react';
 
 const PAGE_SIZE = 10;
@@ -134,18 +134,23 @@ export default function TrainerManagementPage() {
   const statusRequestRef = useRef(false);
   const hasLoadedRef = useRef(false);
 
+  const [classOptions, setClassOptions] = useState<GymClassDetail[]>([]);
+
   const loadEmployees = useCallback(async () => {
     if (!hasLoadedRef.current) {
       setLoading(true);
     }
     setLoadError('');
     try {
-      const [empRes, perfRes] = await Promise.allSettled([
+      const [empRes, perfRes, classesRes] = await Promise.allSettled([
         apiClient<PaginatedEmployeesResponse>('/employees?limit=100'),
         apiClient<TrainerPerformanceReport>('/reports/trainer-performance'),
+        apiClient<PaginatedClassesResponse>('/classes?limit=100'),
       ]);
       assertDataLoaded([perfRes], false);
-      assertDataLoaded([empRes], false);
+      assertDataLoaded([empRes, classesRes], false);
+      if (classesRes.status === 'fulfilled')
+        setClassOptions(classesRes.value.data);
 
       if (empRes.status === 'fulfilled') {
         const perfMap = new Map(
@@ -186,10 +191,7 @@ export default function TrainerManagementPage() {
               userId: emp.userId,
               code: emp.employeeCode,
               name: emp.fullName,
-              roleTitle:
-                primaryRole === UserRole.ADMIN
-                  ? 'Quản trị viên CLB'
-                  : 'Lễ tân & Thu ngân',
+              roleTitle: primaryRole === UserRole.ADMIN ? 'Quản trị' : 'Lễ tân',
               roleCode: primaryRole,
               specializationNote: emp.specialization ?? '—',
               hiredDate: formatHiredDate(emp.hiredAt),
@@ -231,33 +233,18 @@ export default function TrainerManagementPage() {
     setModalOpen(true);
   };
 
-  const handleAddSpecialtyDraft = () => {
-    if (!formState.specialtyDraft.trim()) return;
-    setFormState((prev) => ({
-      ...prev,
-      specialties: commitSpecialtyDraft(prev.specialties, prev.specialtyDraft),
-      specialtyDraft: '',
-    }));
-  };
-
-  const handleSpecialtyKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault();
-      handleAddSpecialtyDraft();
-    }
-  };
-
-  const handleRemoveSpecialty = (label: string) => {
-    setFormState((prev) => ({
-      ...prev,
-      specialties: prev.specialties.filter((item) => item !== label),
-    }));
-  };
-
   const handleSaveEmployee = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!formState.fullName.trim() || !formState.email.trim()) {
       setErrorMsg('Vui lòng nhập đầy đủ Họ và tên kèm địa chỉ Email.');
+      return;
+    }
+    if (
+      formState.role === UserRole.TRAINER &&
+      formState.canTeachClasses &&
+      !formState.classIds.length
+    ) {
+      setErrorMsg('Vui lòng chọn ít nhất một bộ môn cho HLV.');
       return;
     }
     setSaving(true);
@@ -722,7 +709,6 @@ export default function TrainerManagementPage() {
 
                     <td className="py-4">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#18181C] px-3 py-1 text-[13px] text-zinc-300">
-                        <ShieldCheck className="h-3 w-3 text-[#FF5500]" />
                         {emp.roleTitle}
                       </span>
                     </td>
@@ -949,9 +935,9 @@ export default function TrainerManagementPage() {
                 className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
               >
                 <option value={UserRole.TRAINER}>Huấn luyện viên</option>
-                <option value={UserRole.STAFF}>Lễ tân &amp; Thu ngân</option>
+                <option value={UserRole.STAFF}>Lễ tân</option>
                 {formState.originalRole === UserRole.ADMIN && (
-                  <option value={UserRole.ADMIN}>Quản trị viên CLB</option>
+                  <option value={UserRole.ADMIN}>Quản trị</option>
                 )}
               </select>
             </div>
@@ -959,8 +945,7 @@ export default function TrainerManagementPage() {
               <label className="block text-[13px] font-medium text-zinc-400">
                 Ngày vào làm
               </label>
-              <input
-                type="date"
+              <DateField
                 value={formState.hiredAt}
                 onChange={(e) =>
                   setFormState((prev) => ({ ...prev, hiredAt: e.target.value }))
@@ -995,51 +980,75 @@ export default function TrainerManagementPage() {
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium text-zinc-400">
-                  Chuyên môn huấn luyện
+                <label
+                  htmlFor="trainer-subject"
+                  className="block text-[13px] font-medium text-zinc-400"
+                >
+                  Bộ môn phụ trách
                 </label>
-                {formState.specialties.length > 0 && (
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {formState.specialties.map((item) => (
-                      <span
-                        key={item}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#FF5500]/35 bg-[#FF5500]/12 px-2.5 py-0.5 text-[12px] font-medium text-white"
+                <div className="mt-1.5 flex flex-wrap gap-2">
+                  {formState.classIds.map((id) => {
+                    const subject = classOptions.find((c) => c.id === id);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() =>
+                          setFormState((prev) => ({
+                            ...prev,
+                            classIds: prev.classIds.filter(
+                              (value) => value !== id,
+                            ),
+                          }))
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1 text-xs text-zinc-200"
+                        aria-label={`Bỏ bộ môn ${subject?.name ?? id}`}
                       >
-                        <span>{item}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveSpecialty(item)}
-                          aria-label={`Xóa chuyên môn ${item}`}
-                          className="rounded-full p-0.5 text-zinc-300 hover:text-white"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-                <div className="mt-1.5 flex gap-2">
-                  <input
-                    type="text"
-                    value={formState.specialtyDraft}
-                    onChange={(e) =>
+                        {subject?.name ?? 'Bộ môn không còn khả dụng'}
+                        {subject && !subject.isActive ? ' (Tạm dừng)' : ''}
+                        <X className="h-3 w-3" />
+                      </button>
+                    );
+                  })}
+                </div>
+                <select
+                  id="trainer-subject"
+                  value=""
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    if (id)
                       setFormState((prev) => ({
                         ...prev,
-                        specialtyDraft: e.target.value,
-                      }))
-                    }
-                    onKeyDown={handleSpecialtyKeyDown}
-                    placeholder="VD: Boxing, Power Yoga, HIIT..."
-                    className="h-9 flex-1 rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white placeholder-zinc-500 focus:border-[#FF5500] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddSpecialtyDraft}
-                    className="h-9 shrink-0 rounded-xl border border-white/[0.1] bg-[#18181C] px-3 text-[12px] font-semibold text-zinc-200 hover:border-white/25 hover:text-white"
-                  >
-                    Thêm
-                  </button>
-                </div>
+                        classIds: [...prev.classIds, id],
+                      }));
+                  }}
+                  className="mt-2 h-10 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-[13px] text-white"
+                >
+                  <option value="">Chọn bộ môn</option>
+                  {classOptions
+                    .filter(
+                      (c) => c.isActive && !formState.classIds.includes(c.id),
+                    )
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                </select>
+                {!classOptions.some((c) => c.isActive) && (
+                  <p className="mt-2 text-xs text-zinc-400">
+                    Chưa có bộ môn đang hoạt động. Vui lòng tạo bộ môn trong
+                    Lịch lớp.
+                  </p>
+                )}
+                {!formState.classIds.length &&
+                  formState.editingId &&
+                  formState.specialties.length > 0 && (
+                    <p className="mt-2 text-xs text-amber-400">
+                      Chuyên môn cũ: {formState.specialties.join(', ')}. Cần
+                      chọn bộ môn phụ trách.
+                    </p>
+                  )}
               </div>
             </>
           ) : (

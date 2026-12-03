@@ -121,6 +121,12 @@ test('Classes & Class Schedules Management Integration Tests', async (t) => {
     assert.equal(createdClass.name, testClassName);
     assert.equal(createdClass.isActive, true);
     testClassId = createdClass.id;
+    const qualification = await request(`employees/${ptEmployee.id}`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: JSON.stringify({ classIds: [testClassId] }),
+    });
+    assert.equal(qualification.status, 200);
 
     // Duplicate name conflict
     const dupRes = await request('classes', {
@@ -133,7 +139,9 @@ test('Classes & Class Schedules Management Integration Tests', async (t) => {
 
   await t.test('GET /api/classes - Public Listing & Detail', async () => {
     // Unauthenticated listing
-    const listRes = await request(`classes?search=${encodeURIComponent(testClassName)}`);
+    const listRes = await request(
+      `classes?search=${encodeURIComponent(testClassName)}`,
+    );
     assert.equal(listRes.status, 200);
     const list = await listRes.json();
     assert.ok(list.data.length >= 1);
@@ -185,268 +193,304 @@ test('Classes & Class Schedules Management Integration Tests', async (t) => {
   const tomorrowEnd = new Date(tomorrow);
   tomorrowEnd.setHours(10, 0, 0, 0); // 60 minutes duration
 
-  await t.test('POST /api/class-schedules - Inactive class rejection', async () => {
-    // Class is inactive -> 409 Conflict
-    const res = await request('class-schedules', {
-      method: 'POST',
-      token: staffToken,
-      body: JSON.stringify({
-        classId: testClassId,
-        trainerId: ptEmployee.id,
-        startsAt: tomorrow.toISOString(),
-        endsAt: tomorrowEnd.toISOString(),
-        capacity: 20,
-      }),
-    });
-    assert.equal(res.status, 409);
+  await t.test(
+    'POST /api/class-schedules - Inactive class rejection',
+    async () => {
+      // Class is inactive -> 409 Conflict
+      const res = await request('class-schedules', {
+        method: 'POST',
+        token: staffToken,
+        body: JSON.stringify({
+          classId: testClassId,
+          trainerId: ptEmployee.id,
+          startsAt: tomorrow.toISOString(),
+          endsAt: tomorrowEnd.toISOString(),
+          capacity: 20,
+        }),
+      });
+      assert.equal(res.status, 409);
 
-    // Reactivate class
-    await request(`classes/${testClassId}/status`, {
-      method: 'PATCH',
-      token: adminToken,
-      body: JSON.stringify({ isActive: true }),
-    });
-  });
+      // Reactivate class
+      await request(`classes/${testClassId}/status`, {
+        method: 'PATCH',
+        token: adminToken,
+        body: JSON.stringify({ isActive: true }),
+      });
+    },
+  );
 
-  await t.test('POST /api/class-schedules - Timing & Capacity Validation', async () => {
-    // 1. startsAt >= endsAt
-    const invalidTimingRes = await request('class-schedules', {
-      method: 'POST',
-      token: staffToken,
-      body: JSON.stringify({
-        classId: testClassId,
-        trainerId: ptEmployee.id,
-        startsAt: tomorrowEnd.toISOString(),
-        endsAt: tomorrow.toISOString(),
-        capacity: 20,
-      }),
-    });
-    assert.equal(invalidTimingRes.status, 400);
+  await t.test(
+    'POST /api/class-schedules - Timing & Capacity Validation',
+    async () => {
+      // 1. startsAt >= endsAt
+      const invalidTimingRes = await request('class-schedules', {
+        method: 'POST',
+        token: staffToken,
+        body: JSON.stringify({
+          classId: testClassId,
+          trainerId: ptEmployee.id,
+          startsAt: tomorrowEnd.toISOString(),
+          endsAt: tomorrow.toISOString(),
+          capacity: 20,
+        }),
+      });
+      assert.equal(invalidTimingRes.status, 400);
 
-    // 2. Duration < 30 minutes
-    const tooShortEnd = new Date(tomorrow.getTime() + 15 * 60 * 1000);
-    const tooShortRes = await request('class-schedules', {
-      method: 'POST',
-      token: staffToken,
-      body: JSON.stringify({
-        classId: testClassId,
-        trainerId: ptEmployee.id,
-        startsAt: tomorrow.toISOString(),
-        endsAt: tooShortEnd.toISOString(),
-        capacity: 20,
-      }),
-    });
-    assert.equal(tooShortRes.status, 400);
+      // 2. Duration < 30 minutes
+      const tooShortEnd = new Date(tomorrow.getTime() + 15 * 60 * 1000);
+      const tooShortRes = await request('class-schedules', {
+        method: 'POST',
+        token: staffToken,
+        body: JSON.stringify({
+          classId: testClassId,
+          trainerId: ptEmployee.id,
+          startsAt: tomorrow.toISOString(),
+          endsAt: tooShortEnd.toISOString(),
+          capacity: 20,
+        }),
+      });
+      assert.equal(tooShortRes.status, 400);
 
-    // 3. Duration > 180 minutes
-    const tooLongEnd = new Date(tomorrow.getTime() + 240 * 60 * 1000);
-    const tooLongRes = await request('class-schedules', {
-      method: 'POST',
-      token: staffToken,
-      body: JSON.stringify({
-        classId: testClassId,
-        trainerId: ptEmployee.id,
-        startsAt: tomorrow.toISOString(),
-        endsAt: tooLongEnd.toISOString(),
-        capacity: 20,
-      }),
-    });
-    assert.equal(tooLongRes.status, 400);
+      // 3. Duration > 180 minutes
+      const tooLongEnd = new Date(tomorrow.getTime() + 240 * 60 * 1000);
+      const tooLongRes = await request('class-schedules', {
+        method: 'POST',
+        token: staffToken,
+        body: JSON.stringify({
+          classId: testClassId,
+          trainerId: ptEmployee.id,
+          startsAt: tomorrow.toISOString(),
+          endsAt: tooLongEnd.toISOString(),
+          capacity: 20,
+        }),
+      });
+      assert.equal(tooLongRes.status, 400);
 
-    // 4. Capacity bounds (< 5 or > 100)
-    const badCapacityRes = await request('class-schedules', {
-      method: 'POST',
-      token: staffToken,
-      body: JSON.stringify({
-        classId: testClassId,
-        trainerId: ptEmployee.id,
-        startsAt: tomorrow.toISOString(),
-        endsAt: tomorrowEnd.toISOString(),
-        capacity: 3,
-      }),
-    });
-    assert.equal(badCapacityRes.status, 400);
-  });
+      // 4. Capacity bounds (< 5 or > 100)
+      const badCapacityRes = await request('class-schedules', {
+        method: 'POST',
+        token: staffToken,
+        body: JSON.stringify({
+          classId: testClassId,
+          trainerId: ptEmployee.id,
+          startsAt: tomorrow.toISOString(),
+          endsAt: tomorrowEnd.toISOString(),
+          capacity: 3,
+        }),
+      });
+      assert.equal(badCapacityRes.status, 400);
+    },
+  );
 
   // ==========================================
   // Part 3: Trainer Role & Conflict Prevention
   // ==========================================
   let firstScheduleId = '';
 
-  await t.test('POST /api/class-schedules - Trainer Role Validation', async () => {
-    // Create dedicated staff-only employee (without PT role)
-    const staffOnlyRes = await request('employees', {
-      method: 'POST',
-      token: adminToken,
-      body: JSON.stringify({
-        email: `staff.only.${Date.now()}@gym.local`,
-        password: 'Password@123',
-        fullName: 'Receptionist Only',
-        phone: `090${Math.floor(1000000 + Math.random() * 9000000)}`,
-        role: 'STAFF',
-      }),
-    });
-    assert.equal(staffOnlyRes.status, 201);
-    const staffOnly = await staffOnlyRes.json();
+  await t.test(
+    'POST /api/class-schedules - Trainer Role Validation',
+    async () => {
+      // Create dedicated staff-only employee (without PT role)
+      const staffOnlyRes = await request('employees', {
+        method: 'POST',
+        token: adminToken,
+        body: JSON.stringify({
+          email: `staff.only.${Date.now()}@gym.local`,
+          password: 'Password@123',
+          fullName: 'Receptionist Only',
+          phone: `090${Math.floor(1000000 + Math.random() * 9000000)}`,
+          role: 'STAFF',
+        }),
+      });
+      assert.equal(staffOnlyRes.status, 201);
+      const staffOnly = await staffOnlyRes.json();
 
-    // Assign employee without PT role -> 400 Bad Request
-    const nonPtRes = await request('class-schedules', {
-      method: 'POST',
-      token: staffToken,
-      body: JSON.stringify({
-        classId: testClassId,
-        trainerId: staffOnly.id,
-        startsAt: tomorrow.toISOString(),
-        endsAt: tomorrowEnd.toISOString(),
-        capacity: 20,
-      }),
-    });
-    assert.equal(nonPtRes.status, 400);
+      // Assign employee without PT role -> 400 Bad Request
+      const nonPtRes = await request('class-schedules', {
+        method: 'POST',
+        token: staffToken,
+        body: JSON.stringify({
+          classId: testClassId,
+          trainerId: staffOnly.id,
+          startsAt: tomorrow.toISOString(),
+          endsAt: tomorrowEnd.toISOString(),
+          capacity: 20,
+        }),
+      });
+      assert.equal(nonPtRes.status, 400);
 
-    // Assign valid PT trainer -> 201 Created
-    const validRes = await request('class-schedules', {
-      method: 'POST',
-      token: staffToken,
-      body: JSON.stringify({
-        classId: testClassId,
-        trainerId: ptEmployee.id,
-        startsAt: tomorrow.toISOString(),
-        endsAt: tomorrowEnd.toISOString(),
-        capacity: 20,
-      }),
-    });
-    assert.equal(validRes.status, 201);
-    const schedule = await validRes.json();
-    assert.equal(schedule.classId, testClassId);
-    assert.equal(schedule.trainerId, ptEmployee.id);
-    assert.equal(schedule.capacity, 20);
-    assert.equal(schedule.remainingSlots, 20);
-    assert.equal(schedule.bookedCount, 0);
-    assert.equal(schedule.status, 'SCHEDULED');
-    firstScheduleId = schedule.id;
-  });
+      // Assign valid PT trainer -> 201 Created
+      const validRes = await request('class-schedules', {
+        method: 'POST',
+        token: staffToken,
+        body: JSON.stringify({
+          classId: testClassId,
+          trainerId: ptEmployee.id,
+          startsAt: tomorrow.toISOString(),
+          endsAt: tomorrowEnd.toISOString(),
+          capacity: 20,
+        }),
+      });
+      assert.equal(validRes.status, 201);
+      const schedule = await validRes.json();
+      assert.equal(schedule.classId, testClassId);
+      assert.equal(schedule.trainerId, ptEmployee.id);
+      assert.equal(schedule.capacity, 20);
+      assert.equal(schedule.remainingSlots, 20);
+      assert.equal(schedule.bookedCount, 0);
+      assert.equal(schedule.status, 'SCHEDULED');
+      firstScheduleId = schedule.id;
+    },
+  );
 
-  await t.test('POST /api/class-schedules - Trainer Schedule Conflict', async () => {
-    // 1. Overlapping window: 9:30 - 10:30 (overlaps with 9:00 - 10:00)
-    const overlapStart = new Date(tomorrow.getTime() + 30 * 60 * 1000);
-    const overlapEnd = new Date(tomorrowEnd.getTime() + 30 * 60 * 1000);
+  await t.test(
+    'POST /api/class-schedules - Trainer Schedule Conflict',
+    async () => {
+      // 1. Overlapping window: 9:30 - 10:30 (overlaps with 9:00 - 10:00)
+      const overlapStart = new Date(tomorrow.getTime() + 30 * 60 * 1000);
+      const overlapEnd = new Date(tomorrowEnd.getTime() + 30 * 60 * 1000);
 
-    const overlapRes = await request('class-schedules', {
-      method: 'POST',
-      token: adminToken,
-      body: JSON.stringify({
-        classId: testClassId,
-        trainerId: ptEmployee.id,
-        startsAt: overlapStart.toISOString(),
-        endsAt: overlapEnd.toISOString(),
-        capacity: 15,
-      }),
-    });
-    assert.equal(overlapRes.status, 409);
+      const overlapRes = await request('class-schedules', {
+        method: 'POST',
+        token: adminToken,
+        body: JSON.stringify({
+          classId: testClassId,
+          trainerId: ptEmployee.id,
+          startsAt: overlapStart.toISOString(),
+          endsAt: overlapEnd.toISOString(),
+          capacity: 15,
+        }),
+      });
+      assert.equal(overlapRes.status, 409);
 
-    // 2. Non-overlapping window: 10:30 - 11:30 (starts after first ends) -> 201 Created
-    const distinctStart = new Date(tomorrowEnd.getTime() + 30 * 60 * 1000);
-    const distinctEnd = new Date(distinctStart.getTime() + 60 * 60 * 1000);
+      // 2. Non-overlapping window: 10:30 - 11:30 (starts after first ends) -> 201 Created
+      const distinctStart = new Date(tomorrowEnd.getTime() + 30 * 60 * 1000);
+      const distinctEnd = new Date(distinctStart.getTime() + 60 * 60 * 1000);
 
-    const distinctRes = await request('class-schedules', {
-      method: 'POST',
-      token: adminToken,
-      body: JSON.stringify({
-        classId: testClassId,
-        trainerId: ptEmployee.id,
-        startsAt: distinctStart.toISOString(),
-        endsAt: distinctEnd.toISOString(),
-        capacity: 15,
-      }),
-    });
-    assert.equal(distinctRes.status, 201);
-  });
+      const distinctRes = await request('class-schedules', {
+        method: 'POST',
+        token: adminToken,
+        body: JSON.stringify({
+          classId: testClassId,
+          trainerId: ptEmployee.id,
+          startsAt: distinctStart.toISOString(),
+          endsAt: distinctEnd.toISOString(),
+          capacity: 15,
+        }),
+      });
+      assert.equal(distinctRes.status, 201);
+    },
+  );
 
   // ==========================================
   // Part 4: Query Timetable & remainingSlots
   // ==========================================
-  await t.test('GET /api/class-schedules - Timetable Listing & Details', async () => {
-    // Public timetable query by classId
-    const queryRes = await request(`class-schedules?classId=${testClassId}`);
-    assert.equal(queryRes.status, 200);
-    const result = await queryRes.json();
-    assert.ok(result.data.length >= 2);
+  await t.test(
+    'GET /api/class-schedules - Timetable Listing & Details',
+    async () => {
+      // Public timetable query by classId
+      const queryRes = await request(`class-schedules?classId=${testClassId}`);
+      assert.equal(queryRes.status, 200);
+      const result = await queryRes.json();
+      assert.ok(result.data.length >= 2);
 
-    const first = result.data.find((s) => s.id === firstScheduleId);
-    assert.ok(first);
-    assert.equal(first.className, testClassName);
-    assert.equal(first.capacity, 20);
-    assert.equal(first.bookedCount, 0);
-    assert.equal(first.remainingSlots, 20);
+      const first = result.data.find((s) => s.id === firstScheduleId);
+      assert.ok(first);
+      assert.equal(first.className, testClassName);
+      assert.equal(first.capacity, 20);
+      assert.equal(first.bookedCount, 0);
+      assert.equal(first.remainingSlots, 20);
 
-    // Public single detail lookup
-    const detailRes = await request(`class-schedules/${firstScheduleId}`);
-    assert.equal(detailRes.status, 200);
-    const detail = await detailRes.json();
-    assert.equal(detail.id, firstScheduleId);
-  });
+      // Public single detail lookup
+      const detailRes = await request(`class-schedules/${firstScheduleId}`);
+      assert.equal(detailRes.status, 200);
+      const detail = await detailRes.json();
+      assert.equal(detail.id, firstScheduleId);
+    },
+  );
 
   // ==========================================
   // Part 5: Update Schedule & Capacity Guard
   // ==========================================
-  await t.test('PATCH /api/class-schedules/:id - Update and Capacity Guard', async () => {
-    // Member forbidden
-    const memberPatchRes = await request(`class-schedules/${firstScheduleId}`, {
-      method: 'PATCH',
-      token: memberToken,
-      body: JSON.stringify({ capacity: 25 }),
-    });
-    assert.equal(memberPatchRes.status, 403);
+  await t.test(
+    'PATCH /api/class-schedules/:id - Update and Capacity Guard',
+    async () => {
+      // Member forbidden
+      const memberPatchRes = await request(
+        `class-schedules/${firstScheduleId}`,
+        {
+          method: 'PATCH',
+          token: memberToken,
+          body: JSON.stringify({ capacity: 25 }),
+        },
+      );
+      assert.equal(memberPatchRes.status, 403);
 
-    // Staff updates capacity to 25
-    const patchRes = await request(`class-schedules/${firstScheduleId}`, {
-      method: 'PATCH',
-      token: staffToken,
-      body: JSON.stringify({ capacity: 25 }),
-    });
-    assert.equal(patchRes.status, 200);
-    const updated = await patchRes.json();
-    assert.equal(updated.capacity, 25);
-    assert.equal(updated.remainingSlots, 25);
-  });
+      // Staff updates capacity to 25
+      const patchRes = await request(`class-schedules/${firstScheduleId}`, {
+        method: 'PATCH',
+        token: staffToken,
+        body: JSON.stringify({ capacity: 25 }),
+      });
+      assert.equal(patchRes.status, 200);
+      const updated = await patchRes.json();
+      assert.equal(updated.capacity, 25);
+      assert.equal(updated.remainingSlots, 25);
+    },
+  );
 
   // ==========================================
   // Part 6: Cancellation Cascade
   // ==========================================
-  await t.test('POST /api/class-schedules/:id/cancel - Cancellation Lifecycle', async () => {
-    // Member cannot cancel
-    const memberCancelRes = await request(`class-schedules/${firstScheduleId}/cancel`, {
-      method: 'POST',
-      token: memberToken,
-      body: JSON.stringify({ reason: 'Member attempt' }),
-    });
-    assert.equal(memberCancelRes.status, 403);
+  await t.test(
+    'POST /api/class-schedules/:id/cancel - Cancellation Lifecycle',
+    async () => {
+      // Member cannot cancel
+      const memberCancelRes = await request(
+        `class-schedules/${firstScheduleId}/cancel`,
+        {
+          method: 'POST',
+          token: memberToken,
+          body: JSON.stringify({ reason: 'Member attempt' }),
+        },
+      );
+      assert.equal(memberCancelRes.status, 403);
 
-    // Staff cancels schedule
-    const cancelRes = await request(`class-schedules/${firstScheduleId}/cancel`, {
-      method: 'POST',
-      token: staffToken,
-      body: JSON.stringify({
-        reason: 'HLV bận việc đột xuất, trung tâm huỷ ca học',
-      }),
-    });
-    assert.equal(cancelRes.status, 200);
-    const cancelled = await cancelRes.json();
-    assert.equal(cancelled.status, 'CANCELLED');
+      // Staff cancels schedule
+      const cancelRes = await request(
+        `class-schedules/${firstScheduleId}/cancel`,
+        {
+          method: 'POST',
+          token: staffToken,
+          body: JSON.stringify({
+            reason: 'HLV bận việc đột xuất, trung tâm huỷ ca học',
+          }),
+        },
+      );
+      assert.equal(cancelRes.status, 200);
+      const cancelled = await cancelRes.json();
+      assert.equal(cancelled.status, 'CANCELLED');
 
-    // Cancelling again -> 409 Conflict
-    const cancelAgainRes = await request(`class-schedules/${firstScheduleId}/cancel`, {
-      method: 'POST',
-      token: staffToken,
-    });
-    assert.equal(cancelAgainRes.status, 409);
+      // Cancelling again -> 409 Conflict
+      const cancelAgainRes = await request(
+        `class-schedules/${firstScheduleId}/cancel`,
+        {
+          method: 'POST',
+          token: staffToken,
+        },
+      );
+      assert.equal(cancelAgainRes.status, 409);
 
-    // Updating cancelled schedule -> 409 Conflict
-    const updateCancelledRes = await request(`class-schedules/${firstScheduleId}`, {
-      method: 'PATCH',
-      token: staffToken,
-      body: JSON.stringify({ capacity: 30 }),
-    });
-    assert.equal(updateCancelledRes.status, 409);
-  });
+      // Updating cancelled schedule -> 409 Conflict
+      const updateCancelledRes = await request(
+        `class-schedules/${firstScheduleId}`,
+        {
+          method: 'PATCH',
+          token: staffToken,
+          body: JSON.stringify({ capacity: 30 }),
+        },
+      );
+      assert.equal(updateCancelledRes.status, 409);
+    },
+  );
 });

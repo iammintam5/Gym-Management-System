@@ -30,6 +30,10 @@ export interface ClassScheduleBookingSummary {
   memberFullName: string;
   status: string;
   attendance: string;
+  bookingSource?: string | null;
+  attendedAt?: string | null;
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
   createdAt: string;
 }
 
@@ -47,6 +51,10 @@ export interface ClassScheduleDetail {
   bookedCount: number;
   remainingSlots: number;
   status: ScheduleStatus;
+  cancelledAt?: string | null;
+  cancelledById?: string | null;
+  cancelledByName?: string | null;
+  cancelReason?: string | null;
   bookings?: ClassScheduleBookingSummary[];
 }
 
@@ -67,4 +75,9 @@ export interface ClassScheduleSummary {
   startsAt: string;
   endsAt: string;
   capacity: number;
+}
+
+export interface DeleteGymClassResponse {
+  id: string;
+  deleted: true;
 }

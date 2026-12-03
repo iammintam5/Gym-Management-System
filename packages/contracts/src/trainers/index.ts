@@ -9,6 +9,7 @@ export type TrainerServiceFilter =
 
 export interface QueryTrainersRequest {
   service?: TrainerServiceFilter;
+  classId?: string;
 }
 
 export interface TrainerSummary {
@@ -16,6 +17,7 @@ export interface TrainerSummary {
   fullName: string;
   specialization: string | null;
   specialties: string[];
+  qualifiedClasses?: Array<{ id: string; name: string; isActive: boolean }>;
   canTeachClasses: boolean;
   canCoachPt: boolean;
 }

@@ -1,4 +1,8 @@
 'use client';
+import { DateField } from '@/components/shared/date-field';
+import { useToast } from '@/components/ui/toast';
+import { MemberCombobox } from '@/components/shared/member-combobox';
+import type { MemberLookupItem } from '@gym/contracts';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
@@ -16,13 +20,19 @@ import {
   Check,
   RotateCcw,
   UserCheck,
+  UserPlus,
   AlertTriangle,
+  Trash2,
 } from 'lucide-react';
 import {
   AttendanceStatus,
   BookingStatus,
+  CLASS_WALK_IN_POLICY,
+  ClassBookingSource,
   ScheduleStatus,
   UserRole,
+  evaluateClassWalkInWindow,
+  type ClassBookingDetail,
   type ClassScheduleBookingSummary,
   type ClassScheduleDetail,
   type GymClassDetail,
@@ -31,9 +41,13 @@ import {
   type TrainerSummary,
 } from '@gym/contracts';
 import { cn } from '@/lib/utils';
+import {
+  stableStaffRequestKey,
+  type StaffRequestKey,
+} from '@/lib/staff-request-key';
 import { useAuthStore } from '@/stores/auth-store';
 import { DataState, assertDataLoaded } from '@/components/shared/data-state';
-import { Dialog } from '@/components/ui/dialog';
+import { Dialog, ConfirmDialog } from '@/components/ui/dialog';
 import { apiClient, ApiClientError } from '@/services/api-client';
 
 type DayOfWeekKey = 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun';
@@ -210,10 +224,12 @@ export default function ClassSchedulePage() {
   const [selectedCoachFilter, setSelectedCoachFilter] = useState<string>('ALL');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [feedbackBanner, setFeedbackBanner] = useState<{
-    type: 'success' | 'error';
-    message: string;
-  } | null>(null);
+  const { showToast } = useToast();
+  const setFeedbackBanner = (
+    feedback: { type: 'success' | 'error'; message: string } | null,
+  ) => {
+    if (feedback) showToast(feedback.message, feedback.type);
+  };
 
   const [classTemplates, setClassTemplates] = useState<
     ReadonlyArray<GymClassDetail>
@@ -257,9 +273,42 @@ export default function ClassSchedulePage() {
   const [rosterItems, setRosterItems] = useState<
     ReadonlyArray<ClassScheduleBookingSummary>
   >([]);
+  const [editingSessionWindow, setEditingSessionWindow] = useState<{
+    startsAtIso: string;
+    endsAtIso: string;
+    capacity: number;
+    status: ScheduleStatus;
+  } | null>(null);
+  const [walkInMember, setWalkInMember] = useState<MemberLookupItem | null>(
+    null,
+  );
+  const walkInMemberId = walkInMember?.id ?? '';
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    if (!scheduleModalOpen) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setClock(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [scheduleModalOpen]);
+  const [walkInSubmitting, setWalkInSubmitting] = useState(false);
+  const [rosterActionBusyId, setRosterActionBusyId] = useState<string | null>(
+    null,
+  );
+  const [rosterFeedback, setRosterFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const walkInRequestKeyRef = useRef<StaffRequestKey | null>(null);
+  const cancelScheduleRequestKeyRef = useRef<StaffRequestKey | null>(null);
 
   // Modal 2: Manage Class Types (Admin)
   const [classTypesModalOpen, setClassTypesModalOpen] = useState(false);
+  const [deletingClass, setDeletingClass] = useState<GymClassDetail | null>(
+    null,
+  );
+  const [classDeleteBusy, setClassDeleteBusy] = useState(false);
+  const classDeleteBusyRef = useRef(false);
   const [newClassName, setNewClassName] = useState('');
   const [newClassDesc, setNewClassDesc] = useState('');
   const [classModalError, setClassModalError] = useState<string | null>(null);
@@ -332,10 +381,6 @@ export default function ClassSchedulePage() {
       }
 
       setTrainerOptions(Array.from(trainerMap.values()));
-      if (eligibleList[0]) {
-        const defaultTrainerId = eligibleList[0].id;
-        setFormTrainerId((prev) => prev || defaultTrainerId);
-      }
 
       if (schedulesRes.status === 'fulfilled') {
         const grouped: Record<DayOfWeekKey, ClassSession[]> = {
@@ -450,8 +495,17 @@ export default function ClassSchedulePage() {
     try {
       const list = await apiClient<ClassScheduleBookingSummary[]>(
         `/class-schedules/${scheduleId}/bookings`,
+        { skipCache: true },
       );
-      setRosterItems(Array.isArray(list) ? list : []);
+      const safeList = Array.isArray(list) ? list : [];
+      setRosterItems(safeList);
+      const activeCount = safeList.filter(
+        (item) =>
+          item.status === BookingStatus.BOOKED ||
+          item.status === BookingStatus.COMPLETED ||
+          item.status === BookingStatus.NO_SHOW,
+      ).length;
+      setEditingBookedCount(activeCount);
     } catch {
       setRosterItems([]);
     } finally {
@@ -462,8 +516,13 @@ export default function ClassSchedulePage() {
   const openCreateSessionModal = (preferredIsoDate?: string) => {
     setEditingScheduleId(null);
     setEditingBookedCount(0);
+    setEditingSessionWindow(null);
     setConfirmCancelSchedule(false);
     setCancelReason('');
+    cancelScheduleRequestKeyRef.current = null;
+    walkInRequestKeyRef.current = null;
+    setWalkInMember(null);
+    setRosterFeedback(null);
     setModalError(null);
     setModalTab('FORM');
     setRosterItems([]);
@@ -477,11 +536,7 @@ export default function ClassSchedulePage() {
     if (firstActiveClass) {
       setFormClassId(firstActiveClass.id);
     }
-    setFormTrainerId((prev) =>
-      eligibleClassTrainers.some((t) => t.id === prev)
-        ? prev
-        : (eligibleClassTrainers[0]?.id ?? ''),
-    );
+    setFormTrainerId('');
     setFormDurationMinutes('60');
     setFormCapacity('20');
     setScheduleModalOpen(true);
@@ -493,13 +548,23 @@ export default function ClassSchedulePage() {
   ) => {
     setEditingScheduleId(session.id);
     setEditingBookedCount(session.bookedCount);
+    setEditingSessionWindow({
+      startsAtIso: session.startsAtIso,
+      endsAtIso: session.endsAtIso,
+      capacity: session.capacity,
+      status: session.status,
+    });
     setConfirmCancelSchedule(false);
     setCancelReason('');
+    cancelScheduleRequestKeyRef.current = null;
+    walkInRequestKeyRef.current = null;
+    setWalkInMember(null);
+    setRosterFeedback(null);
     setModalError(null);
     setModalTab(canManageSchedule ? 'FORM' : 'ROSTER');
 
     setFormClassId(session.classId);
-    setFormTrainerId(session.trainerId || (trainerOptions[0]?.id ?? ''));
+    setFormTrainerId(session.trainerId || '');
     setFormDate(isoDate);
     setFormStartTime(session.startTimeHm || '08:00');
     setFormDurationMinutes(String(session.durationMinutes || 60));
@@ -610,19 +675,24 @@ export default function ClassSchedulePage() {
   ) => {
     setModalError(null);
     setIsSubmittingSchedule(true);
+    const trimmedReason = cancelReason.trim();
+    const operationKey = stableStaffRequestKey(cancelScheduleRequestKeyRef, {
+      scheduleId,
+      reason: trimmedReason,
+    });
     try {
       await apiClient.post(`/class-schedules/${scheduleId}/cancel`, {
-        reason:
-          cancelReason.trim() ||
-          'Huỷ ca học và hoàn lại lượt đặt chỗ cho hội viên',
+        ...(trimmedReason ? { reason: trimmedReason } : {}),
+        operationKey,
       });
+      cancelScheduleRequestKeyRef.current = null;
       setConfirmCancelSchedule(false);
       setCancelReason('');
       setScheduleModalOpen(false);
       setEditingScheduleId(null);
       setFeedbackBanner({
         type: 'success',
-        message: `Đã huỷ ca học "${title}" và tự động hoàn lượt cho các hội viên đã đăng ký.`,
+        message: `Đã huỷ ca học "${title}" và tự động hoàn lượt giữ cho các hội viên đủ điều kiện.`,
       });
       await loadScheduleData();
     } catch (err) {
@@ -631,6 +701,80 @@ export default function ClassSchedulePage() {
       setModalError(msg);
     } finally {
       setIsSubmittingSchedule(false);
+    }
+  };
+
+  const handleDeskWalkInSubmit = async () => {
+    if (!editingScheduleId || !walkInMemberId || walkInSubmitting) return;
+    setRosterFeedback(null);
+    setWalkInSubmitting(true);
+    const operationKey = stableStaffRequestKey(walkInRequestKeyRef, {
+      scheduleId: editingScheduleId,
+      memberId: walkInMemberId,
+    });
+    try {
+      const recorded = await apiClient.post<ClassBookingDetail>(
+        '/class-bookings/walk-in',
+        {
+          scheduleId: editingScheduleId,
+          memberId: walkInMemberId,
+          operationKey,
+        },
+      );
+      walkInRequestKeyRef.current = null;
+      setWalkInMember(null);
+      showToast(
+        `Đã nhận khách trực tiếp và điểm danh có mặt cho ${recorded.memberFullName}.`,
+        'success',
+      );
+      await Promise.all([
+        loadSessionRoster(editingScheduleId),
+        loadScheduleData(),
+      ]);
+    } catch (err) {
+      setRosterFeedback({
+        type: 'error',
+        message:
+          err instanceof ApiClientError
+            ? err.message
+            : 'Không thể nhận khách trực tiếp lúc này.',
+      });
+    } finally {
+      setWalkInSubmitting(false);
+    }
+  };
+
+  const handleMarkRosterAttendance = async (
+    bookingId: string,
+    attendance: 'PRESENT' | 'ABSENT',
+  ) => {
+    if (!editingScheduleId || rosterActionBusyId) return;
+    setRosterFeedback(null);
+    setRosterActionBusyId(bookingId);
+    try {
+      await apiClient.post(`/class-bookings/${bookingId}/attendance`, {
+        attendance,
+      });
+      showToast(
+        attendance === 'PRESENT'
+          ? 'Đã điểm danh có mặt cho hội viên.'
+          : 'Đã đánh dấu vắng mặt cho hội viên.',
+        'success',
+      );
+      await Promise.all([
+        loadSessionRoster(editingScheduleId),
+        loadScheduleData(),
+      ]);
+    } catch (err) {
+      setRosterFeedback({
+        type: 'error',
+        message:
+          err instanceof ApiClientError
+            ? err.message
+            : 'Không thể cập nhật điểm danh lúc này.',
+      });
+    } finally {
+      setRosterActionBusyId(null);
     }
   };
 
@@ -714,6 +858,26 @@ export default function ClassSchedulePage() {
     }
   };
 
+  const handleDeleteClassTemplate = async () => {
+    if (!deletingClass || classDeleteBusyRef.current) return;
+    classDeleteBusyRef.current = true;
+    setClassDeleteBusy(true);
+    try {
+      await apiClient.delete('/classes/' + deletingClass.id);
+      showToast('Đã xóa bộ môn ' + deletingClass.name + '.');
+      setDeletingClass(null);
+      await loadScheduleData();
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : 'Không thể xóa bộ môn.',
+        'error',
+      );
+    } finally {
+      classDeleteBusyRef.current = false;
+      setClassDeleteBusy(false);
+    }
+  };
+
   const filteredColumns = useMemo(() => {
     return scheduleColumns.map((col) => ({
       ...col,
@@ -746,25 +910,19 @@ export default function ClassSchedulePage() {
     () => calculateEndTimeHm(formStartTime, Number(formDurationMinutes) || 0),
     [formStartTime, formDurationMinutes],
   );
-  const modalTrainerOptions = useMemo(() => {
-    if (!editingScheduleId) {
-      return eligibleClassTrainers;
-    }
-    if (!formTrainerId || eligibleClassTrainers.some((t) => t.id === formTrainerId)) {
-      return eligibleClassTrainers;
-    }
-    const currentAssigned = trainerOptions.find((t) => t.id === formTrainerId);
-    if (!currentAssigned) {
-      return eligibleClassTrainers;
-    }
-    return [
-      ...eligibleClassTrainers,
-      {
-        ...currentAssigned,
-        fullName: `${currentAssigned.fullName} (Đang phụ trách ca này)`,
-      },
-    ];
-  }, [editingScheduleId, eligibleClassTrainers, formTrainerId, trainerOptions]);
+  const modalTrainerOptions = useMemo(
+    () =>
+      eligibleClassTrainers.filter((t) =>
+        t.qualifiedClasses?.some((c) => c.id === formClassId && c.isActive),
+      ),
+    [eligibleClassTrainers, formClassId],
+  );
+  const historicalTrainer =
+    editingScheduleId &&
+    formTrainerId &&
+    !modalTrainerOptions.some((t) => t.id === formTrainerId)
+      ? trainerOptions.find((t) => t.id === formTrainerId)
+      : undefined;
 
   return (
     <div className="space-y-5">
@@ -807,26 +965,6 @@ export default function ClassSchedulePage() {
           )}
         </div>
       </div>
-
-      {feedbackBanner && (
-        <div
-          className={cn(
-            'flex items-center justify-between rounded-xl border px-4 py-2.5 text-[13px]',
-            feedbackBanner.type === 'success'
-              ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300'
-              : 'border-red-500/30 bg-red-500/10 text-red-300',
-          )}
-        >
-          <span>{feedbackBanner.message}</span>
-          <button
-            type="button"
-            onClick={() => setFeedbackBanner(null)}
-            className="rounded p-1 hover:bg-white/10"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
 
       {/* Clean Toolbar: Week Switcher + Filters */}
       <div className="flex flex-col gap-3 rounded-2xl border border-white/[0.06] bg-[#141418] p-3.5 sm:flex-row sm:items-center sm:justify-between">
@@ -1078,7 +1216,9 @@ export default function ClassSchedulePage() {
         }
         description={
           editingScheduleId
-            ? 'Điều chỉnh huấn luyện viên, khung giờ hoặc xem danh sách hội viên đăng ký.'
+            ? canManageSchedule
+              ? 'Điều chỉnh huấn luyện viên, khung giờ hoặc xem danh sách hội viên đăng ký.'
+              : 'Xem hội viên đã đăng ký trong ca bạn phụ trách.'
             : 'Chọn bộ môn, huấn luyện viên, khung giờ và sức chứa lớp học.'
         }
         maxWidthClassName="max-w-lg"
@@ -1131,7 +1271,10 @@ export default function ClassSchedulePage() {
                   <select
                     value={formClassId}
                     disabled={Boolean(editingScheduleId)}
-                    onChange={(e) => setFormClassId(e.target.value)}
+                    onChange={(e) => {
+                      setFormClassId(e.target.value);
+                      setFormTrainerId('');
+                    }}
                     className="h-10 w-full appearance-none rounded-xl border border-white/[0.08] bg-[#18181C] pl-3.5 pr-9 text-[13px] text-white transition-colors focus:border-[#FF5500] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {classTemplates
@@ -1160,9 +1303,15 @@ export default function ClassSchedulePage() {
                     onChange={(e) => setFormTrainerId(e.target.value)}
                     className="h-10 w-full appearance-none rounded-xl border border-white/[0.08] bg-[#18181C] pl-3.5 pr-9 text-[13px] text-white transition-colors focus:border-[#FF5500] focus:outline-none"
                   >
+                    {historicalTrainer && (
+                      <option value={historicalTrainer.id} disabled>
+                        {historicalTrainer.fullName} (Cần cập nhật bộ môn)
+                      </option>
+                    )}
+                    <option value="">Chọn HLV phụ trách bộ môn</option>
                     {modalTrainerOptions.length === 0 ? (
                       <option value="" className="bg-[#141418] text-zinc-400">
-                        Chưa có huấn luyện viên phụ trách lớp nhóm
+                        Chưa có HLV được phân bộ môn này
                       </option>
                     ) : (
                       modalTrainerOptions.map((t) => (
@@ -1187,8 +1336,7 @@ export default function ClassSchedulePage() {
                   <label className="mb-1.5 block text-[13px] font-medium text-zinc-300">
                     Ngày học
                   </label>
-                  <input
-                    type="date"
+                  <DateField
                     min={editingScheduleId ? undefined : todayIso}
                     value={formDate}
                     onChange={(e) => setFormDate(e.target.value)}
@@ -1256,7 +1404,10 @@ export default function ClassSchedulePage() {
                   <input
                     type="text"
                     value={cancelReason}
-                    onChange={(e) => setCancelReason(e.target.value)}
+                    onChange={(e) => {
+                      cancelScheduleRequestKeyRef.current = null;
+                      setCancelReason(e.target.value);
+                    }}
                     placeholder="Lý do huỷ ca học..."
                     className="h-9 w-full rounded-lg border border-red-500/30 bg-[#141418] px-3 text-[12px] text-white placeholder:text-zinc-500 focus:border-red-400 focus:outline-none"
                   />
@@ -1327,10 +1478,106 @@ export default function ClassSchedulePage() {
             </div>
           )}
 
-          {/* TAB 2: Enrolled Student Roster */}
+          {/* TAB 2: Enrolled Student Roster & Staff Walk-In */}
           {editingScheduleId &&
             (modalTab === 'ROSTER' || !canManageSchedule) && (
               <div className="space-y-3">
+                {rosterFeedback && (
+                  <div
+                    role={rosterFeedback.type === 'error' ? 'alert' : 'status'}
+                    className={cn(
+                      'flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[12px]',
+                      rosterFeedback.type === 'success'
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                        : 'border-red-500/30 bg-red-500/10 text-red-300',
+                    )}
+                  >
+                    <span>{rosterFeedback.message}</span>
+                    <button
+                      type="button"
+                      onClick={() => setRosterFeedback(null)}
+                      aria-label="Đóng thông báo"
+                      className="rounded p-0.5 hover:bg-white/10"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {canManageSchedule &&
+                  editingSessionWindow &&
+                  (() => {
+                    const now = new Date(clock);
+                    const walkInCheck = evaluateClassWalkInWindow(
+                      editingSessionWindow.startsAtIso,
+                      editingSessionWindow.endsAtIso,
+                      now,
+                    );
+                    const isSessionFull =
+                      editingBookedCount >= editingSessionWindow.capacity;
+                    const canAdmitWalkIn =
+                      editingSessionWindow.status ===
+                        ScheduleStatus.SCHEDULED &&
+                      walkInCheck.allowed &&
+                      !isSessionFull;
+
+                    return (
+                      <div className="space-y-2.5 rounded-xl border border-white/[0.08] bg-[#18181C] p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white">
+                            <UserPlus className="h-3.5 w-3.5 text-[#FF5500]" />
+                            Khách đến trực tiếp tại quầy
+                          </span>
+                          <span className="text-[11px] tabular-nums text-zinc-400">
+                            Sĩ số: {editingBookedCount}/
+                            {editingSessionWindow.capacity}
+                          </span>
+                        </div>
+
+                        {!walkInCheck.allowed ? (
+                          <p className="text-[11px] leading-relaxed text-zinc-400">
+                            {walkInCheck.reason === 'BEFORE_START'
+                              ? `Ca học chưa bắt đầu — vui lòng dùng luồng đặt chỗ trước giờ học. Nhận khách trực tiếp mở trong ${CLASS_WALK_IN_POLICY.graceMinutesAfterStart} phút đầu giờ.`
+                              : `Đã ngoài khung giờ nhận khách trực tiếp (chỉ áp dụng từ lúc bắt đầu đến hết phút thứ ${CLASS_WALK_IN_POLICY.graceMinutesAfterStart} và trước khi ca kết thúc).`}
+                          </p>
+                        ) : isSessionFull ? (
+                          <p className="text-[11px] text-amber-300">
+                            Lớp học đã đủ sĩ số, không thể nhận thêm khách trực
+                            tiếp.
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            <MemberCombobox
+                              value={walkInMember}
+                              onChange={(member) => {
+                                walkInRequestKeyRef.current = null;
+                                setWalkInMember(member);
+                              }}
+                              disabled={walkInSubmitting}
+                              label="Hội viên đến trực tiếp"
+                            />
+                            <div className="flex flex-col gap-2 sm:flex-row">
+                              <button
+                                type="button"
+                                disabled={
+                                  !canAdmitWalkIn ||
+                                  !walkInMemberId ||
+                                  walkInSubmitting
+                                }
+                                onClick={() => void handleDeskWalkInSubmit()}
+                                className="h-9 shrink-0 rounded-lg bg-[#FF5500] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#E64D00] disabled:opacity-45"
+                              >
+                                {walkInSubmitting
+                                  ? 'Đang ghi nhận...'
+                                  : 'Điểm danh trực tiếp'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                 {rosterLoading ? (
                   <div className="py-8 text-center text-[13px] text-zinc-400">
                     Đang tải danh sách học viên...
@@ -1351,22 +1598,46 @@ export default function ClassSchedulePage() {
                         bk.attendance === AttendanceStatus.NO_SHOW ||
                         bk.attendance === AttendanceStatus.ABSENT;
                       const isCancelled = bk.status === BookingStatus.CANCELLED;
+                      const isPendingBooked =
+                        bk.status === BookingStatus.BOOKED &&
+                        bk.attendance === AttendanceStatus.PENDING;
+                      const nowMs = clock;
+                      const classStarted = editingSessionWindow
+                        ? new Date(
+                            editingSessionWindow.startsAtIso,
+                          ).getTime() <= nowMs
+                        : false;
+                      const classEnded = editingSessionWindow
+                        ? new Date(editingSessionWindow.endsAtIso).getTime() <=
+                          nowMs
+                        : false;
 
                       return (
                         <div
                           key={bk.id}
-                          className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#18181C] px-3.5 py-2.5"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-[#18181C] px-3.5 py-2.5"
                         >
                           <div>
-                            <p className="text-[13px] font-semibold text-white">
-                              {bk.memberFullName}
-                            </p>
+                            <div className="flex items-center gap-2">
+                              <p className="text-[13px] font-semibold text-white">
+                                {bk.memberFullName}
+                              </p>
+                              {bk.bookingSource ===
+                                ClassBookingSource.DESK_WALK_IN && (
+                                <span className="rounded bg-[#FF5500]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#FF5500]">
+                                  Khách trực tiếp
+                                </span>
+                              )}
+                            </div>
                             <p className="text-[11px] font-medium tabular-nums text-zinc-400">
                               {bk.memberCode}
+                              {isCancelled && bk.cancelReason
+                                ? ` · Lý do hủy: ${bk.cancelReason}`
+                                : ''}
                             </p>
                           </div>
 
-                          <div>
+                          <div className="flex items-center gap-1.5">
                             {isCancelled ? (
                               <span className="rounded-md border border-zinc-500/30 bg-zinc-500/10 px-2 py-0.5 text-[11px] font-semibold text-zinc-400">
                                 Đã huỷ
@@ -1379,6 +1650,37 @@ export default function ClassSchedulePage() {
                               <span className="rounded-md border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-400">
                                 Vắng mặt
                               </span>
+                            ) : isPendingBooked && classStarted ? (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={rosterActionBusyId !== null}
+                                  onClick={() =>
+                                    void handleMarkRosterAttendance(
+                                      bk.id,
+                                      'PRESENT',
+                                    )
+                                  }
+                                  className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-45"
+                                >
+                                  Có mặt
+                                </button>
+                                {classEnded && (
+                                  <button
+                                    type="button"
+                                    disabled={rosterActionBusyId !== null}
+                                    onClick={() =>
+                                      void handleMarkRosterAttendance(
+                                        bk.id,
+                                        'ABSENT',
+                                      )
+                                    }
+                                    className="rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 py-1 text-[11px] font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-45"
+                                  >
+                                    Vắng mặt
+                                  </button>
+                                )}
+                              </>
                             ) : (
                               <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-zinc-300">
                                 Đã đặt chỗ
@@ -1528,6 +1830,15 @@ export default function ClassSchedulePage() {
                         >
                           {cls.isActive ? 'Đang mở' : 'Tạm ngưng'}
                         </button>
+                        <button
+                          type="button"
+                          aria-label={'Xóa bộ môn ' + cls.name}
+                          onClick={() => setDeletingClass(cls)}
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/20 px-2.5 text-xs text-rose-400"
+                        >
+                          <Trash2 className="size-3" />
+                          Xóa
+                        </button>
                       </div>
                     </div>
                   )}
@@ -1537,6 +1848,21 @@ export default function ClassSchedulePage() {
           </div>
         </div>
       </Dialog>
+      <ConfirmDialog
+        open={Boolean(deletingClass)}
+        title="Xóa bộ môn?"
+        description={
+          'Xóa ' +
+          (deletingClass?.name ?? '') +
+          '? Chỉ xóa được bộ môn chưa có lịch học và chưa gán HLV.'
+        }
+        onClose={() => {
+          if (!classDeleteBusy) setDeletingClass(null);
+        }}
+        onConfirm={() => void handleDeleteClassTemplate()}
+        isSubmitting={classDeleteBusy}
+        confirmLabel="Xóa bộ môn"
+      />
     </div>
   );
 }

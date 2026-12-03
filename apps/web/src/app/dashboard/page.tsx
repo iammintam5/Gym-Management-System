@@ -1,6 +1,6 @@
 'use client';
 
-import { formatVnd } from '@/lib/formatters';
+import { formatVnd, formatDateVi } from '@/lib/formatters';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -10,13 +10,11 @@ import {
   Users,
   Dumbbell,
   Activity,
-  TrendingUp,
   ArrowRight,
 } from 'lucide-react';
 import {
   SubscriptionStatus,
   UserRole,
-  type ClassUtilizationReport,
   type DashboardSummaryReport,
   type MemberDirectorySummaryResponse,
   type MemberDirectorySubscriptionSummary,
@@ -103,8 +101,6 @@ interface MemberRow {
   tel: string;
 }
 
-const TOTAL_DOTS = 80;
-
 function formatPhoneDisplay(raw?: string | null): string {
   if (!raw) return '—';
   const digits = raw.replace(/\D/g, '');
@@ -144,9 +140,6 @@ export default function DashboardOverviewPage() {
     ReadonlyArray<MonthlyRevenuePoint>
   >([]);
   const [maxMonthlyRevenue, setMaxMonthlyRevenue] = useState(160_000_000);
-  const [utilizationPct, setUtilizationPct] = useState(0);
-  const [bookedClassSpots, setBookedClassSpots] = useState(0);
-  const [totalClassCapacity, setTotalClassCapacity] = useState(0);
   const [trainers, setTrainers] = useState<
     ReadonlyArray<DashboardTrainerSummary>
   >([]);
@@ -170,35 +163,36 @@ export default function DashboardOverviewPage() {
 
     async function loadOverviewData() {
       setLoading(true);
-      const [
-        summaryRes,
-        revenueRes,
-        utilRes,
-        trainerPerfRes,
-        employeesRes,
-        membersRes,
-      ] = await Promise.allSettled([
-        apiClient<DashboardSummaryReport>('/reports/dashboard-summary'),
-        apiClient<RevenueReportResponse>('/reports/revenue?groupBy=MONTH'),
-        apiClient<ClassUtilizationReport>('/reports/class-utilization'),
-        apiClient<TrainerPerformanceReport>('/reports/trainer-performance'),
-        apiClient<PaginatedEmployeesResponse>('/employees?limit=50'),
-        apiClient<MemberDirectorySummaryResponse>(
-          '/members/directory?summary=true&limit=5&sortBy=createdAt&sortOrder=desc&includePhoto=false',
-        ),
-      ]);
+      const [summaryRes, revenueRes, trainerPerfRes, employeesRes, membersRes] =
+        await Promise.allSettled([
+          apiClient<DashboardSummaryReport>('/reports/dashboard-summary'),
+          apiClient<RevenueReportResponse>(
+            '/reports/revenue?groupBy=MONTH&from=' +
+              new Date(
+                Date.UTC(
+                  new Date().getUTCFullYear(),
+                  new Date().getUTCMonth() - 5,
+                  1,
+                ),
+              )
+                .toISOString()
+                .slice(0, 10),
+          ),
+          apiClient<TrainerPerformanceReport>('/reports/trainer-performance'),
+          apiClient<PaginatedEmployeesResponse>(
+            '/employees?limit=4&role=TRAINER&isActive=true',
+          ),
+          apiClient<MemberDirectorySummaryResponse>(
+            '/members/directory?summary=true&limit=5&sortBy=createdAt&sortOrder=desc&includePhoto=false',
+          ),
+        ]);
 
       if (!active) return;
       setLoading(false);
       if (
-        [
-          summaryRes,
-          revenueRes,
-          utilRes,
-          trainerPerfRes,
-          employeesRes,
-          membersRes,
-        ].some((result) => result.status === 'rejected')
+        [summaryRes, revenueRes, trainerPerfRes, employeesRes, membersRes].some(
+          (result) => result.status === 'rejected',
+        )
       ) {
         setLoadError('Không thể tải đầy đủ tổng quan. Vui lòng thử lại.');
         return;
@@ -214,7 +208,10 @@ export default function DashboardOverviewPage() {
 
       if (summaryRes.status === 'fulfilled') {
         const s = summaryRes.value;
-        const trainerCount = activePtList.length;
+        const trainerCount =
+          employeesRes.status === 'fulfilled'
+            ? (employeesRes.value.meta?.total ?? activePtList.length)
+            : 0;
 
         const digitalRev =
           s.financials.transferAmount + s.financials.cardAmount;
@@ -231,11 +228,6 @@ export default function DashboardOverviewPage() {
                   0,
                 ),
               )
-            : 0;
-
-        const avgUtilPct =
-          utilRes.status === 'fulfilled'
-            ? Math.round(utilRes.value.averageUtilizationRate)
             : 0;
 
         setKpiCards([
@@ -263,8 +255,8 @@ export default function DashboardOverviewPage() {
           {
             label: 'Lượt Check-in hôm nay',
             value: s.operations.totalCheckinsToday.toLocaleString('vi-VN'),
-            sublabel: `${s.operations.classesConductedCount} Group Class đã mở`,
-            trend: `Lấp đầy ${avgUtilPct}%`,
+            sublabel: 'Lượt được phép vào phòng tập',
+            trend: 'Hôm nay',
             icon: Activity,
           },
         ]);
@@ -289,19 +281,6 @@ export default function DashboardOverviewPage() {
             };
           }),
         );
-      }
-
-      if (utilRes.status === 'fulfilled') {
-        const u = utilRes.value;
-        const totalCap = u.items.reduce((acc, i) => acc + i.capacity, 0);
-        const totalBooked = u.items.reduce((acc, i) => acc + i.bookedCount, 0);
-        const pct =
-          totalCap > 0
-            ? Math.round((totalBooked / totalCap) * 100)
-            : Math.round(u.averageUtilizationRate);
-        setBookedClassSpots(totalBooked);
-        setTotalClassCapacity(totalCap);
-        setUtilizationPct(Math.min(100, Math.max(0, pct)));
       }
 
       if (trainerPerfRes.status === 'fulfilled') {
@@ -357,10 +336,7 @@ export default function DashboardOverviewPage() {
               id: member.id,
               code: member.memberCode,
               name: member.fullName,
-              joinedDate: new Date(member.createdAt).toLocaleDateString(
-                'vi-VN',
-                { timeZone: 'Asia/Ho_Chi_Minh' },
-              ),
+              joinedDate: formatDateVi(member.createdAt),
               planName: sub?.plan.name ?? 'Chưa đăng ký',
               status: !member.isActive
                 ? 'Tạm khóa'
@@ -380,8 +356,6 @@ export default function DashboardOverviewPage() {
       active = false;
     };
   }, [reloadKey, isAdminViewer]);
-
-  const occupiedDots = Math.round((utilizationPct / 100) * TOTAL_DOTS);
 
   return (
     <div className="space-y-6">
@@ -442,14 +416,14 @@ export default function DashboardOverviewPage() {
           {/* Row 2: Revenue Analytics (8 cols) + Class & Gate Utilization Dot Matrix (4 cols) */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Revenue Analytics by Payment Channel (Matches RevenueReportResponse.byMethod) */}
-            <div className="rounded-2xl border border-white/[0.06] bg-[#141418] p-6 lg:col-span-8">
+            <div className="rounded-2xl border border-white/[0.06] bg-[#141418] p-6 lg:col-span-12">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <h2 className="text-base font-semibold text-white">
                     Biểu đồ doanh thu theo kênh thanh toán
                   </h2>
                   <p className="mt-0.5 text-[13px] text-zinc-500">
-                    Đối soát doanh thu thực thu theo từng kỳ
+                    Tiền đã thu theo ngày xác nhận, trước khấu trừ hoàn tiền
                   </p>
                 </div>
                 <div className="flex items-center gap-5 text-[13px] text-zinc-400">
@@ -512,123 +486,33 @@ export default function DashboardOverviewPage() {
                 </div>
               </div>
             </div>
-
-            {/* Class Utilization (10x8 Dot Matrix matched to ClassUtilizationReport) */}
-            <div className="flex flex-col justify-between rounded-2xl border border-white/[0.06] bg-[#141418] p-6 lg:col-span-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-semibold text-white">
-                    Tỷ lệ lấp đầy lớp học
-                  </h2>
-                  <p className="text-[13px] text-zinc-500">
-                    Số chỗ đặt trước trên tổng sức chứa các ca học
-                  </p>
-                </div>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.05] text-zinc-400">
-                  <TrendingUp className="h-4 w-4" />
-                </span>
-              </div>
-
-              {/* 10x8 Dot Matrix */}
-              <div className="my-5 grid grid-cols-10 gap-2.5 place-items-center">
-                {Array.from({ length: TOTAL_DOTS }).map((_, idx) => {
-                  const isOccupied = idx < occupiedDots;
-                  return (
-                    <span
-                      key={idx}
-                      className={cn(
-                        'h-3 w-3 rounded-full transition-colors',
-                        isOccupied ? 'bg-[#FF5500]' : 'bg-zinc-800',
-                      )}
-                    />
-                  );
-                })}
-              </div>
-
-              {/* Utilization Footer */}
-              <div>
-                <div className="flex items-center justify-between text-[13px] tabular-nums">
-                  <span className="text-zinc-400">
-                    {bookedClassSpots} / {totalClassCapacity} học viên{' '}
-                    <strong className="ml-1 text-white">
-                      {utilizationPct}%
-                    </strong>
-                  </span>
-                  <span className="font-medium text-zinc-200">
-                    {utilizationPct >= 75
-                      ? 'Cao điểm'
-                      : utilizationPct >= 40
-                        ? 'Ổn định'
-                        : 'Còn nhiều chỗ'}
-                  </span>
-                </div>
-                <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
-                  <div
-                    className="h-full rounded-full bg-[#FF5500] transition-all"
-                    style={{ width: `${utilizationPct}%` }}
-                  />
-                </div>
-              </div>
-            </div>
           </div>
 
-          {/* Row 3: Personal Trainer Horizontal Cards (Exact IronGym Screen 1 Layout) */}
-          <div>
+          <section aria-label="Đội ngũ huấn luyện viên">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-white">
-                Đội ngũ huấn luyện viên
-              </h2>
-              <Link
-                href="/dashboard/trainer"
-                className="text-[13px] font-medium text-zinc-400 transition-colors hover:text-white"
-              >
+              <h2 className="text-lg font-semibold">Đội ngũ huấn luyện viên</h2>
+              <Link href="/dashboard/trainer" className="text-sm text-zinc-400">
                 Xem tất cả
               </Link>
             </div>
-
-            {trainers.length === 0 ? (
-              <p className="py-5 text-sm text-zinc-500">
-                Chưa có huấn luyện viên đang hoạt động.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {trainers.map((trainer) => (
-                  <article
-                    key={trainer.code}
-                    className="min-w-0 rounded-xl border border-white/[0.06] bg-[#141418] p-4"
-                  >
-                    <div className="flex items-start gap-3">
-                      <MemberAvatar fullName={trainer.name} size="md" />
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-semibold leading-5 text-white">
-                          {trainer.name}
-                        </h3>
-                        <p
-                          title={trainer.specialty}
-                          className="mt-1 line-clamp-2 text-xs leading-5 text-zinc-400"
-                        >
-                          {trainer.specialty}
-                        </p>
-                      </div>
-                    </div>
-                    <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/[0.06] pt-3 text-xs tabular-nums text-zinc-500">
-                      <span>
-                        <strong className="font-medium text-zinc-200">
-                          {trainer.sessionsCount}
-                        </strong>{' '}
-                        ca dạy
-                      </span>
-                      <span className="font-medium text-zinc-200">
-                        {trainer.hoursCount}
-                      </span>
-                    </p>
-                  </article>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Recent member registrations; full management lives in the member directory. */}
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {trainers.map((trainer) => (
+                <article
+                  key={trainer.code}
+                  className="min-w-0 rounded-2xl border border-white/10 bg-[#141418] p-5"
+                >
+                  <h3 className="font-semibold leading-6">{trainer.name}</h3>
+                  <p className="mt-1 line-clamp-2 text-xs leading-5 text-zinc-400">
+                    {trainer.specialty}
+                  </p>
+                  <div className="mt-4 flex gap-4 border-t border-white/5 pt-3 text-xs text-zinc-400">
+                    <span>{trainer.sessionsCount} ca dạy</span>
+                    <span>{trainer.hoursCount}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
           <section
             className="rounded-2xl border border-white/[0.06] bg-[#141418] p-5 sm:p-6"
             aria-labelledby="recent-members-heading"

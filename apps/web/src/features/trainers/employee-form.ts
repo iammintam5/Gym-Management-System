@@ -20,6 +20,7 @@ export interface EmployeeFormState {
   hiredAt: string;
   specialties: string[];
   specialtyDraft: string;
+  classIds: string[];
   staffNote: string;
   canTeachClasses: boolean;
   canCoachPt: boolean;
@@ -47,6 +48,7 @@ export function createInitialEmployeeFormState(
     hiredAt: todayIso,
     specialties: [],
     specialtyDraft: '',
+    classIds: [],
     staffNote: '',
     canTeachClasses: isTrainerTab,
     canCoachPt: false,
@@ -75,6 +77,7 @@ export function employeeDetailToFormState(
     hiredAt: emp.hiredAt ? String(emp.hiredAt).slice(0, 10) : '',
     specialties: isTrainer ? resolveTrainerDisplaySpecialties(emp) : [],
     specialtyDraft: '',
+    classIds: isTrainer ? (emp.qualifiedClasses ?? []).map((c) => c.id) : [],
     staffNote: isTrainer ? '' : (emp.specialization ?? ''),
     canTeachClasses: isTrainer ? Boolean(emp.canTeachClasses) : false,
     canCoachPt: isTrainer ? Boolean(emp.canCoachPt) : false,
@@ -133,6 +136,7 @@ export function buildCreateEmployeePayload(
     );
     return {
       ...base,
+      classIds: state.classIds,
       specialties: finalSpecialties,
       specialization: formatSpecialtiesSummary(finalSpecialties) ?? undefined,
       canTeachClasses: state.canTeachClasses,
@@ -173,6 +177,7 @@ export function buildUpdateEmployeeSubmission(state: EmployeeFormState): {
       rolePatch,
       profilePatch: {
         ...basePatch,
+        classIds: state.classIds,
         specialties: finalSpecialties,
         specialization: formatSpecialtiesSummary(finalSpecialties),
         canTeachClasses: state.canTeachClasses,
@@ -191,8 +196,13 @@ export function buildUpdateEmployeeSubmission(state: EmployeeFormState): {
 }
 
 export function resolveTrainerDisplaySpecialties(
-  emp: Pick<EmployeeDetail, 'specialties' | 'specialization'>,
+  emp: Pick<
+    EmployeeDetail,
+    'specialties' | 'specialization' | 'qualifiedClasses'
+  >,
 ): string[] {
+  if (emp.qualifiedClasses?.length)
+    return emp.qualifiedClasses.map((c) => c.name);
   const normalized = normalizeSpecialties(emp.specialties);
   if (normalized.length > 0) {
     return normalized;

@@ -6,6 +6,23 @@ import { cn } from '@/lib/utils';
 let modalLockCount = 0;
 let originalBodyOverflow = '';
 
+// Native dialogs live above every document z-index. Shared overlays such as
+// toast must be descendants of the active dialog while it is in the top layer.
+const openModalRoots: HTMLDialogElement[] = [];
+const modalRootListeners = new Set<() => void>();
+export function getActiveModalRoot(): HTMLDialogElement | null {
+  return openModalRoots.at(-1) ?? null;
+}
+export function subscribeModalRoots(listener: () => void): () => void {
+  modalRootListeners.add(listener);
+  return () => {
+    modalRootListeners.delete(listener);
+  };
+}
+function notifyModalRoots() {
+  modalRootListeners.forEach((listener) => listener());
+}
+
 /** Native modal behavior shared by form dialogs and existing task-specific forms. */
 export function ModalFrame({
   open = true,
@@ -38,8 +55,13 @@ export function ModalFrame({
       originalBodyOverflow = document.body.style.overflow;
     modalLockCount += 1;
     document.body.style.overflow = 'hidden';
+    openModalRoots.push(dialog);
+    notifyModalRoots();
     return () => {
       dialog.close();
+      const index = openModalRoots.lastIndexOf(dialog);
+      if (index >= 0) openModalRoots.splice(index, 1);
+      notifyModalRoots();
       modalLockCount = Math.max(0, modalLockCount - 1);
       if (modalLockCount === 0)
         document.body.style.overflow = originalBodyOverflow;

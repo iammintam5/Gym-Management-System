@@ -17,6 +17,7 @@ import { DataState } from '@/components/shared/data-state';
 import { StaffFormModal } from '@/components/ui/staff-form-modal';
 import { DiscardChangesDialog } from '@/components/ui/discard-changes-dialog';
 import { ModalFrame } from '@/components/ui/modal-frame';
+import { useToast } from '@/components/ui/toast';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
@@ -173,6 +174,7 @@ export default function StaffMembersDirectoryPage() {
     [],
   );
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
+  const { showToast } = useToast();
 
   // Register Member Modal
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
@@ -1023,7 +1025,7 @@ export default function StaffMembersDirectoryPage() {
               onChange={(e) => {
                 setSearchQuery(e.target.value);
               }}
-              placeholder="Tìm theo họ tên, mã MEM-XXXXXXXX hoặc số điện thoại..."
+              placeholder="Tìm họ tên không dấu, số điện thoại hoặc mã hội viên..."
               className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#18181C] pl-10 pr-4 text-[13px] text-white placeholder-zinc-500 focus:border-[#FF5500] focus:outline-none"
             />
           </div>
@@ -1096,7 +1098,7 @@ export default function StaffMembersDirectoryPage() {
                         <button
                           type="button"
                           onClick={() => openEditMemberModal(member)}
-                          title="Cập nhật hồ sơ & Ảnh thẻ 3:4"
+                          title="Cập nhật hồ sơ và ảnh nhận diện"
                           className="group relative h-9 w-9 shrink-0 overflow-hidden rounded-full focus:outline-none"
                         >
                           {member.avatarUrl ? (
@@ -1203,7 +1205,7 @@ export default function StaffMembersDirectoryPage() {
                         <button
                           type="button"
                           onClick={() => openEditMemberModal(member)}
-                          title="Cập nhật họ tên, số điện thoại & ảnh thẻ 3:4"
+                          title="Cập nhật họ tên, số điện thoại và ảnh nhận diện"
                           className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/[0.08] bg-[#18181C] px-2.5 text-[13px] text-zinc-300 transition-colors hover:border-white/20 hover:text-white"
                         >
                           <SquarePen className="h-3 w-3 text-zinc-400" />
@@ -1387,7 +1389,8 @@ export default function StaffMembersDirectoryPage() {
         plansError={catalogError}
         onRetryPlans={() => setCatalogRetry((value) => value + 1)}
         onSuccess={(_result, summaryMessage) => {
-          setFeedbackBanner(summaryMessage);
+          setFeedbackBanner(null);
+          showToast(summaryMessage);
           void loadMembersDirectory();
         }}
         onIncompleteMemberDismissed={() => {

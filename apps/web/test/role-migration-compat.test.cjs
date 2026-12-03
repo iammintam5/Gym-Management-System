@@ -21,9 +21,9 @@ function transpileWebFile(relativePath, jsx = false) {
 }
 
 function makeJwt(payload) {
-  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString(
-    'base64url',
-  );
+  const header = Buffer.from(
+    JSON.stringify({ alg: 'HS256', typ: 'JWT' }),
+  ).toString('base64url');
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
   return `${header}.${body}.signature`;
 }
@@ -94,7 +94,11 @@ test('proxy.ts normalizes legacy PT cookies to TRAINER, keeps URLs stable, and c
     );
   }
 
-  const adminToken = makeJwt({ sub: 'u-admin', roles: ['ADMIN'], type: 'access' });
+  const adminToken = makeJwt({
+    sub: 'u-admin',
+    roles: ['ADMIN'],
+    type: 'access',
+  });
   assert.equal(
     exports.proxy(makeReq('/dashboard/trainer', adminToken)).type,
     'next',
@@ -159,10 +163,9 @@ test('auth-store.ts normalizes legacy persisted PT roles to TRAINER and clears i
   });
 
   await Promise.resolve();
-  assert.deepEqual(
-    legacyHydrated.exports.useAuthStore.getState().user.roles,
-    ['TRAINER'],
-  );
+  assert.deepEqual(legacyHydrated.exports.useAuthStore.getState().user.roles, [
+    'TRAINER',
+  ]);
   assert.equal(
     legacyHydrated.exports.useAuthStore.getState().isAuthenticated,
     true,
@@ -218,7 +221,8 @@ test('login-form.tsx resolveRoleDashboardPath maps TRAINER and legacy PT to /das
           },
         };
       if (name === 'react-hook-form') return { useForm: () => ({}) };
-      if (name === '@hookform/resolvers/zod') return { zodResolver: () => ({}) };
+      if (name === '@hookform/resolvers/zod')
+        return { zodResolver: () => ({}) };
       if (name === 'next/navigation') return { useRouter: () => ({}) };
       if (name === '@/services/api-client')
         return { ApiError: Error, apiClient: () => {} };
@@ -241,10 +245,7 @@ test('login-form.tsx resolveRoleDashboardPath maps TRAINER and legacy PT to /das
     exports.resolveRoleDashboardPath([contracts.UserRole.TRAINER]),
     '/dashboard/schedule',
   );
-  assert.equal(
-    exports.resolveRoleDashboardPath(['PT']),
-    '/dashboard/schedule',
-  );
+  assert.equal(exports.resolveRoleDashboardPath(['PT']), '/dashboard/schedule');
   assert.equal(
     exports.resolveRoleDashboardPath([contracts.UserRole.STAFF]),
     '/dashboard/staff',
@@ -263,7 +264,7 @@ test('dashboard-shell.tsx renames Admin personnel nav to Nhân sự while preser
   const renderForRoles = (roles) => {
     const exports = {};
     const code = transpileWebFile(
-      'src/components/layout/dashboard-shell.tsx',
+      'src/components/layout/administrative-dashboard-shell.tsx',
       true,
     );
     const iconProxy = new Proxy(
@@ -275,10 +276,13 @@ test('dashboard-shell.tsx renames Admin personnel nav to Nhân sự while preser
     vm.runInNewContext(code, {
       exports,
       require(name) {
+        if (name === '@/components/shared/date-field')
+          return { DateField: 'DateField' };
         if (name === 'react')
           return {
             useState: (v) => [v, () => {}],
             useEffect: () => {},
+            useCallback: (fn) => fn,
             useRef: (v) => ({ current: v }),
           };
         if (name === 'react/jsx-runtime') {

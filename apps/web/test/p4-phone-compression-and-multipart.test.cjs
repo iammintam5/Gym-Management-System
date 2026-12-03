@@ -570,7 +570,7 @@ test('onboarding flow enforces ready phone draft, reuses member idempotencyKey o
   });
   assert.equal(unreadyOutcome.status, 'photo_invalid');
   assert.equal(createCalls, 0);
-  assert.equal(state.activeStep, 2);
+  assert.equal(state.activeStep, 3);
 
   // 2. Ready phone draft passes faceEnrollmentDraftRef + stable idempotencyKey and keeps form on 409 conflict
   state = flowMod.updateOnboardingIdentityFields(state, {
@@ -619,7 +619,7 @@ test('onboarding flow enforces ready phone draft, reuses member idempotencyKey o
   );
   assert.equal(sentPayloads[0].idPhotoUrl, undefined);
   assert.match(sentPayloads[0].idempotencyKey, /^mbr_[0-9a-f]{32}$/);
-  assert.equal(state.activeStep, 2);
+  assert.equal(state.activeStep, 3);
   assert.equal(state.fields.fullName, 'Lê Hoàng Nam');
   assert.equal(state.fieldErrors.conflicts.length, 1);
 

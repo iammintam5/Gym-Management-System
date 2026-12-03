@@ -15,6 +15,8 @@ export interface MembershipPlanSummary {
   durationDays: number;
   price: number;
   isActive: boolean;
+  isPopular?: boolean;
+  paidRegistrations90Days?: number;
   createdAt: string;
   updatedAt: string;
 }

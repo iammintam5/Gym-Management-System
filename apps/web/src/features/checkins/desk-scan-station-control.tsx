@@ -16,6 +16,7 @@ import {
   Link2Off,
   RefreshCw,
   Smartphone,
+  Camera,
   XCircle,
 } from 'lucide-react';
 import {
@@ -32,7 +33,11 @@ import {
 } from '@gym/contracts';
 import { cn, formatTimeVi } from '@/lib/utils';
 import { apiClient, ApiClientError } from '@/services/api-client';
-import { cameraStationPath, resolveStationId } from './station';
+import {
+  cameraStationPath,
+  desktopCameraStationPath,
+  resolveStationId,
+} from './station';
 
 const DESK_SCAN_POLL_INTERVAL_MS = 2_500;
 
@@ -476,11 +481,11 @@ export function DeskScanStationControl() {
 
   return (
     <section
-      aria-label="Kết nối điện thoại quét ra vào"
-      className="mb-4 rounded-xl border border-border bg-surface px-4 py-3 text-foreground"
+      aria-label="Kết nối camera quét ra vào"
+      className="min-w-0 rounded-2xl border border-border bg-surface p-5 text-foreground"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
           <span
             className={cn(
               'size-2 rounded-full',
@@ -491,19 +496,19 @@ export function DeskScanStationControl() {
                 : 'bg-subtle-foreground',
             )}
           />
-          <Smartphone className="size-4 text-primary" />
+          <Camera className="size-4 text-primary" />
           <span className="text-sm font-medium text-foreground">
             {connection !== 'ONLINE'
               ? connection === 'OFFLINE'
                 ? 'Mất kết nối với máy chủ'
                 : 'Đang kết nối với quầy…'
               : capturingProfile
-                ? 'Điện thoại đang chụp ảnh hồ sơ'
+                ? 'Camera đang chụp ảnh hồ sơ'
                 : pairedForScan
                   ? !deskState?.online
-                    ? 'Điện thoại đang mất kết nối'
+                    ? 'Thiết bị camera đang mất kết nối'
                     : deskState.cameraState === CameraDeviceState.STARTING
-                      ? 'Điện thoại đang mở camera'
+                      ? 'Đang mở camera'
                       : deskState.cameraState === CameraDeviceState.READY &&
                           freshCameraFrame
                         ? 'Camera đang quét cửa vào'
@@ -512,44 +517,64 @@ export function DeskScanStationControl() {
                           : 'Đã kết nối · Camera đang tạm dừng'
                   : pairedForEnroll
                     ? 'Trạm đang chụp ảnh đăng ký'
-                    : 'Chưa ghép nối điện thoại quét cửa vào'}
-          </span>
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">
-            · {stationId}
+                    : 'Chưa kết nối camera cửa vào'}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={busyAction !== null}
-            onClick={() => void handleIssueScanPairing()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
-          >
-            <KeyRound className="size-3.5" />
-            {pairedForScan
-              ? 'Đổi điện thoại quét'
-              : 'Cấp mã ghép nối điện thoại'}
-          </button>
-
           <Link
-            href={cameraStationPath(stationId)}
+            href={desktopCameraStationPath(stationId)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-8 items-center rounded-lg border border-line-tint/15 bg-background px-3 text-xs font-medium text-secondary-foreground hover:text-foreground"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
           >
-            Mở trang quét
+            <Camera className="size-3.5" /> Camera máy tính
           </Link>
+          <details className="relative">
+            <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-medium text-secondary-foreground hover:bg-surface-hover [&::-webkit-details-marker]:hidden">
+              <Smartphone className="size-3.5" /> Dùng điện thoại
+            </summary>
+            <div className="absolute right-0 top-full z-20 mt-2 w-64 space-y-3 rounded-xl border border-border bg-popover p-4 shadow-xl">
+              <p className="text-xs leading-5 text-muted-foreground">
+                Mở trang quét trên điện thoại và nhập mã cấp tại quầy.
+              </p>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  disabled={busyAction !== null}
+                  onClick={() => void handleIssueScanPairing()}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-secondary-foreground hover:text-foreground disabled:opacity-50"
+                >
+                  <KeyRound className="size-3.5" />
+                  {pairedForScan
+                    ? 'Đổi điện thoại quét'
+                    : 'Cấp mã ghép nối điện thoại'}
+                </button>
+
+                <Link
+                  href={cameraStationPath(stationId)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center rounded-lg border border-line-tint/15 bg-background px-3 text-xs font-medium text-secondary-foreground hover:text-foreground"
+                >
+                  Mở trên điện thoại
+                </Link>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Trạm: <span className="font-mono">{stationId}</span>
+              </p>
+            </div>
+          </details>
 
           {(deskState?.paired || issuedPairing) && (
             <button
               type="button"
               disabled={busyAction !== null}
               onClick={() => void handleRevokeStation()}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-line-tint/15 bg-background px-2.5 text-xs font-medium text-secondary-foreground hover:text-foreground disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-line-tint/15 bg-background px-2.5 text-xs font-medium text-secondary-foreground hover:text-foreground disabled:opacity-50"
             >
               <Link2Off className="size-3.5" />
-              Thu hồi
+              Ngắt kết nối
             </button>
           )}
 
@@ -557,8 +582,8 @@ export function DeskScanStationControl() {
             type="button"
             disabled={busyAction !== null}
             onClick={() => void pollerRef.current?.refresh()}
-            aria-label="Làm mới trạng thái điện thoại quét"
-            className="inline-flex h-8 items-center rounded-lg border border-line-tint/10 bg-background px-2 text-muted-foreground hover:text-foreground disabled:opacity-50"
+            aria-label="Làm mới trạng thái camera quét"
+            className="inline-flex min-h-10 items-center rounded-lg border border-line-tint/10 bg-background px-2 text-muted-foreground hover:text-foreground disabled:opacity-50"
           >
             <RefreshCw className="size-3.5" />
           </button>
@@ -582,15 +607,28 @@ export function DeskScanStationControl() {
         </div>
       )}
 
+      {!matchedOutcome && (
+        <div className="flex min-h-48 flex-col items-center justify-center gap-2 border-t border-border px-4 py-8 text-center mt-5">
+          <Camera className="mb-2 size-8 text-subtle-foreground" />
+          <h2 className="text-lg font-semibold text-foreground">
+            {pairedForScan ? 'Sẵn sàng nhận diện' : 'Chưa bật camera'}
+          </h2>
+          <p className="max-w-sm text-sm leading-6 text-muted-foreground">
+            {pairedForScan
+              ? 'Kết quả sẽ xuất hiện khi khách nhìn vào camera.'
+              : 'Mở camera máy tính để bắt đầu, hoặc tìm hội viên bên cạnh để ghi nhận thủ công.'}
+          </p>
+        </div>
+      )}
       {matchedOutcome && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line-tint/10 pt-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
           <div className="flex items-center gap-2.5">
             {matchedOutcome.checkin.status === CheckinStatus.ACCEPTED ? (
               <CheckCircle2 className="size-4 shrink-0 text-status-success" />
             ) : (
               <XCircle className="size-4 shrink-0 text-status-danger" />
             )}
-            <div className="text-xs">
+            <div className="text-sm">
               <span className="font-semibold text-foreground">
                 {matchedOutcome.checkin.memberFullName}
               </span>{' '}
@@ -622,7 +660,7 @@ export function DeskScanStationControl() {
         <div className="mt-3 border-t border-line-tint/10 pt-3">
           {photos?.eventId === displayEvent.eventId &&
           Date.parse(photos.expiresAt) > Date.now() ? (
-            <div className="flex flex-wrap gap-4">
+            <div className="grid max-w-xl grid-cols-2 gap-4">
               <figure>
                 <Image
                   src={photos.capturedPhotoDataUrl}
@@ -631,7 +669,7 @@ export function DeskScanStationControl() {
                   height={180}
                   unoptimized
                   referrerPolicy="no-referrer"
-                  className="h-44 w-36 rounded-lg bg-black object-cover"
+                  className="aspect-[4/5] h-auto w-full rounded-xl bg-black object-cover"
                 />
                 <figcaption className="mt-1 text-xs text-muted-foreground">
                   Ảnh vừa chụp
@@ -646,7 +684,7 @@ export function DeskScanStationControl() {
                     height={180}
                     unoptimized
                     referrerPolicy="no-referrer"
-                    className="h-44 w-36 rounded-lg bg-black object-cover"
+                    className="aspect-[4/5] h-auto w-full rounded-xl bg-black object-cover"
                     onError={() =>
                       setPhotos((prev) =>
                         prev ? { ...prev, referencePhotoUrl: null } : prev,
@@ -654,7 +692,7 @@ export function DeskScanStationControl() {
                     }
                   />
                 ) : (
-                  <div className="flex h-44 w-36 items-center justify-center rounded-lg border border-line-tint/10 text-xs text-muted-foreground">
+                  <div className="flex aspect-[4/5] w-full items-center justify-center rounded-xl border border-border p-3 text-center text-xs text-muted-foreground">
                     Chưa tải được ảnh hồ sơ
                   </div>
                 )}

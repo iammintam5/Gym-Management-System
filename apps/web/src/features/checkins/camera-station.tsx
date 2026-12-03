@@ -3,17 +3,16 @@ import { ThemeSelect } from '@/components/shared/theme-select';
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight, Smartphone } from 'lucide-react';
-import { cameraStationPath, resolveStationId } from './station';
+import { ArrowRight, Camera } from 'lucide-react';
+import { desktopCameraStationPath, resolveStationId } from './station';
 
 /**
- * Legacy `/camera` entry retired in P5:
+ * Camera entry uses server recognition for both desktop webcam and optional phone.
  * Never downloads member rosters/photos or runs browser face-api matching.
- * Guides staff directly to the paired mobile scan station (`/camera/scan`) or enrollment (`/camera/enroll`).
  */
 export function CameraStation() {
   const stationId = resolveStationId(useSearchParams().get('station'));
-  const scanHref = cameraStationPath(stationId);
+  const scanHref = desktopCameraStationPath(stationId);
   const enrollHref = `/camera/enroll?station=${encodeURIComponent(stationId)}`;
 
   return (
@@ -29,16 +28,15 @@ export function CameraStation() {
       </div>
       <div className="w-full max-w-md space-y-4 rounded-xl border border-line-tint/10 bg-card p-5">
         <div className="flex items-center gap-2.5">
-          <Smartphone className="h-5 w-5 text-primary" />
+          <Camera className="h-5 w-5 text-primary" />
           <h1 className="font-display text-xl font-bold uppercase tracking-tight text-foreground">
-            Trạm camera đã chuyển sang ghép nối điện thoại
+            Trạm camera check-in tự động
           </h1>
         </div>
 
         <p className="text-sm leading-relaxed text-secondary-foreground">
-          Trạm camera trình duyệt cũ đã ngừng sử dụng để bảo vệ dữ liệu ảnh hội
-          viên. Vui lòng mở trạm quét tự động và nhập mã ghép nối từ màn hình lễ
-          tân.
+          Dùng webcam máy tính để nhận diện tự động. Điện thoại là lựa chọn bổ
+          sung và có thể ghép nối tại màn hình lễ tân.
         </p>
 
         <p className="font-mono text-xs text-muted-foreground tabular-nums">
@@ -50,7 +48,7 @@ export function CameraStation() {
             href={scanHref}
             className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
           >
-            Mở trạm quét ra vào
+            Dùng camera máy tính
             <ArrowRight className="h-4 w-4" />
           </Link>
           <Link

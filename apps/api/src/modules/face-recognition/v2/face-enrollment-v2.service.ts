@@ -569,13 +569,15 @@ export class FaceEnrollmentV2Service {
       phoneSessionId: string;
       now: Date;
       additionalSharedUserIds?: readonly string[];
+      allowDesktopSession?: boolean;
     },
   ): Promise<void> {
     if (
       !UUID_REGEX.test(params.actorId) ||
       !UUID_REGEX.test(params.deskSessionId) ||
       !UUID_REGEX.test(params.phoneSessionId) ||
-      params.deskSessionId === params.phoneSessionId
+      (!params.allowDesktopSession &&
+        params.deskSessionId === params.phoneSessionId)
     ) {
       throw new HttpException(
         {
@@ -595,9 +597,9 @@ export class FaceEnrollmentV2Service {
       ),
     ].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
-    const sortedSessionIds = [params.deskSessionId, params.phoneSessionId].sort(
-      (a, b) => (a < b ? -1 : a > b ? 1 : 0),
-    );
+    const sortedSessionIds = [
+      ...new Set([params.deskSessionId, params.phoneSessionId]),
+    ].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     const lockStartedAt = performance.now();
     const locked = await lockCameraAuthorizationRows(
       tx,
@@ -624,7 +626,7 @@ export class FaceEnrollmentV2Service {
       );
     }
 
-    if (lockedSessions.length !== 2) {
+    if (lockedSessions.length !== sortedSessionIds.length) {
       throw new HttpException(
         {
           statusCode: HttpStatus.UNAUTHORIZED,

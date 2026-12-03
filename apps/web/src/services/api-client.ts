@@ -19,6 +19,7 @@ export class ApiError extends Error {
   }
 }
 
+let signingOut = false;
 let isRefreshing = false;
 let refreshPromise: Promise<string> | null = null;
 
@@ -64,6 +65,15 @@ export function clearApiClientCache(): void {
   inflightGetRequests.clear();
 }
 
+/** Fence pending responses and refreshes before clearing the current session. */
+export function beginClientLogout(): void {
+  signingOut = true;
+  clearApiClientCache();
+}
+function assertSessionNotClosing(): void {
+  if (signingOut) throw new ApiError(401, 'Phiên đăng nhập đã kết thúc.');
+}
+
 function isFormDataBody(body: unknown): body is FormData {
   return typeof FormData !== 'undefined' && body instanceof FormData;
 }
@@ -78,6 +88,7 @@ async function executeRequest<T>(
   path: string,
   options: ApiClientRequestOptions = {},
 ): Promise<T> {
+  assertSessionNotClosing();
   const { accessToken, _retry, responseType, ...init } = options;
   delete init.skipCache;
   const headers = new Headers(init.headers);
@@ -94,6 +105,7 @@ async function executeRequest<T>(
   }
 
   const tokenToUse = accessToken ?? (await getToken(ACCESS_TOKEN_KEY));
+  assertSessionNotClosing();
   if (tokenToUse) headers.set('Authorization', `Bearer ${tokenToUse}`);
 
   const apiUrl = '/api/gym';
@@ -102,6 +114,7 @@ async function executeRequest<T>(
     headers,
   });
 
+  assertSessionNotClosing();
   if (!response.ok) {
     // Attempt token refresh on 401
     if (response.status === 401 && !_retry && typeof window !== 'undefined') {
@@ -117,6 +130,7 @@ async function executeRequest<T>(
             .then(async (res) => {
               if (!res.ok) throw new Error('Refresh failed');
               const data = (await res.json()) as TokenPair;
+              assertSessionNotClosing();
               setToken(ACCESS_TOKEN_KEY, data.accessToken);
               setToken(REFRESH_TOKEN_KEY, data.refreshToken);
               clearApiClientCache();
@@ -136,6 +150,7 @@ async function executeRequest<T>(
             _retry: true,
           });
         } catch {
+          assertSessionNotClosing();
           clearApiClientCache();
           clearTokens();
           useAuthStore.getState().logout();
@@ -163,7 +178,9 @@ async function executeRequest<T>(
   }
   if (response.status === 204) return undefined as T;
   if (responseType === 'blob') return response.blob() as Promise<T>;
-  return response.json() as Promise<T>;
+  const data = (await response.json()) as T;
+  assertSessionNotClosing();
+  return data;
 }
 
 async function baseApiClient<T>(

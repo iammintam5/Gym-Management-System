@@ -12,6 +12,7 @@ export function StaffFormModal({
   onSubmit,
   children,
   footer,
+  fixedHeight = false,
 }: {
   title: string;
   subtitle: string;
@@ -20,6 +21,7 @@ export function StaffFormModal({
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   children: ReactNode;
   footer: ReactNode;
+  fixedHeight?: boolean;
 }) {
   const headingId = useId();
   return (
@@ -30,7 +32,12 @@ export function StaffFormModal({
       labelledBy={headingId}
       maxWidthClassName="max-w-lg"
     >
-      <div className="flex max-h-[90dvh] flex-col overflow-hidden rounded-2xl border border-line-tint/10 bg-surface shadow-xl">
+      <div
+        className={
+          'flex max-h-[90dvh] flex-col overflow-hidden rounded-2xl border border-line-tint/10 bg-surface shadow-xl' +
+          (fixedHeight ? ' h-[min(660px,90dvh)]' : '')
+        }
+      >
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line-tint/10 px-5 py-4">
           <div className="min-w-0">
             <h2
@@ -58,7 +65,7 @@ export function StaffFormModal({
           aria-busy={busy}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="min-h-0 overflow-y-auto px-5 py-5">
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
             <fieldset disabled={busy} className="min-w-0 space-y-4">
               {children}
             </fieldset>

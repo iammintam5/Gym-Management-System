@@ -391,28 +391,10 @@ export class CheckinsService {
         CheckinStatus.REJECTED,
         'Tài khoản hội viên đã bị vô hiệu hoá.',
       );
-    // 2. Coalesce nearby camera scans into one visit; manual anti-passback stays unchanged.
-    // The member row lock serializes concurrent scans and prevents a second quota debit.
-    const recent = cameraContext
-      ? cameraContext.recent
-      : await tx.checkin.findFirst({
-          where: {
-            memberId: member.id,
-            status: CheckinStatus.ACCEPTED,
-            checkedInAt: { gte: new Date(now.getTime() - 60000) },
-          },
-          orderBy: { checkedInAt: 'desc' },
-        });
-    if (
-      recent &&
-      params.verificationSource === CheckinVerificationSource.MANUAL
-    )
-      return save(
-        CheckinStatus.REJECTED,
-        'Hội viên vừa được ghi nhận trong vòng một phút.',
-        recent.subscriptionId,
-        recent.quotaId,
-      );
+    // 2. Only camera recognition coalesces nearby scans into a single visit.
+    // Every deliberate manual action is allowed; retries with the same requestId
+    // were resolved above. The member lock still serializes concurrent decisions.
+    const recent = cameraContext?.recent ?? null;
     // 3. Find ACTIVE membership or JIT-promote a PAID UPCOMING membership.
     let candidate = cameraContext
       ? cameraContext.candidate

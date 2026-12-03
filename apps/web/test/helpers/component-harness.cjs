@@ -371,14 +371,16 @@ function harness(file, apiClient, options = {}) {
       if (name === '@/components/ui/discard-changes-dialog')
         return { DiscardChangesDialog: 'DiscardChangesDialog' };
       if (name === '@/features/members/photo-validation-client')
-        return { sharedMemberPhotoValidator: {} };
+        return { sharedMemberPhotoValidator: options.photoValidator ?? {} };
       if (name === '@/features/members/member-photo-flow')
-        return {
-          resolvePhotoValidationStatus: () => 'empty',
-          isSupportedPhotoDataUri: () => false,
-          formatPhotoValidationFeedback: () => '',
-          hasStaffMemberPhotoChanged: () => false,
-        };
+        return (
+          options.memberPhotoFlow ?? {
+            resolvePhotoValidationStatus: () => 'empty',
+            isSupportedPhotoDataUri: () => false,
+            formatPhotoValidationFeedback: () => '',
+            hasStaffMemberPhotoChanged: () => false,
+          }
+        );
 
       if (name === 'react/jsx-runtime')
         return {
@@ -391,6 +393,16 @@ function harness(file, apiClient, options = {}) {
         return {
           useAuthStore: (selector) =>
             selector ? selector(currentAuth) : currentAuth,
+        };
+      if (name === '@/services/sign-out')
+        return {
+          signOut:
+            options.signOut ??
+            (async (clear) => {
+              clear?.();
+              currentAuth.logout();
+              router.replace('/login');
+            }),
         };
       if (name === '@/services/api-client')
         return { apiClient, ApiClientError: Error, ApiError: Error };
@@ -407,9 +419,20 @@ function harness(file, apiClient, options = {}) {
           formatDateTimeVi: (value) => String(value ?? ''),
           formatTimeVi: (value) => String(value ?? ''),
         };
+      if (name === './desk-scan-station-control')
+        return { DeskScanStationControl: 'DeskScanStationControl' };
+      if (name === '@/components/ui/button') return { Button: 'button' };
+      if (name === './manual-checkin-identity')
+        return { ManualCheckinIdentity: 'ManualCheckinIdentity' };
+      if (name === './manual-checkin')
+        return { ManualCheckin: 'ManualCheckin' };
+      if (name === './station')
+        return { resolveStationId: (value) => value || 'front-desk' };
       if (name === '@/lib/utils')
         return {
           formatReceiptNumber: (id) => id,
+          formatTimeVi: (value) => String(value),
+          formatDateTimeVi: (value) => String(value),
           cn: (...values) => values.filter(Boolean).join(' '),
         };
       if (name === 'lucide-react')

@@ -72,7 +72,7 @@ test('POS renders receipts without loading member options or waiting for catalog
   assert.ok(
     nodes(tree).some(
       (node) =>
-        node.type === 'LoadingSkeleton' && node.props.variant === 'inline',
+        node.type === 'LoadingSkeleton' && node.props.variant === 'field',
     ),
   );
   assert.equal(calls.filter((url) => url.startsWith('/members?')).length, 0);

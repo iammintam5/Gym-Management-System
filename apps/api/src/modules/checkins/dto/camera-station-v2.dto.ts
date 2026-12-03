@@ -22,6 +22,7 @@ import {
   type CameraPhoneHeartbeatRequest,
   type CameraScanV2Request,
   type CreateCameraPairingRequest,
+  type ConnectDesktopCameraRequest,
   type CreateEnrollmentCaptureSessionRequest,
   type IssueCameraChallengeRequest,
   type RedeemCameraPairingRequest,
@@ -245,4 +246,16 @@ export { CameraScanV2MultipartDto as CameraScanV2Dto };
 export class CameraStationComparisonParamsDto extends CameraStationV2ParamsDto {
   @IsUUID()
   eventId!: string;
+}
+
+export class ConnectDesktopCameraDto implements ConnectDesktopCameraRequest {
+  @ApiProperty({
+    description:
+      'Opaque device correlation identifier; never treated as hardware attestation.',
+  })
+  @IsString()
+  @MinLength(CAMERA_STATION_V2_RULES.deviceIdMinLength)
+  @MaxLength(CAMERA_STATION_V2_RULES.deviceIdMaxLength)
+  @Matches(/^[a-zA-Z0-9._:-]{8,64}$/)
+  deviceId!: string;
 }

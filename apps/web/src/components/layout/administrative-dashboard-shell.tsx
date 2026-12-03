@@ -51,6 +51,7 @@ import {
 } from '@gym/contracts';
 import { useAuthStore } from '@/stores/auth-store';
 import { clearTokens } from '@/lib/auth-tokens';
+import { signOut } from '@/services/sign-out';
 import { ApiError, apiClient } from '@/services/api-client';
 import { cn } from '@/lib/utils';
 
@@ -631,17 +632,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     setNotifError('');
     setNotifHasMore(false);
     setNotifPage(1);
-    try {
-      await apiClient('/auth/logout', { method: 'POST' });
-    } catch {
-      // Ignore logout network error and clear local tokens
-    } finally {
-      loadedUserIdRef.current = null;
-      clearTokens();
-      logout();
-      router.replace('/login');
-    }
-  }, [logout, router]);
+    loadedUserIdRef.current = null;
+    await signOut();
+  }, []);
 
   const userRoles = normalizePersistedUserRoles(user?.roles);
   const isAdmin = userRoles.includes(UserRole.ADMIN);

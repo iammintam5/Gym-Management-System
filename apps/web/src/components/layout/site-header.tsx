@@ -2,16 +2,13 @@
 
 import Link from 'next/link';
 import { ThemeSelect } from '@/components/shared/theme-select';
-import { useRouter } from 'next/navigation';
 import { UserRole } from '@gym/contracts';
 import { Flame, LogOut, UserRound } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
-import { clearTokens } from '@/lib/auth-tokens';
-import { apiClient } from '@/services/api-client';
+import { signOut } from '@/services/sign-out';
 
 export function SiteHeader() {
-  const router = useRouter();
-  const { isAuthenticated, user, logout } = useAuthStore();
+  const { isAuthenticated, user } = useAuthStore();
 
   const destination = user?.roles.includes(UserRole.ADMIN)
     ? ['/dashboard', 'Quản trị']
@@ -20,18 +17,7 @@ export function SiteHeader() {
       : user?.roles.includes(UserRole.TRAINER)
         ? ['/dashboard/schedule', 'Lịch giảng dạy']
         : ['/dashboard/member', 'Khu vực hội viên'];
-  async function handleLogout() {
-    try {
-      await apiClient('/auth/logout', { method: 'POST' });
-    } catch {
-      // Ignore expired session error
-    } finally {
-      clearTokens();
-      logout();
-      router.push('/login');
-      router.refresh();
-    }
-  }
+  const handleLogout = () => void signOut();
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-md">

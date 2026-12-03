@@ -51,6 +51,7 @@ function nodes(tree) {
 test('all initial-load skeletons expose one accessible status and no interactive placeholders', () => {
   const { LoadingSkeleton } = load('loading-skeleton.tsx');
   for (const variant of [
+    'field',
     'inline',
     'list',
     'detail',

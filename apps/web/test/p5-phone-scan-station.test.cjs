@@ -1291,7 +1291,7 @@ test('DeskScanStationControl issues/revokes SCAN pairings, polls typed outcomes 
     .filter((n) => n.type === 'a')
     .map((n) => n.props.href);
   assert.deepEqual(anchorHrefs, [
-    '/camera/scan?station=front-door',
+    '/camera/scan?station=front-door&device=desktop',
     '/camera/enroll?station=front-door',
   ]);
 
@@ -1416,7 +1416,7 @@ test('DeskScanStationControl issues/revokes SCAN pairings, polls typed outcomes 
     .find(
       (n) =>
         n.type === 'button' &&
-        n.props['aria-label'] === 'Làm mới trạng thái điện thoại quét',
+        n.props['aria-label'] === 'Làm mới trạng thái camera quét',
     );
   refreshBtn.props.onClick();
   await deskHarness.flushEffectsAndTimers();
@@ -1456,7 +1456,7 @@ test('DeskScanStationControl issues/revokes SCAN pairings, polls typed outcomes 
     .find(
       (n) =>
         n.type === 'button' &&
-        n.props['aria-label'] === 'Làm mới trạng thái điện thoại quét',
+        n.props['aria-label'] === 'Làm mới trạng thái camera quét',
     );
   refreshBtn.props.onClick();
   await deskHarness.flushEffectsAndTimers();
@@ -1482,7 +1482,8 @@ test('DeskScanStationControl issues/revokes SCAN pairings, polls typed outcomes 
     .collectNodes(deskTree)
     .find(
       (n) =>
-        n.type === 'button' && deskHarness.collectText(n).includes('Thu hồi'),
+        n.type === 'button' &&
+        deskHarness.collectText(n).includes('Ngắt kết nối'),
     );
   revokeBtn.props.onClick();
   await deskHarness.flushEffectsAndTimers();
@@ -1742,9 +1743,7 @@ test('P6 desk ignores late old photos, fetches once per event, clears images on 
   const refresh = () =>
     h
       .collectNodes(tree)
-      .find(
-        (n) => n.props?.['aria-label'] === 'Làm mới trạng thái điện thoại quét',
-      )
+      .find((n) => n.props?.['aria-label'] === 'Làm mới trạng thái camera quét')
       .props.onClick();
   event = makeEvent('B');
   refresh();
@@ -2121,4 +2120,105 @@ test('Desk enrollment reuses the paired station and cancels only its own late-op
       '/checkins/camera/v2/stations/front-desk/capture-sessions/owned-capture/cancel',
     ],
   );
+});
+
+test('desktop camera obtains a server SCAN grant without typing a pairing code and never replaces an active device', async () => {
+  const calls = [];
+  const grant = {
+    grantId: 'desktop-grant',
+    stationId: 'front-door',
+    revision: 1,
+    deviceId: 'desktop_device_123',
+    purpose: contracts.CameraGrantPurpose.SCAN,
+    issuedAt: new Date().toISOString(),
+    expiresAt: '2099-01-01T00:00:00Z',
+    lastSeenAt: new Date().toISOString(),
+  };
+  const h = createComponentTestHarness(
+    'src/features/checkins/phone-face-scan-station.tsx',
+    {
+      search: '?station=front-door&device=desktop',
+      apiClient: {
+        async post(url, body) {
+          calls.push({ url, body });
+          if (url.endsWith('/desktop'))
+            return {
+              grantToken: 'desktop-test-token',
+              grant: { ...grant, deviceId: body.deviceId },
+            };
+          if (url.endsWith('/heartbeat'))
+            return {
+              stationId: 'front-door',
+              online: true,
+              grant,
+              activeCaptureAssignment: null,
+            };
+          throw Error('Unexpected ' + url);
+        },
+      },
+    },
+  );
+  let tree = h.render('PhoneFaceScanStation');
+  await h.flushEffectsAndTimers();
+  tree = h.render('PhoneFaceScanStation');
+  assert.equal(
+    h.collectNodes(tree).some((n) => n.props?.id === 'scan-pairing-code'),
+    false,
+  );
+  assert.ok(h.collectText(tree).includes('Dùng camera máy tính'));
+  const form = h.collectNodes(tree).find((n) => n.type === 'form');
+  form.props.onSubmit({ preventDefault() {} });
+  await h.flushEffectsAndTimers();
+  tree = h.render('PhoneFaceScanStation');
+  assert.equal(calls.filter((c) => c.url.endsWith('/desktop')).length, 1);
+  assert.deepEqual(Object.keys(calls[0].body), ['deviceId']);
+
+  assert.equal(
+    calls.some((c) => c.url.includes('/pairings')),
+    false,
+  );
+  assert.ok(!h.collectNodes(tree).some((n) => n.type === 'form'));
+  assert.ok(h.collectNodes(tree).some((n) => n.type === 'video'));
+  assert.ok(
+    h
+      .collectNodes(tree)
+      .some((n) => String(n.props?.className).includes('aspect-video')),
+  );
+  h.unmountAll();
+});
+
+test('desktop camera pairing failure does not redeem or open camera and remains retryable', async () => {
+  const calls = [];
+  const h = createComponentTestHarness(
+    'src/features/checkins/phone-face-scan-station.tsx',
+    {
+      search: '?station=front-door&device=desktop',
+      apiClient: {
+        async post(url) {
+          calls.push(url);
+          throw Error('Already paired');
+        },
+      },
+    },
+  );
+  let tree = h.render('PhoneFaceScanStation');
+  await h.flushEffectsAndTimers();
+  tree = h.render('PhoneFaceScanStation');
+  h.collectNodes(tree)
+    .find((n) => n.type === 'form')
+    .props.onSubmit({ preventDefault() {} });
+  await h.flushEffectsAndTimers();
+  tree = h.render('PhoneFaceScanStation');
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].endsWith('/desktop'));
+  assert.ok(h.collectNodes(tree).some((n) => n.type === 'form'));
+  assert.equal(
+    h.collectNodes(tree).find((n) => n.props?.type === 'submit').props.disabled,
+    false,
+  );
+  assert.equal(
+    h.collectNodes(tree).some((n) => n.type === 'video'),
+    false,
+  );
+  h.unmountAll();
 });

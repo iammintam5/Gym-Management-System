@@ -4,7 +4,7 @@ import { LoginForm } from '@/features/auth/login-form';
 
 export default function LoginPage() {
   return (
-    <div className="dark grid min-h-screen bg-[#09090B] text-zinc-50 lg:grid-cols-2">
+    <div className="grid min-h-screen bg-[#F8F7F4] text-zinc-900 lg:grid-cols-2">
       {/* Left Column: Full-bleed Gym Photography */}
       <div className="relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -36,7 +36,7 @@ export default function LoginPage() {
       </div>
 
       {/* Right Column: Clean Login Form */}
-      <div className="flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-20">
+      <div className="flex flex-col justify-center bg-[radial-gradient(circle_at_top_right,rgba(255,85,0,0.08),transparent_45%)] px-6 py-12 sm:px-12 lg:px-20">
         <div className="mx-auto w-full max-w-sm">
           <div className="mb-8">
             <Link
@@ -44,15 +44,15 @@ export default function LoginPage() {
               className="mb-6 inline-flex items-center gap-2 lg:hidden"
             >
               <Flame className="h-5 w-5 fill-[#FF5500] text-[#FF5500]" />
-              <span className="font-heading text-xl font-bold tracking-wider uppercase text-white">
+              <span className="font-heading text-xl font-bold tracking-wider uppercase text-zinc-950">
                 AURA<span className="text-[#FF5500]">GYM</span>
               </span>
             </Link>
 
-            <h2 className="font-heading text-3xl font-bold uppercase text-white">
+            <h2 className="font-heading text-3xl font-bold uppercase text-zinc-950">
               Đăng nhập
             </h2>
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-zinc-600">
               Nhập email và mật khẩu để tiếp tục.
             </p>
           </div>

@@ -581,7 +581,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0B0E] text-[#FAFAFA] flex">
+    <div className="dashboard-light min-h-screen flex bg-[#F8F7F4] text-zinc-900">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:p-3 focus:text-black"

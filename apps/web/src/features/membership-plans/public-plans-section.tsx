@@ -36,13 +36,14 @@ export function PublicPlansSection() {
     return (
       <DataState
         error="Không thể tải gói tập. Vui lòng thử lại."
+        variant="cards"
         onRetry={() => void refetch()}
       />
     );
 
   if (plans.length === 0) {
     return (
-      <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-8 text-center text-xs text-zinc-400">
+      <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center text-xs text-zinc-600">
         Hiện chưa có gói tập nào đang mở đăng ký.
       </div>
     );
@@ -57,13 +58,13 @@ export function PublicPlansSection() {
             key={plan.id}
             className={`flex flex-col justify-between rounded-xl border p-8 transition-colors ${
               isPopular
-                ? 'border-[#FF5500] bg-[#121214]'
-                : 'border-zinc-800 bg-[#09090B] hover:border-zinc-700'
+                ? 'border-[#FF5500] bg-[#FFF7F0] shadow-[0_12px_40px_rgba(255,85,0,0.09)]'
+                : 'border-zinc-200 bg-white hover:border-zinc-400'
             }`}
           >
             <div>
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-lg font-semibold text-white">
+                <h3 className="text-lg font-semibold text-zinc-950">
                   {plan.name}
                 </h3>
                 {isPopular ? (
@@ -73,9 +74,9 @@ export function PublicPlansSection() {
                 ) : null}
               </div>
 
-              <div className="my-6 border-b border-zinc-800/90 pb-5">
+              <div className="my-6 border-b border-zinc-200 pb-5">
                 <div className="flex items-baseline gap-1.5">
-                  <span className="font-heading text-4xl font-bold tabular-nums text-white">
+                  <span className="font-heading text-4xl font-bold tabular-nums text-zinc-950">
                     {formatVnd(plan.price)}
                   </span>
                   <span className="text-xs font-semibold text-[#FF5500]">
@@ -87,7 +88,7 @@ export function PublicPlansSection() {
                 </span>
               </div>
 
-              <ul className="space-y-3 text-xs text-zinc-300">
+              <ul className="space-y-3 text-xs text-zinc-700">
                 {plan.entitlements
                   .filter((ent) => ent.service !== 'PT')
                   .map((ent) => (

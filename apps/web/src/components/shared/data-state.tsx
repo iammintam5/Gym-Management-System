@@ -35,16 +35,16 @@ export function DashboardSkeleton({
         {[0, 1, 2].map((idx) => (
           <div
             key={idx}
-            className="rounded-2xl border border-white/[0.06] bg-[#141418] p-6"
+            className="rounded-2xl border border-zinc-200 bg-white p-6"
           >
-            <div className="h-4 w-24 animate-pulse rounded bg-white/[0.06]" />
-            <div className="mt-4 h-8 w-40 animate-pulse rounded bg-white/[0.08]" />
+            <div className="h-4 w-24 animate-pulse rounded bg-zinc-200" />
+            <div className="mt-4 h-8 w-40 animate-pulse rounded bg-zinc-200" />
             <div className="mt-6 space-y-2.5">
-              <div className="h-3.5 w-full animate-pulse rounded bg-white/[0.04]" />
-              <div className="h-3.5 w-4/5 animate-pulse rounded bg-white/[0.04]" />
-              <div className="h-3.5 w-3/5 animate-pulse rounded bg-white/[0.04]" />
+              <div className="h-3.5 w-full animate-pulse rounded bg-zinc-100" />
+              <div className="h-3.5 w-4/5 animate-pulse rounded bg-zinc-100" />
+              <div className="h-3.5 w-3/5 animate-pulse rounded bg-zinc-100" />
             </div>
-            <div className="mt-6 h-10 w-full animate-pulse rounded-xl bg-white/[0.06]" />
+            <div className="mt-6 h-10 w-full animate-pulse rounded-xl bg-zinc-100" />
           </div>
         ))}
       </div>
@@ -176,7 +176,7 @@ export function DataState({
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-3 rounded-2xl border border-rose-500/25 bg-[#141418] p-4 text-sm text-zinc-200"
+      className={`flex flex-wrap items-center gap-3 rounded-2xl border border-rose-500/25 p-4 text-sm ${variant === 'cards' ? 'bg-white text-zinc-800' : 'bg-[#141418] text-zinc-200'}`}
     >
       <AlertCircle
         aria-hidden="true"

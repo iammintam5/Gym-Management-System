@@ -13,6 +13,7 @@ export interface DashboardSummaryReport {
   };
   operations: {
     totalCheckinsToday: number;
+    classesToday?: number;
     classesConductedCount: number;
     /** @deprecated PT 1–1 is retired. Kept as zero for older clients. */
     ptSessionsCompletedCount: number;
@@ -23,6 +24,8 @@ export interface RevenueReportItem {
   timeBucket: string;
   revenue: number;
   paymentCount: number;
+  refundedAmount?: number;
+  netRevenue?: number;
   byMethod: {
     CASH: number;
     TRANSFER: number;
@@ -35,6 +38,10 @@ export interface RevenueReportResponse {
   to: string;
   groupBy: 'DAY' | 'MONTH';
   totalRevenue: number;
+  refundedAmount?: number;
+  netRevenue?: number;
+  unresolvedRefunds?: number;
+  timezone?: 'Asia/Ho_Chi_Minh';
   totalPayments: number;
   items: RevenueReportItem[];
   byPlan: Array<{

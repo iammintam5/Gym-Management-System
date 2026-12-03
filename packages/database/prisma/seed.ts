@@ -53,6 +53,7 @@ async function seed() {
     prisma.ptBooking.deleteMany(),
     prisma.ptAvailability.deleteMany(),
     prisma.classSchedule.deleteMany(),
+    prisma.employeeClassQualification.deleteMany(),
     prisma.gymClass.deleteMany(),
     prisma.subscriptionFreeze.deleteMany(),
     prisma.quotaTransaction.deleteMany(),
@@ -780,6 +781,16 @@ async function seed() {
         'Xây dựng sức mạnh nền tảng với tạ đòn, Kettlebell và bài tập Compound.',
       isActive: true,
     },
+  });
+
+  // Explicit demo assignments, not an inference/backfill for existing databases.
+  await prisma.employeeClassQualification.createMany({
+    data: [
+      { employeeId: createdTrainers[0]!.id, classId: boxingClass.id },
+      { employeeId: createdTrainers[1]!.id, classId: hiitClass.id },
+      { employeeId: createdTrainers[2]!.id, classId: yogaClass.id },
+      { employeeId: createdTrainers[3]!.id, classId: strengthClass.id },
+    ],
   });
 
   const monday = startOfCurrentWeekMonday(now);

@@ -64,10 +64,8 @@ export interface UpdateMemberRequest {
 }
 
 export interface UpdateMemberSelfRequest {
-  fullName?: string;
   phone?: string;
   gender?: Gender | null;
-  dateOfBirth?: string | Date | null;
 }
 
 export interface MemberFaceConflict {
@@ -196,4 +194,29 @@ export type MemberDirectorySubscriptionSummary = Pick<
 
 export interface MemberDirectorySummaryResponse extends PaginatedMembersResponse {
   subscriptions: MemberDirectorySubscriptionSummary[];
+}
+
+/** Minimal contact-only result for counter lookups. Never includes photos or biometrics. */
+export interface MemberLookupItem {
+  id: string;
+  fullName: string;
+  phone: string | null;
+}
+export interface MemberLookupResponse {
+  data: MemberLookupItem[];
+}
+export function normalizeMemberSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+export function normalizeMemberPhone(value: string): string {
+  const digits = value.replace(/[^0-9]/g, '');
+  return digits.length > 2 && digits.startsWith('84')
+    ? '0' + digits.slice(2)
+    : digits;
 }

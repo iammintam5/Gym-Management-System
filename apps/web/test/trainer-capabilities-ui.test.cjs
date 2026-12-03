@@ -25,6 +25,7 @@ function loadWebModule(relativePath, bindings = {}, jsx = false) {
     URL,
     ...bindings,
     require(name) {
+      if (name === '@/services/sign-out') return { signOut: async () => {} };
       if (name === '@/components/shared/loading-skeleton')
         return { LoadingSkeleton: 'LoadingSkeleton' };
       if (name === '@/components/shared/theme-select')
@@ -217,6 +218,7 @@ test('dashboard-shell.tsx shows read-only service scope to TRAINER and omits cap
     {
       setTimeout: () => 0,
       __require(name) {
+        if (name === '@/services/sign-out') return { signOut: async () => {} };
         if (name === '@/components/shared/loading-skeleton')
           return { LoadingSkeleton: 'LoadingSkeleton' };
         if (name === '@/components/shared/theme-select')

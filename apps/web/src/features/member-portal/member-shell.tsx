@@ -18,12 +18,9 @@ import {
   type UserNotificationsResponse,
 } from '@gym/contracts';
 import { useAuthStore } from '@/stores/auth-store';
-import {
-  apiClient,
-  ApiClientError,
-  clearApiClientCache,
-} from '@/services/api-client';
+import { apiClient, ApiClientError } from '@/services/api-client';
 import { clearTokens } from '@/lib/auth-tokens';
+import { signOut } from '@/services/sign-out';
 import { DataState } from '@/components/shared/data-state';
 import { useMemberNavigationGuard } from './use-member-navigation-guard';
 const PortalContext = createContext<{
@@ -129,23 +126,10 @@ export function MemberPortalShell({ children }: { children: ReactNode }) {
     ]);
   };
   useEffect(() => {
-    const signOut = async () => {
-      try {
-        await apiClient.post('/auth/logout', {});
-      } catch {
-        /* Local sign-out remains available when offline. */
-      } finally {
-        clearTokens();
-        clearApiClientCache();
-        client.clear();
-        logout();
-        router.replace('/login');
-      }
-    };
-    const listener = () => void signOut();
+    const listener = () => void signOut(() => client.clear());
     window.addEventListener('aura:logout', listener);
     return () => window.removeEventListener('aura:logout', listener);
-  }, [client, logout, router]);
+  }, [client]);
   if (!ready || error)
     return (
       <div className="mx-auto max-w-xl p-6">

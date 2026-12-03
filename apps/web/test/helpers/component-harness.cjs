@@ -394,6 +394,16 @@ function harness(file, apiClient, options = {}) {
           useAuthStore: (selector) =>
             selector ? selector(currentAuth) : currentAuth,
         };
+      if (name === '@/services/sign-out')
+        return {
+          signOut:
+            options.signOut ??
+            (async (clear) => {
+              clear?.();
+              currentAuth.logout();
+              router.replace('/login');
+            }),
+        };
       if (name === '@/services/api-client')
         return { apiClient, ApiClientError: Error, ApiError: Error };
       if (name === '@/features/pt-bookings/staff-pt-booking')

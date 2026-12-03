@@ -55,6 +55,7 @@ test('proxy.ts normalizes legacy PT cookies to TRAINER, keeps URLs stable, and c
     Buffer,
     URL,
     require(name) {
+      if (name === '@/services/sign-out') return { signOut: async () => {} };
       if (name === '@/components/shared/loading-skeleton')
         return { LoadingSkeleton: 'LoadingSkeleton' };
       if (name === '@/components/shared/theme-select')
@@ -143,6 +144,7 @@ test('auth-store.ts normalizes legacy persisted PT roles to TRAINER and clears i
       window: win,
       localStorage,
       require(name) {
+        if (name === '@/services/sign-out') return { signOut: async () => {} };
         if (name === '@/components/shared/loading-skeleton')
           return { LoadingSkeleton: 'LoadingSkeleton' };
         if (name === '@/components/shared/theme-select')
@@ -214,6 +216,7 @@ test('login-form.tsx resolveRoleDashboardPath maps TRAINER and legacy PT to /das
     exports,
     process: { env: { NODE_ENV: 'test' } },
     require(name) {
+      if (name === '@/services/sign-out') return { signOut: async () => {} };
       if (name === '@/components/shared/loading-skeleton')
         return { LoadingSkeleton: 'LoadingSkeleton' };
       if (name === '@/components/shared/theme-select')
@@ -288,6 +291,7 @@ test('dashboard-shell.tsx renames Admin personnel nav to Nhân sự while preser
     vm.runInNewContext(code, {
       exports,
       require(name) {
+        if (name === '@/services/sign-out') return { signOut: async () => {} };
         if (name === '@/components/shared/loading-skeleton')
           return { LoadingSkeleton: 'LoadingSkeleton' };
         if (name === '@/components/shared/theme-select')

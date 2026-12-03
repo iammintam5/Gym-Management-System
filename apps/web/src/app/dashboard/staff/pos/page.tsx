@@ -1,4 +1,5 @@
 'use client';
+import { useQuery } from '@tanstack/react-query';
 import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { DateField } from '@/components/shared/date-field';
 import { useToast } from '@/components/ui/toast';
@@ -39,6 +40,7 @@ import {
 } from 'lucide-react';
 import {
   PaymentStatus,
+  SubscriptionStatus,
   UserRole,
   type MembershipPlanDetail,
   type PaginatedMembershipPlansResponse,
@@ -142,7 +144,57 @@ export default function StaffPosCashierPage() {
   );
   const [posModalOpen, setPosModalOpen] = useState(false);
   const [posMemberId, setPosMemberId] = useState('');
-  const [posPlanId, setPosPlanId] = useState('');
+  const [posPlanSelection, setPosPlanSelection] = useState<{
+    memberId: string;
+    planId: string;
+  } | null>(null);
+  const posMemberHistory = useQuery({
+    queryKey: ['pos-member-plan', posMemberId, posModalOpen],
+    enabled: posModalOpen && Boolean(posMemberId),
+    gcTime: 0,
+    retry: false,
+    queryFn: async ({ signal }) => ({
+      memberId: posMemberId,
+      subscriptions: await apiClient.get<SubscriptionDetail[]>(
+        '/members/' + posMemberId + '/subscriptions',
+        { signal, skipCache: true },
+      ),
+    }),
+  });
+  const previousSubscription =
+    posMemberHistory.data?.memberId === posMemberId
+      ? posMemberHistory.data.subscriptions
+          .filter(
+            (subscription) =>
+              subscription.effectiveStatus !== SubscriptionStatus.CANCELLED &&
+              subscription.paymentStatus !== PaymentStatus.REFUNDED,
+          )
+          .sort(
+            (a, b) =>
+              new Date(b.createdAt).getTime() -
+                new Date(a.createdAt).getTime() ||
+              new Date(b.startDate).getTime() -
+                new Date(a.startDate).getTime() ||
+              a.id.localeCompare(b.id),
+          )[0]
+      : undefined;
+  const previousPlanAvailable = planOptions.some(
+    (plan) => plan.id === previousSubscription?.planId,
+  );
+  const manuallySelectedPlan = posPlanSelection?.memberId === posMemberId;
+  const posPlanId = manuallySelectedPlan
+    ? planOptions.some((plan) => plan.id === posPlanSelection.planId)
+      ? posPlanSelection.planId
+      : ''
+    : previousPlanAvailable
+      ? previousSubscription!.planId
+      : '';
+  const posHistoryError = Boolean(posMemberId) && posMemberHistory.isError;
+  const posHistoryLoading =
+    Boolean(posMemberId) &&
+    !posHistoryError &&
+    (posMemberHistory.isPending ||
+      posMemberHistory.data?.memberId !== posMemberId);
   const [posActivationMode, setPosActivationMode] = useState<
     'TODAY' | 'SCHEDULED'
   >('TODAY');
@@ -199,11 +251,6 @@ export default function StaffPosCashierPage() {
               price: plan.price,
               durationDays: plan.durationDays,
             })),
-          );
-          setPosPlanId((previous) =>
-            activePlans.some((plan) => plan.id === previous)
-              ? previous
-              : (activePlans[0]?.id ?? ''),
           );
         })
         .catch(() => {
@@ -308,6 +355,8 @@ export default function StaffPosCashierPage() {
       !posPlanId ||
       posSubmitting ||
       catalogLoading ||
+      posHistoryLoading ||
+      posHistoryError ||
       catalogError
     )
       return;
@@ -739,6 +788,7 @@ export default function StaffPosCashierPage() {
                 }
                 disabled={posSubmitting}
                 onChange={(member) => {
+                  setPosPlanSelection(null);
                   setPosMemberId(member?.id ?? '');
                   setMemberOptions(
                     member
@@ -760,16 +810,56 @@ export default function StaffPosCashierPage() {
                 </label>
                 <select
                   value={posPlanId}
-                  onChange={(e) => setPosPlanId(e.target.value)}
+                  onChange={(e) =>
+                    setPosPlanSelection({
+                      memberId: posMemberId,
+                      planId: e.target.value,
+                    })
+                  }
+                  disabled={
+                    !posMemberId ||
+                    catalogLoading ||
+                    posHistoryLoading ||
+                    posHistoryError ||
+                    posSubmitting
+                  }
+                  aria-busy={posHistoryLoading}
                   aria-label="Gói tập đăng ký"
                   className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
                 >
+                  <option value="" disabled>
+                    {posHistoryLoading
+                      ? 'Đang tải gói đã đăng ký…'
+                      : 'Chọn gói tập'}
+                  </option>
                   {planOptions.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name} — {formatVnd(p.price)}
                     </option>
                   ))}
                 </select>
+                {posHistoryError && (
+                  <p role="alert" className="mt-2 text-xs text-status-danger">
+                    Không thể tải gói trước của hội viên.{' '}
+                    <button
+                      type="button"
+                      onClick={() => void posMemberHistory.refetch()}
+                      className="underline"
+                    >
+                      Thử lại
+                    </button>
+                  </p>
+                )}
+                {!catalogLoading &&
+                  !posHistoryLoading &&
+                  !posHistoryError &&
+                  previousSubscription &&
+                  !previousPlanAvailable &&
+                  !manuallySelectedPlan && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Gói trước đã ngừng bán. Vui lòng chọn gói khác.
+                    </p>
+                  )}
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -891,7 +981,8 @@ export default function StaffPosCashierPage() {
                   !posPlanId ||
                   catalogLoading ||
                   Boolean(catalogError) ||
-                  false
+                  posHistoryLoading ||
+                  posHistoryError
                 }
                 onClick={() => void handleCreatePosSubscription()}
                 className="h-9 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"

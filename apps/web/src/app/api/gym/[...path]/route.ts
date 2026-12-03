@@ -65,6 +65,10 @@ async function forward(
     : await request.arrayBuffer();
   if (body && body.byteLength > 2 * 1024 * 1024)
     return new Response('Request too large', { status: 413 });
+  // Leave headroom for the booking API's bounded 10s pool wait + 30s transaction.
+  // Other routes retain their existing deadline.
+  const upstreamTimeoutMs =
+    path[0] === 'class-bookings' && request.method === 'POST' ? 45_000 : 30_000;
   try {
     const upstream = await fetch(target, {
       method: request.method,
@@ -72,7 +76,7 @@ async function forward(
       body,
       redirect: 'manual',
       cache: 'no-store',
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(upstreamTimeoutMs),
     });
     const payload = await upstream.arrayBuffer();
     const responseHeaders = new Headers({ 'Cache-Control': 'no-store' });

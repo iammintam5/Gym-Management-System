@@ -63,9 +63,17 @@ export class TrainersService {
       where.canTeachClasses = true;
     }
 
+    if (query?.classId) {
+      where.canTeachClasses = true;
+      where.classQualifications = {
+        some: { classId: query.classId, gymClass: { isActive: true } },
+      };
+    }
+
     const trainers = await this.db.client.employeeProfile.findMany({
       where,
       orderBy: { fullName: 'asc' },
+      include: { classQualifications: { include: { gymClass: true } } },
     });
 
     return trainers.map((t) => ({
@@ -73,6 +81,7 @@ export class TrainersService {
       fullName: t.fullName,
       specialization: t.specialization ?? null,
       specialties: t.specialties ?? [],
+      qualifiedClasses: t.classQualifications.map((q) => q.gymClass),
       canTeachClasses: t.canTeachClasses,
       canCoachPt: t.canCoachPt,
     }));

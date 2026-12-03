@@ -4,16 +4,20 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
 import {
+  AuditAction,
+  AuditEntityType,
   defaultEmployeeCapabilitiesForRole,
   normalizePersistedUserRoles,
   UserRole,
   type PaginatedUsersResponse,
   type UserResponse,
 } from '@gym/contracts';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { lockScheduleWrites } from '../common/booking-access';
 import { DatabaseService } from '../database/database.module';
 import type { QueryUsersDto } from './dto/query-users.dto';
@@ -24,7 +28,14 @@ import type { ChangePasswordDto } from './dto/change-password.dto';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly db: DatabaseService) {}
+  private readonly auditLogs: AuditLogsService;
+
+  constructor(
+    private readonly db: DatabaseService,
+    @Optional() auditLogsService?: AuditLogsService,
+  ) {
+    this.auditLogs = auditLogsService ?? new AuditLogsService(this.db);
+  }
 
   private mapUserResponse(user: {
     id: string;
@@ -174,7 +185,11 @@ export class UsersService {
     return this.mapUserResponse(user);
   }
 
-  async update(id: string, dto: UpdateUserDto): Promise<UserResponse> {
+  async update(
+    id: string,
+    dto: UpdateUserDto,
+    actorId?: string,
+  ): Promise<UserResponse> {
     const user = await this.findUserOrThrow(id);
 
     if (dto.email && dto.email.trim().toLowerCase() !== user.email) {
@@ -239,6 +254,18 @@ export class UsersService {
           }
         }
       }
+
+      await this.auditLogs.recordInTx(tx, {
+        actorId: actorId ?? null,
+        action: AuditAction.UPDATE_USER_ACCOUNT,
+        entityType: AuditEntityType.USER,
+        entityId: id,
+        metadata: {
+          updatedFields: Object.keys(dto).filter(
+            (k) => (dto as Record<string, unknown>)[k] !== undefined,
+          ),
+        },
+      });
     });
 
     return this.findById(id);
@@ -276,12 +303,28 @@ export class UsersService {
       }
     }
 
-    await this.db.client.user.update({
-      where: { id },
-      data: {
-        isActive: dto.isActive,
-        ...(!dto.isActive ? { refreshTokenHash: null } : {}),
-      },
+    await this.db.client.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id },
+        data: {
+          isActive: dto.isActive,
+          ...(!dto.isActive ? { refreshTokenHash: null } : {}),
+        },
+      });
+
+      await this.auditLogs.recordInTx(tx, {
+        actorId: currentUserId,
+        action: dto.isActive
+          ? AuditAction.ACTIVATE_USER_ACCOUNT
+          : AuditAction.DEACTIVATE_USER_ACCOUNT,
+        entityType: AuditEntityType.USER,
+        entityId: id,
+        metadata: {
+          email: user.email,
+          previousIsActive: user.isActive,
+          isActive: dto.isActive,
+        },
+      });
     });
 
     return this.findById(id);
@@ -351,6 +394,18 @@ export class UsersService {
           },
         });
       }
+
+      await this.auditLogs.recordInTx(tx, {
+        actorId: currentUserId,
+        action: AuditAction.UPDATE_USER_ROLES,
+        entityType: AuditEntityType.USER,
+        entityId: id,
+        metadata: {
+          email: user.email,
+          previousRoles: user.roles.map((r) => r.role.code),
+          roles: targetRoles,
+        },
+      });
     });
 
     return this.findById(id);
@@ -383,12 +438,24 @@ export class UsersService {
 
     const newPasswordHash = await bcrypt.hash(dto.newPassword, 10);
 
-    await this.db.client.user.update({
-      where: { id },
-      data: {
-        passwordHash: newPasswordHash,
-        refreshTokenHash: null,
-      },
+    await this.db.client.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id },
+        data: {
+          passwordHash: newPasswordHash,
+          refreshTokenHash: null,
+        },
+      });
+
+      await this.auditLogs.recordInTx(tx, {
+        actorId: currentUserId,
+        action: AuditAction.CHANGE_USER_PASSWORD,
+        entityType: AuditEntityType.USER,
+        entityId: id,
+        metadata: {
+          selfService: true,
+        },
+      });
     });
 
     return {

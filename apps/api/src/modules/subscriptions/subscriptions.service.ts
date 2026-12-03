@@ -7,7 +7,11 @@ import {
   Optional,
 } from '@nestjs/common';
 import {
+  AttendanceStatus,
+  AuditAction,
+  AuditEntityType,
   BookingStatus,
+  NotificationEventType,
   PaymentStatus,
   QuotaTransactionType,
   ServiceTypeCode,
@@ -20,13 +24,21 @@ import {
   type SubscriptionPlanSummary,
   type SubscriptionQuotaSummary,
 } from '@gym/contracts';
-import { PtPurchaseOrigin as DbPtPurchaseOrigin } from '@gym/database';
+import {
+  ClassBookingEventType as DbClassBookingEventType,
+  ClassBookingSource as DbClassBookingSource,
+  ClassCancellationSource as DbClassCancellationSource,
+  ClassQuotaEffect as DbClassQuotaEffect,
+  PtPurchaseOrigin as DbPtPurchaseOrigin,
+} from '@gym/database';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { memberCodeRange } from '../common/member-code';
 import {
   previousStaffRequest,
   saveStaffRequest,
 } from '../common/staff-request';
 import { DatabaseService } from '../database/database.module';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PtCreditService } from '../pt-packages/pt-credit.service';
 import { resolveEffectiveStatus } from './helpers/subscription-status.helper';
 import {
@@ -105,12 +117,19 @@ interface RawSubscriptionWithRelations {
 export class SubscriptionsService {
   private readonly logger = new Logger(SubscriptionsService.name);
   private readonly ptCredits: PtCreditService;
+  private readonly auditLogs: AuditLogsService;
+  private readonly notifications: NotificationsService;
 
   constructor(
     private readonly db: DatabaseService,
     @Optional() ptCreditService?: PtCreditService,
+    @Optional() auditLogsService?: AuditLogsService,
+    @Optional() notificationsService?: NotificationsService,
   ) {
     this.ptCredits = ptCreditService ?? new PtCreditService(this.db);
+    this.auditLogs = auditLogsService ?? new AuditLogsService(this.db);
+    this.notifications =
+      notificationsService ?? new NotificationsService(this.db);
   }
 
   private readonly subscriptionInclude = {
@@ -434,7 +453,7 @@ export class SubscriptionsService {
       }
 
       // Create initial payment record
-      await tx.paymentRecord.create({
+      const initialPayment = await tx.paymentRecord.create({
         data: {
           subscriptionId: sub.id,
           amount: plan.price,
@@ -448,6 +467,63 @@ export class SubscriptionsService {
           confirmedAt: paymentStatus === PaymentStatus.PAID ? now : null,
         },
       });
+
+      await this.auditLogs.recordInTx(tx, {
+        actorId: creatorUserId ?? null,
+        action: AuditAction.CREATE_SUBSCRIPTION,
+        entityType: AuditEntityType.SUBSCRIPTION,
+        entityId: sub.id,
+        operationKey: dto.idempotencyKey
+          ? `create-sub:${dto.idempotencyKey}`
+          : `create-sub:${sub.id}`,
+        metadata: {
+          memberId: sub.memberId,
+          planId: sub.planId,
+          planName: plan.name,
+          status: initialStatus,
+          paymentStatus,
+          agreedPrice: Number(plan.price),
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
+        },
+      });
+
+      await this.auditLogs.recordInTx(tx, {
+        actorId: creatorUserId ?? null,
+        action: AuditAction.CREATE_PAYMENT,
+        entityType: AuditEntityType.PAYMENT_RECORD,
+        entityId: initialPayment.id,
+        operationKey: dto.idempotencyKey
+          ? `create-sub-payment:${dto.idempotencyKey}`
+          : `create-sub-payment:${initialPayment.id}`,
+        metadata: {
+          subscriptionId: sub.id,
+          amount: Number(plan.price),
+          status: paymentStatus,
+          method: initialPayment.method,
+        },
+      });
+
+      if (member.user.isActive) {
+        await this.notifications.notifyUsersInTx(tx, [
+          {
+            userId: member.userId,
+            eventKey: `subscription-created:${sub.id}`,
+            title: `Đăng ký gói ${plan.name}`,
+            body:
+              initialStatus === SubscriptionStatus.ACTIVE
+                ? `Gói tập ${plan.name} của bạn đã được đăng ký và kích hoạt.`
+                : `Gói tập ${plan.name} của bạn đã được đăng ký (chờ kích hoạt theo lịch hoặc xác nhận thanh toán).`,
+            data: {
+              type: NotificationEventType.SUBSCRIPTION_CREATED,
+              subscriptionId: sub.id,
+              planName: plan.name,
+              status: initialStatus,
+              href: '/dashboard/member/billing',
+            },
+          },
+        ]);
+      }
 
       await saveStaffRequest(
         tx,
@@ -871,6 +947,37 @@ export class SubscriptionsService {
         });
       }
 
+      await this.auditLogs.recordInTx(tx, {
+        actorId: actorId ?? null,
+        action: AuditAction.ACTIVATE_SUBSCRIPTION,
+        entityType: AuditEntityType.SUBSCRIPTION,
+        entityId: id,
+        operationKey: `activate-sub:${id}`,
+        metadata: {
+          memberId: sub.memberId,
+          planName: sub.plan.name,
+          startDate: newStartDate.toISOString(),
+          endDate: newEndDate.toISOString(),
+        },
+      });
+
+      if (sub.member.user?.isActive) {
+        await this.notifications.notifyUsersInTx(tx, [
+          {
+            userId: sub.member.userId,
+            eventKey: `subscription-activated:${id}`,
+            title: `Kích hoạt gói ${sub.plan.name}`,
+            body: `Gói tập ${sub.plan.name} của bạn đã được kích hoạt từ hôm nay.`,
+            data: {
+              type: NotificationEventType.SUBSCRIPTION_ACTIVATED,
+              subscriptionId: id,
+              planName: sub.plan.name,
+              href: '/dashboard/member/billing',
+            },
+          },
+        ]);
+      }
+
       return activatedSub;
     });
 
@@ -938,6 +1045,7 @@ export class SubscriptionsService {
         where: {
           subscriptionId: id,
           status: BookingStatus.BOOKED,
+          attendance: AttendanceStatus.PENDING,
           schedule: {
             startsAt: { gte: now },
           },
@@ -945,34 +1053,71 @@ export class SubscriptionsService {
       });
 
       for (const booking of futureClassBookings) {
+        const quota = await tx.subscriptionQuota.findUniqueOrThrow({
+          where: { id: booking.quotaId },
+        });
+        const unlimitedQuota = quota.allocated === null;
+        const canReleaseOne = !unlimitedQuota && quota.reserved >= 1;
+        const dbQuotaEffect = unlimitedQuota
+          ? DbClassQuotaEffect.UNLIMITED_NO_DEDUCTION
+          : canReleaseOne
+            ? DbClassQuotaEffect.RELEASED_ONE
+            : DbClassQuotaEffect.NONE;
+
         await tx.classBooking.update({
           where: { id: booking.id },
           data: {
             status: BookingStatus.CANCELLED,
             cancelledAt: now,
+            cancelledById: actorId ?? null,
+            cancellationSource:
+              DbClassCancellationSource.SUBSCRIPTION_CANCELLED,
+            cancelReason: dto.reason,
+            lastQuotaEffect: dbQuotaEffect,
           },
         });
 
-        const quota = await tx.subscriptionQuota.findUniqueOrThrow({
-          where: { id: booking.quotaId },
-        });
-        if (quota.allocated !== null)
+        if (canReleaseOne) {
           await tx.subscriptionQuota.update({
             where: { id: booking.quotaId },
             data: { reserved: { decrement: 1 } },
           });
+        }
 
         await tx.quotaTransaction.create({
           data: {
             quotaId: booking.quotaId,
             subscriptionId: id,
             type: QuotaTransactionType.REFUND,
-            reservedDelta: quota.allocated === null ? 0 : -1,
+            reservedDelta: canReleaseOne ? -1 : 0,
             idempotencyKey: `cancel-sub-${id}-class-${booking.id}`,
             referenceType: 'CLASS_BOOKING',
             referenceId: booking.id,
             reason: 'Subscription cancelled: Auto-refund future class booking',
             createdBy: actorId ?? null,
+          },
+        });
+
+        await tx.classBookingEvent.create({
+          data: {
+            bookingId: booking.id,
+            scheduleId: booking.scheduleId,
+            memberId: booking.memberId,
+            subscriptionId: id,
+            quotaId: booking.quotaId,
+            eventType: DbClassBookingEventType.CANCELLED_BY_SUBSCRIPTION,
+            bookingSource:
+              (booking.bookingSource as DbClassBookingSource | null) ?? null,
+            cancellationSource:
+              DbClassCancellationSource.SUBSCRIPTION_CANCELLED,
+            quotaEffect: dbQuotaEffect,
+            reservedDelta: canReleaseOne ? -1 : 0,
+            usedDelta: 0,
+            unlimitedQuota,
+            reason: dto.reason,
+            actorId: actorId ?? null,
+            operationKey: `cancel-sub-event:${id}:${booking.id}`,
+            occurredAt: now,
           },
         });
       }
@@ -995,6 +1140,42 @@ export class SubscriptionsService {
         actorId: actorId ?? null,
         reason: dto.reason,
       });
+
+      await this.auditLogs.recordInTx(tx, {
+        actorId: actorId ?? null,
+        action: AuditAction.CANCEL_SUBSCRIPTION,
+        entityType: AuditEntityType.SUBSCRIPTION,
+        entityId: id,
+        operationKey: `cancel-sub:${id}`,
+        metadata: {
+          memberId: sub.memberId,
+          planName: sub.plan.name,
+          reason: dto.reason,
+          cancelledClassBookingCount: futureClassBookings.length,
+        },
+      });
+
+      const subMemberUser = sub.member as {
+        userId?: string;
+        user?: { isActive: boolean };
+      };
+      if (subMemberUser.userId && subMemberUser.user?.isActive) {
+        await this.notifications.notifyUsersInTx(tx, [
+          {
+            userId: subMemberUser.userId,
+            eventKey: `subscription-cancelled:${id}`,
+            title: `Hủy gói ${sub.plan.name}`,
+            body: `Gói tập ${sub.plan.name} đã bị hủy — Lý do: ${dto.reason}.`,
+            data: {
+              type: NotificationEventType.SUBSCRIPTION_CANCELLED,
+              subscriptionId: id,
+              planName: sub.plan.name,
+              reason: dto.reason,
+              href: '/dashboard/member/billing',
+            },
+          },
+        ]);
+      }
 
       return tx.subscription.findUniqueOrThrow({
         where: { id },
@@ -1252,7 +1433,7 @@ export class SubscriptionsService {
         }
 
         // Create new payment record
-        await tx.paymentRecord.create({
+        const renewalPayment = await tx.paymentRecord.create({
           data: {
             subscriptionId: newSub.id,
             amount: targetPlan.price,
@@ -1266,6 +1447,61 @@ export class SubscriptionsService {
             confirmedAt: paymentStatus === PaymentStatus.PAID ? now : null,
           },
         });
+
+        await this.auditLogs.recordInTx(tx, {
+          actorId: creatorUserId ?? null,
+          action: AuditAction.RENEW_SUBSCRIPTION,
+          entityType: AuditEntityType.SUBSCRIPTION,
+          entityId: newSub.id,
+          operationKey: dto.idempotencyKey
+            ? `renew-sub:${dto.idempotencyKey}`
+            : `renew-sub:${newSub.id}`,
+          metadata: {
+            memberId: newSub.memberId,
+            previousSubscriptionId: sourceSub.id,
+            planId: targetPlan.id,
+            planName: targetPlan.name,
+            status: initialStatus,
+            paymentStatus,
+            agreedPrice: Number(targetPlan.price),
+            startDate: startDate.toISOString(),
+            endDate: endDate.toISOString(),
+          },
+        });
+
+        await this.auditLogs.recordInTx(tx, {
+          actorId: creatorUserId ?? null,
+          action: AuditAction.CREATE_PAYMENT,
+          entityType: AuditEntityType.PAYMENT_RECORD,
+          entityId: renewalPayment.id,
+          operationKey: dto.idempotencyKey
+            ? `renew-sub-payment:${dto.idempotencyKey}`
+            : `renew-sub-payment:${renewalPayment.id}`,
+          metadata: {
+            subscriptionId: newSub.id,
+            amount: Number(targetPlan.price),
+            status: paymentStatus,
+            method: renewalPayment.method,
+          },
+        });
+
+        if (sourceSub.member.user?.isActive) {
+          await this.notifications.notifyUsersInTx(tx, [
+            {
+              userId: sourceSub.member.userId,
+              eventKey: `subscription-renewed:${newSub.id}`,
+              title: `Gia hạn gói ${targetPlan.name}`,
+              body: `Gói tập ${targetPlan.name} của bạn đã được gia hạn thành công.`,
+              data: {
+                type: NotificationEventType.SUBSCRIPTION_RENEWED,
+                subscriptionId: newSub.id,
+                previousSubscriptionId: sourceSub.id,
+                planName: targetPlan.name,
+                href: '/dashboard/member/billing',
+              },
+            },
+          ]);
+        }
 
         await saveStaffRequest(
           tx,

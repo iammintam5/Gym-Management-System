@@ -176,6 +176,12 @@ test('Class Bookings & Attendance Integration Tests', async (t) => {
   });
   assert.equal(classRes.status, 201);
   const gymClassId = (await classRes.json()).id;
+  const qualificationRes = await request(`employees/${coach.id}`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: JSON.stringify({ classIds: [gymClassId] }),
+  });
+  assert.equal(qualificationRes.status, 200);
 
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 2); // 2 days in future (> 2 hours)

@@ -1,4 +1,11 @@
-import { Controller, Get, NotImplementedException, Query } from '@nestjs/common';
+import type { Response } from 'express';
+import {
+  Controller,
+  Get,
+  NotImplementedException,
+  Query,
+  Res,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -31,7 +38,8 @@ export class ReportsController {
   })
   @ApiResponse({
     status: 501,
-    description: 'Admin authorization is enforced; reporting overview is legacy.',
+    description:
+      'Admin authorization is enforced; reporting overview is legacy.',
   })
   overview(): never {
     throw new NotImplementedException('Reports are not implemented.');
@@ -50,10 +58,30 @@ export class ReportsController {
     return this.reportsService.getDashboardSummary();
   }
 
+  @Get('export')
+  @Roles(UserRole.ADMIN)
+  async exportReport(
+    @Query() query: QueryRevenueReportDto,
+    @Res() response: Response,
+  ) {
+    const buffer = await this.reportsService.exportWorkbook(query);
+    response.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    response.setHeader(
+      'Content-Disposition',
+      'attachment; filename="aura-gym-report.xlsx"',
+    );
+    response.setHeader('Cache-Control', 'no-store');
+    response.send(buffer);
+  }
+
   @Get('revenue')
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'Financial revenue analytics with method and plan breakdowns (Admin only)',
+    summary:
+      'Financial revenue analytics with method and plan breakdowns (Admin only)',
   })
   @ApiResponse({
     status: 200,
@@ -68,7 +96,8 @@ export class ReportsController {
   @Get('attendance-peak-hours')
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @ApiOperation({
-    summary: 'Hourly check-in attendance distribution and peak hours (Admin & Staff)',
+    summary:
+      'Hourly check-in attendance distribution and peak hours (Admin & Staff)',
   })
   @ApiQuery({
     name: 'date',
@@ -78,7 +107,7 @@ export class ReportsController {
   })
   @ApiResponse({
     status: 200,
-    description: 'Hourly check-in counts from 06:00 to 22:00',
+    description: 'Hourly check-in counts from 00:00 to 23:00 in Vietnam',
   })
   async getAttendancePeakHours(
     @Query('date') date?: string,

@@ -66,6 +66,12 @@ test(
       data: { code: 'PT', name: 'PT' },
     });
     const gymClass = await client.gymClass.create({ data: { name: 'Yoga' } });
+    await client.employeeClassQualification.createMany({
+      data: [
+        { employeeId: trainerA.id, classId: gymClass.id },
+        { employeeId: trainerB.id, classId: gymClass.id },
+      ],
+    });
     const freezeService = new SubscriptionFreezesService({ client });
     const subService = new SubscriptionsService({ client });
     const classes = new ClassBookingsService({ client });

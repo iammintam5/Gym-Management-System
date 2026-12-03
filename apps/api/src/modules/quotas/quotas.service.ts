@@ -9,6 +9,8 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
+  AuditAction,
+  AuditEntityType,
   GYM_SERVICE_SCOPE,
   QuotaTransactionType,
   ServiceTypeCode,
@@ -18,6 +20,7 @@ import {
   type QuotaTransactionDetail,
   type SubscriptionQuotaDetail,
 } from '@gym/contracts';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { DatabaseService } from '../database/database.module';
 import { PtCreditService } from '../pt-packages/pt-credit.service';
 import { resolveEffectiveStatus } from '../subscriptions/helpers/subscription-status.helper';
@@ -64,12 +67,15 @@ type RawTransactionWithRelations = {
 export class QuotasService {
   private readonly logger = new Logger(QuotasService.name);
   private readonly ptCredits: PtCreditService;
+  private readonly auditLogs: AuditLogsService;
 
   constructor(
     private readonly db: DatabaseService,
     @Optional() ptCreditService?: PtCreditService,
+    @Optional() auditLogsService?: AuditLogsService,
   ) {
     this.ptCredits = ptCreditService ?? new PtCreditService(this.db);
+    this.auditLogs = auditLogsService ?? new AuditLogsService(this.db);
   }
 
   private mapQuotaDetail(
@@ -1140,6 +1146,22 @@ export class QuotasService {
             idempotencyKey,
             reason,
             createdBy: actorId,
+          },
+        });
+
+        await this.auditLogs.recordInTx(tx, {
+          actorId,
+          action: AuditAction.ADJUST_QUOTA,
+          entityType: AuditEntityType.SUBSCRIPTION_QUOTA,
+          entityId: quotaId,
+          operationKey: `adjust-quota:${idempotencyKey}`,
+          metadata: {
+            subscriptionId: quota.subscriptionId,
+            service: quota.serviceType.code,
+            allocatedDelta: dto.allocatedDelta!,
+            previousAllocated: quota.allocated,
+            newAllocated,
+            reason,
           },
         });
 

@@ -45,6 +45,7 @@ import {
 import { UpdateMemberDto } from './dto/update-member.dto';
 import { UpdateMemberSelfDto } from './dto/update-member-self.dto';
 import { QueryMembersDto } from './dto/query-members.dto';
+import { MemberLookupDto } from './dto/member-lookup.dto';
 
 @ApiTags('members')
 @ApiBearerAuth()
@@ -55,6 +56,18 @@ export class MembersController {
     private readonly faceEnrollmentV2: FaceEnrollmentV2Service,
     private readonly stationSecurity: CameraStationSecurityService,
   ) {}
+
+  @Get('lookup/:id')
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  lookupById(@Param('id', ParseUUIDPipe) id: string) {
+    return this.membersService.lookupById(id);
+  }
+
+  @Get('lookup')
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  lookup(@Query() query: MemberLookupDto) {
+    return this.membersService.lookup(query.search ?? '');
+  }
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.STAFF)

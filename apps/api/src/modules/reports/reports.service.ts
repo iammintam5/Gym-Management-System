@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { reportPeriod, vietnamDate, VIETNAM_OFFSET_MS } from './report-period';
+import { Workbook } from 'exceljs';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { DatabaseService } from '../database/database.module';
 import {
   AttendancePeakHoursReport,
@@ -63,20 +65,10 @@ export class ReportsService {
 
   async getDashboardSummary(): Promise<DashboardSummaryReport> {
     const now = new Date();
-    const startOfMonth = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0),
-    );
-    const startOfToday = new Date(
-      Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate(),
-        0,
-        0,
-        0,
-        0,
-      ),
-    );
+    const today = vietnamDate(now);
+    const startOfMonth = new Date(today.slice(0, 7) + '-01T00:00:00+07:00');
+    const startOfToday = new Date(today + 'T00:00:00+07:00');
+    const endOfToday = new Date(startOfToday.getTime() + 86400000);
     const in7Days = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
     const [
@@ -86,10 +78,11 @@ export class ReportsService {
       expiringWithin7DaysCount,
       totalCheckinsToday,
       classesConductedCount,
+      classesToday,
     ] = await Promise.all([
       this.db.client.paymentRecord.findMany({
         where: {
-          status: PaymentStatus.PAID,
+          status: { in: [PaymentStatus.PAID, PaymentStatus.REFUNDED] },
           confirmedAt: { gte: startOfMonth },
         },
         select: {
@@ -102,6 +95,16 @@ export class ReportsService {
           by: ['memberId'],
           where: {
             status: SubscriptionStatus.ACTIVE,
+            paymentStatus: PaymentStatus.PAID,
+            member: { user: { isActive: true } },
+            freezes: {
+              none: {
+                status: 'APPROVED',
+                startsAt: { lte: now },
+                endsAt: { gt: now },
+              },
+            },
+            quotas: { some: { serviceType: { code: 'GYM_ACCESS' } } },
             startDate: { lte: now },
             endDate: { gte: now },
           },
@@ -118,7 +121,7 @@ export class ReportsService {
       }),
       this.db.client.checkin.count({
         where: {
-          checkedInAt: { gte: startOfToday },
+          checkedInAt: { gte: startOfToday, lt: endOfToday },
           status: 'ACCEPTED',
         },
       }),
@@ -126,6 +129,12 @@ export class ReportsService {
         where: {
           startsAt: { gte: startOfMonth },
           endsAt: { lte: now },
+          status: { not: 'CANCELLED' },
+        },
+      }),
+      this.db.client.classSchedule.count({
+        where: {
+          startsAt: { gte: startOfToday, lt: endOfToday },
           status: { not: 'CANCELLED' },
         },
       }),
@@ -138,7 +147,9 @@ export class ReportsService {
 
     for (const p of payments) {
       const amt = Number(p.amount);
-      totalRevenue += amt;
+      totalRevenue = new Prisma.Decimal(totalRevenue)
+        .plus(p.amount.toString())
+        .toNumber();
       const m = p.method?.toUpperCase();
       if (m === 'CASH') {
         cashAmount += amt;
@@ -168,6 +179,7 @@ export class ReportsService {
       operations: {
         totalCheckinsToday,
         classesConductedCount,
+        classesToday,
         ptSessionsCompletedCount: 0,
       },
     };
@@ -177,32 +189,25 @@ export class ReportsService {
     query: QueryRevenueReportDto,
   ): Promise<RevenueReportResponse> {
     const now = new Date();
-    const from = query.from
-      ? new Date(query.from)
-      : new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const to = query.to ? new Date(query.to) : now;
+    const { from, to } = reportPeriod(query.from, query.to, now);
     const groupBy = query.groupBy ?? 'DAY';
-
     const payments = await this.db.client.paymentRecord.findMany({
       where: {
-        status: PaymentStatus.PAID,
-        confirmedAt: { gte: from, lte: to },
+        status: { in: [PaymentStatus.PAID, PaymentStatus.REFUNDED] },
+        confirmedAt: { gte: from, lt: to },
       },
       include: {
-        subscription: {
-          include: {
-            plan: true,
-          },
-        },
-        ptPurchase: {
-          include: {
-            ptPlan: true,
-          },
-        },
+        subscription: { include: { plan: true } },
+        ptPurchase: { include: { ptPlan: true } },
       },
       orderBy: { confirmedAt: 'asc' },
+      take: 20001,
     });
 
+    if (payments.length > 20000)
+      throw new BadRequestException(
+        'Báo cáo vượt 20.000 biên lai. Vui lòng thu hẹp kỳ báo cáo.',
+      );
     const itemsMap = new Map<string, RevenueReportItem>();
     const planMap = new Map<
       string,
@@ -218,9 +223,7 @@ export class ReportsService {
 
       // Group key: YYYY-MM-DD or YYYY-MM
       const bucket =
-        groupBy === 'MONTH'
-          ? date.toISOString().slice(0, 7)
-          : date.toISOString().slice(0, 10);
+        groupBy === 'MONTH' ? vietnamDate(date).slice(0, 7) : vietnamDate(date);
 
       let item = itemsMap.get(bucket);
       if (!item) {
@@ -233,7 +236,9 @@ export class ReportsService {
         itemsMap.set(bucket, item);
       }
 
-      item.revenue += amt;
+      item.revenue = new Prisma.Decimal(item.revenue)
+        .plus(raw.amount.toString())
+        .toNumber();
       item.paymentCount += 1;
 
       const m = raw.method?.toUpperCase();
@@ -273,6 +278,73 @@ export class ReportsService {
       }
     }
 
+    // Refunds use the verified audit timestamp, never the original receipt date.
+    // Legacy rows with missing evidence are exposed as unresolved, not silently dated.
+    const refundedRecords = await this.db.client.paymentRecord.findMany({
+      where: { status: PaymentStatus.REFUNDED },
+      take: 20001,
+      select: { id: true, amount: true },
+    });
+    if (refundedRecords.length > 20000)
+      throw new BadRequestException(
+        'Cần đối soát kho hoàn tiền trước khi xuất báo cáo lớn.',
+      );
+    const auditRows = refundedRecords.length
+      ? await this.db.client.auditLog.findMany({
+          where: {
+            action: 'REFUND_PAYMENT',
+            entityType: 'PAYMENT_RECORD',
+            entityId: { in: refundedRecords.map((row) => row.id) },
+          },
+          select: { entityId: true, metadata: true },
+          orderBy: { createdAt: 'desc' },
+          take: 40001,
+        })
+      : [];
+    if (auditRows.length > 40000)
+      throw new BadRequestException('Dữ liệu đối soát vượt giới hạn báo cáo.');
+    const auditByReceipt = new Map<string, (typeof auditRows)[number]>();
+    for (const audit of auditRows)
+      if (audit.entityId && !auditByReceipt.has(audit.entityId))
+        auditByReceipt.set(audit.entityId, audit);
+    let refunded = new Prisma.Decimal(0);
+    let unresolvedRefunds = 0;
+    for (const record of refundedRecords) {
+      const audit = auditByReceipt.get(record.id);
+      const metadata = audit?.metadata;
+      const timestamp =
+        metadata &&
+        typeof metadata === 'object' &&
+        !Array.isArray(metadata) &&
+        typeof metadata.refundedAt === 'string'
+          ? new Date(metadata.refundedAt)
+          : null;
+      if (!timestamp || !Number.isFinite(timestamp.getTime())) {
+        unresolvedRefunds++;
+        continue;
+      }
+      if (timestamp < from || timestamp >= to) continue;
+      refunded = refunded.plus(record.amount);
+      const bucket =
+        groupBy === 'MONTH'
+          ? vietnamDate(timestamp).slice(0, 7)
+          : vietnamDate(timestamp);
+      const item = itemsMap.get(bucket) ?? {
+        timeBucket: bucket,
+        revenue: 0,
+        paymentCount: 0,
+        byMethod: { CASH: 0, TRANSFER: 0, CARD: 0 },
+      };
+      item.refundedAmount = new Prisma.Decimal(item.refundedAmount ?? 0)
+        .plus(record.amount)
+        .toNumber();
+      itemsMap.set(bucket, item);
+    }
+    for (const item of itemsMap.values())
+      item.netRevenue = new Prisma.Decimal(item.revenue)
+        .minus(item.refundedAmount ?? 0)
+        .toNumber();
+
     const items = Array.from(itemsMap.values()).sort((a, b) =>
       a.timeBucket.localeCompare(b.timeBucket),
     );
@@ -286,6 +358,10 @@ export class ReportsService {
       groupBy,
       totalRevenue,
       totalPayments: payments.length,
+      refundedAmount: refunded.toNumber(),
+      netRevenue: new Prisma.Decimal(totalRevenue).minus(refunded).toNumber(),
+      unresolvedRefunds,
+      timezone: 'Asia/Ho_Chi_Minh',
       items,
       byPlan,
     };
@@ -294,46 +370,26 @@ export class ReportsService {
   async getAttendancePeakHours(
     dateStr?: string,
   ): Promise<AttendancePeakHoursReport> {
-    const targetDate = dateStr ? new Date(dateStr) : new Date();
-    const startOfDay = new Date(
-      Date.UTC(
-        targetDate.getUTCFullYear(),
-        targetDate.getUTCMonth(),
-        targetDate.getUTCDate(),
-        0,
-        0,
-        0,
-        0,
-      ),
-    );
-    const endOfDay = new Date(
-      Date.UTC(
-        targetDate.getUTCFullYear(),
-        targetDate.getUTCMonth(),
-        targetDate.getUTCDate(),
-        23,
-        59,
-        59,
-        999,
-      ),
-    );
+    const day = dateStr ?? vietnamDate();
+    const { from: startOfDay, to: endOfDay } = reportPeriod(day, day);
 
     const checkins = await this.db.client.checkin.findMany({
       where: {
         status: 'ACCEPTED',
-        checkedInAt: { gte: startOfDay, lte: endOfDay },
+        checkedInAt: { gte: startOfDay, lt: endOfDay },
       },
     });
 
     const totalCheckins = checkins.length;
     const hourCounts: Record<number, number> = {};
-    for (let h = 6; h <= 22; h++) {
+    for (let h = 0; h <= 23; h++) {
       hourCounts[h] = 0;
     }
 
     for (const c of checkins) {
-      const rawH = c.checkedInAt.getHours();
-      const h = Math.min(22, Math.max(6, rawH));
+      const h = new Date(
+        c.checkedInAt.getTime() + VIETNAM_OFFSET_MS,
+      ).getUTCHours();
       hourCounts[h] = (hourCounts[h] ?? 0) + 1;
     }
 
@@ -343,7 +399,7 @@ export class ReportsService {
     const hourlyDistribution: AttendancePeakHoursReport['hourlyDistribution'] =
       [];
 
-    for (let h = 6; h <= 22; h++) {
+    for (let h = 0; h <= 23; h++) {
       const count = hourCounts[h] ?? 0;
       if (count > maxCount && count > 0) {
         maxCount = count;
@@ -359,7 +415,7 @@ export class ReportsService {
     }
 
     return {
-      date: startOfDay.toISOString().slice(0, 10),
+      date: day,
       totalCheckins,
       peakHour,
       hourlyDistribution,
@@ -371,16 +427,11 @@ export class ReportsService {
     toStr?: string,
   ): Promise<ClassUtilizationReport> {
     const now = new Date();
-    const from = fromStr
-      ? new Date(fromStr)
-      : new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const to = toStr
-      ? new Date(toStr)
-      : new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const { from, to } = reportPeriod(fromStr, toStr, now);
 
     const schedules = await this.db.client.classSchedule.findMany({
       where: {
-        startsAt: { gte: from, lte: to },
+        startsAt: { gte: from, lt: to },
         status: { not: 'CANCELLED' },
       },
       include: {
@@ -393,8 +444,13 @@ export class ReportsService {
         },
       },
       orderBy: { startsAt: 'desc' },
+      take: 20001,
     });
 
+    if (schedules.length > 20000)
+      throw new BadRequestException(
+        'Có hơn 20.000 ca học. Vui lòng thu hẹp kỳ.',
+      );
     let totalRates = 0;
     const items = (schedules as unknown as RawScheduleWithBookings[]).map(
       (s) => {
@@ -434,22 +490,24 @@ export class ReportsService {
     toStr?: string,
   ): Promise<TrainerPerformanceReport> {
     const now = new Date();
-    const from = fromStr
-      ? new Date(fromStr)
-      : new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const to = toStr ? new Date(toStr) : now;
+    const { from, to } = reportPeriod(fromStr, toStr, now);
 
     const completedSessions = await this.db.client.classSchedule.findMany({
       where: {
         status: { not: 'CANCELLED' },
         endsAt: { lte: now },
-        startsAt: { gte: from, lte: to },
+        startsAt: { gte: from, lt: to },
       },
       include: {
         trainer: true,
       },
+      take: 20001,
     });
 
+    if (completedSessions.length > 20000)
+      throw new BadRequestException(
+        'Có hơn 20.000 ca học. Vui lòng thu hẹp kỳ.',
+      );
     const trainerMap = new Map<
       string,
       {
@@ -499,5 +557,91 @@ export class ReportsService {
       to: to.toISOString(),
       items,
     };
+  }
+  async exportWorkbook(query: QueryRevenueReportDto): Promise<Buffer> {
+    const { from, to } = reportPeriod(query.from, query.to);
+    const endInclusive = new Date(to.getTime() - 1).toISOString();
+    const [revenue, classes, trainers] = await Promise.all([
+      this.getRevenueReport(query),
+      this.getClassUtilization(from.toISOString(), endInclusive),
+      this.getTrainerPerformance(from.toISOString(), endInclusive),
+    ]);
+    const workbook = new Workbook();
+    workbook.creator = 'Aura Gym';
+    const sheet = (name: string, headers: string[]) => {
+      const target = workbook.addWorksheet(name);
+      target.addRow([
+        'Kỳ báo cáo',
+        vietnamDate(from),
+        vietnamDate(new Date(to.getTime() - 1)),
+        'Asia/Ho_Chi_Minh',
+      ]);
+      target.addRow(['Xuất lúc', new Date()]);
+      target.getCell('B2').numFmt = 'dd/mm/yyyy hh:mm';
+      target.addRow(headers);
+      target.getRow(3).font = { bold: true };
+      target.views = [{ state: 'frozen', ySplit: 3 }];
+      target.columns.forEach((column) => {
+        column.width = 25;
+      });
+      return target;
+    };
+    const summary = sheet('Tổng hợp', ['Chỉ số', 'Giá trị']);
+    summary.addRows([
+      ['Tổng thu', revenue.totalRevenue],
+      ['Đã hoàn', revenue.refundedAmount ?? 0],
+      ['Thực thu ròng', revenue.netRevenue ?? revenue.totalRevenue],
+      ['Biên lai thu', revenue.totalPayments],
+      ['Khoản hoàn thiếu ngày xác thực', revenue.unresolvedRefunds ?? 0],
+    ]);
+    const money = sheet('Doanh thu', [
+      'Kỳ',
+      'Tổng thu',
+      'Đã hoàn',
+      'Thực thu',
+      'Biên lai',
+    ]);
+    revenue.items.forEach((row) =>
+      money.addRow([
+        row.timeBucket,
+        row.revenue,
+        row.refundedAmount ?? 0,
+        row.netRevenue ?? row.revenue,
+        row.paymentCount,
+      ]),
+    );
+    const schedules = sheet('Lớp học', [
+      'Bộ môn',
+      'HLV',
+      'Ngày',
+      'Sức chứa',
+      'Đã đặt',
+      'Lấp đầy (%)',
+    ]);
+    classes.items.forEach((row) => {
+      const item = schedules.addRow([
+        row.className,
+        row.instructorName,
+        vietnamDate(new Date(row.startTime)).split('-').reverse().join('/'),
+        row.capacity,
+        row.bookedCount,
+        row.utilizationRate,
+      ]);
+      item.getCell(6).numFmt = '0.0';
+    });
+    const teaching = sheet('Huấn luyện viên', [
+      'HLV',
+      'Ca hoàn thành',
+      'Giờ dạy',
+    ]);
+    trainers.items.forEach((row) =>
+      teaching.addRow([
+        row.trainerName,
+        row.completedSessionsCount,
+        row.totalTrainingHours,
+      ]),
+    );
+    // ExcelJS writes primitive strings as text cells, including values starting with =,+,-,@.
+    return Buffer.from(await workbook.xlsx.writeBuffer());
   }
 }

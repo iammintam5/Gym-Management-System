@@ -41,7 +41,8 @@ export class UsersController {
   @Get()
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'List users with pagination, search, filter and sorting (ADMIN only)',
+    summary:
+      'List users with pagination, search, filter and sorting (ADMIN only)',
   })
   @ApiResponse({
     status: 200,
@@ -49,7 +50,9 @@ export class UsersController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden (Requires ADMIN)' })
-  async findAll(@Query() query: QueryUsersDto): Promise<PaginatedUsersResponse> {
+  async findAll(
+    @Query() query: QueryUsersDto,
+  ): Promise<PaginatedUsersResponse> {
     return this.usersService.findAll(query);
   }
 
@@ -75,13 +78,16 @@ export class UsersController {
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateUserDto,
+    @CurrentUser() currentUser: AuthUser,
   ): Promise<UserResponse> {
-    return this.usersService.update(id, body);
+    return this.usersService.update(id, body, currentUser.id);
   }
 
   @Patch(':id/status')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Activate or deactivate/lock user account (ADMIN only)' })
+  @ApiOperation({
+    summary: 'Activate or deactivate/lock user account (ADMIN only)',
+  })
   @ApiParam({ name: 'id', format: 'uuid', description: 'User UUID' })
   @ApiResponse({ status: 200, description: 'User status updated' })
   @ApiResponse({ status: 404, description: 'User not found' })
@@ -118,7 +124,9 @@ export class UsersController {
 
   @Post(':id/change-password')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Change password for authenticated user (Self only)' })
+  @ApiOperation({
+    summary: 'Change password for authenticated user (Self only)',
+  })
   @ApiParam({ name: 'id', format: 'uuid', description: 'User UUID' })
   @ApiResponse({ status: 200, description: 'Password changed successfully' })
   @ApiResponse({ status: 401, description: 'Current password incorrect' })

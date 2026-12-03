@@ -18,7 +18,9 @@ import {
   previousStaffRequest,
   saveStaffRequest,
 } from '../common/staff-request';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { DatabaseService } from '../database/database.module';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PtCreditService } from '../pt-packages/pt-credit.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ConfirmPaymentDto } from './dto/confirm-payment.dto';
@@ -27,8 +29,11 @@ import { RefundPaymentDto } from './dto/refund-payment.dto';
 import { QueryPaymentsDto } from './dto/query-payments.dto';
 import { ReconciliationQueryDto } from './dto/reconciliation-query.dto';
 import {
+  AuditAction,
+  AuditEntityType,
   GYM_SERVICE_SCOPE,
   AuthUser,
+  NotificationEventType,
   PaginatedPaymentsResponse,
   PaymentPtPurchaseSummary,
   PaymentReceipt,
@@ -91,12 +96,19 @@ interface RawPaymentWithRelations {
 @Injectable()
 export class PaymentsService {
   private readonly ptCredits: PtCreditService;
+  private readonly auditLogs: AuditLogsService;
+  private readonly notifications: NotificationsService;
 
   constructor(
     private readonly db: DatabaseService,
     @Optional() ptCreditService?: PtCreditService,
+    @Optional() auditLogsService?: AuditLogsService,
+    @Optional() notificationsService?: NotificationsService,
   ) {
     this.ptCredits = ptCreditService ?? new PtCreditService(this.db);
+    this.auditLogs = auditLogsService ?? new AuditLogsService(this.db);
+    this.notifications =
+      notificationsService ?? new NotificationsService(this.db);
   }
 
   private readonly paymentInclude = {
@@ -288,6 +300,21 @@ export class PaymentsService {
           now,
         });
       }
+      await this.auditLogs.recordInTx(tx, {
+        actorId,
+        action: AuditAction.CREATE_PAYMENT,
+        entityType: AuditEntityType.PAYMENT_RECORD,
+        entityId: created.id,
+        operationKey: dto.idempotencyKey
+          ? `create-payment:${dto.idempotencyKey}`
+          : `create-payment:${created.id}`,
+        metadata: {
+          subscriptionId,
+          amount: Number(amount),
+          status: created.status,
+          method: created.method,
+        },
+      });
       await saveStaffRequest(
         tx,
         dto.idempotencyKey,
@@ -415,10 +442,47 @@ export class PaymentsService {
         );
       }
 
-      return tx.paymentRecord.findUniqueOrThrow({
+      await this.auditLogs.recordInTx(tx, {
+        actorId,
+        action: AuditAction.CONFIRM_PAYMENT,
+        entityType: AuditEntityType.PAYMENT_RECORD,
+        entityId: paymentId,
+        operationKey: `confirm-payment:${paymentId}`,
+        metadata: {
+          subscriptionId: payment.subscriptionId,
+          ptPurchaseId: payment.ptPurchaseId,
+          amount: Number(payment.amount),
+          method: dto.method,
+        },
+      });
+
+      const hydrated = await tx.paymentRecord.findUniqueOrThrow({
         where: { id: paymentId },
         include: this.paymentInclude,
       });
+
+      const ownerUserId =
+        hydrated.subscription?.member?.userId ??
+        hydrated.ptPurchase?.member?.userId ??
+        null;
+      if (ownerUserId) {
+        await this.notifications.notifyUsersInTx(tx, [
+          {
+            userId: ownerUserId,
+            eventKey: `payment-confirmed:${paymentId}`,
+            title: 'Xác nhận thanh toán',
+            body: `Khoản thanh toán ${Number(hydrated.amount).toLocaleString('vi-VN')} ₫ cho gói ${hydrated.subscription?.plan?.name ?? hydrated.ptPurchase?.packageNameSnapshot ?? 'tập luyện'} đã được xác nhận.`,
+            data: {
+              type: NotificationEventType.PAYMENT_CONFIRMED,
+              paymentId,
+              subscriptionId: hydrated.subscriptionId,
+              href: '/dashboard/member/billing',
+            },
+          },
+        ]);
+      }
+
+      return hydrated;
     });
 
     return this.mapPaymentDetail(
@@ -537,10 +601,31 @@ export class PaymentsService {
             cancelReason: 'Hoàn tiền: ' + dto.reason.trim(),
           },
         });
-        return tx.paymentRecord.findUniqueOrThrow({
+        const refundedPayment = await tx.paymentRecord.findUniqueOrThrow({
           where: { id: paymentId },
           include: this.paymentInclude,
         });
+        const ownerUserId =
+          refundedPayment.subscription?.member?.userId ?? null;
+        if (ownerUserId) {
+          await this.notifications.notifyUsersInTx(tx, [
+            {
+              userId: ownerUserId,
+              eventKey: `subscription-refunded:${subscriptionId}`,
+              title: 'Hoàn tiền gói tập',
+              body: `Gói tập ${refundedPayment.subscription?.plan?.name ?? ''} đã được hoàn tiền ${preview.amount.toLocaleString('vi-VN')} ₫ — Lý do: ${dto.reason.trim()}.`,
+              data: {
+                type: NotificationEventType.SUBSCRIPTION_REFUNDED,
+                subscriptionId,
+                paymentId,
+                amount: preview.amount,
+                reason: dto.reason.trim(),
+                href: '/dashboard/member/billing',
+              },
+            },
+          ]);
+        }
+        return refundedPayment;
       },
       { maxWait: 10000, timeout: 15000 },
     );

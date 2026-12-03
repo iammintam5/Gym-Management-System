@@ -9,16 +9,22 @@ import {
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.module';
 import {
+  AuditAction,
+  AuditEntityType,
   AuthUser,
   FreezeStatus,
+  NotificationEventType,
   PaymentStatus,
   PaginatedFreezesResponse,
+  SYSTEM_ACTOR_ID,
   SubscriptionFreezeDetail,
   SubscriptionStatus,
   UserRole,
 } from '@gym/contracts';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { memberCodeRange } from '../common/member-code';
 import { Prisma } from '@gym/database';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CreateFreezeDto } from './dto/create-freeze.dto';
 import { ReviewFreezeDto } from './dto/review-freeze.dto';
 import { QueryFreezesDto } from './dto/query-freezes.dto';
@@ -66,12 +72,19 @@ interface RawFreezeWithRelations {
 export class SubscriptionFreezesService {
   private readonly logger = new Logger(SubscriptionFreezesService.name);
   private readonly ptCredits: PtCreditService;
+  private readonly auditLogs: AuditLogsService;
+  private readonly notifications: NotificationsService;
 
   constructor(
     private readonly db: DatabaseService,
     @Optional() ptCreditService?: PtCreditService,
+    @Optional() auditLogsService?: AuditLogsService,
+    @Optional() notificationsService?: NotificationsService,
   ) {
     this.ptCredits = ptCreditService ?? new PtCreditService(this.db);
+    this.auditLogs = auditLogsService ?? new AuditLogsService(this.db);
+    this.notifications =
+      notificationsService ?? new NotificationsService(this.db);
   }
 
   private resolveActorId(userId?: string | null): string | null {
@@ -202,11 +215,44 @@ export class SubscriptionFreezesService {
           reason: dto.reason,
         },
       });
+      await this.auditLogs.recordInTx(tx, {
+        actorId,
+        action: approved
+          ? AuditAction.CREATE_FREEZE
+          : AuditAction.REQUEST_FREEZE,
+        entityType: AuditEntityType.SUBSCRIPTION_FREEZE,
+        entityId: created.id,
+        operationKey: `create-freeze:${created.id}`,
+        metadata: {
+          subscriptionId,
+          memberId: sub.memberId,
+          planName: sub.plan.name,
+          startsAt: startsAt.toISOString(),
+          endsAt: endsAt.toISOString(),
+          freezeDays: created.freezeDays,
+          status: created.status,
+          reason: dto.reason ?? null,
+        },
+      });
+
       if (approved) {
         if (startsAt <= now) {
           await tx.subscription.update({
             where: { id: subscriptionId },
             data: { status: SubscriptionStatus.SUSPENDED },
+          });
+          await this.auditLogs.recordInTx(tx, {
+            actorId,
+            action: AuditAction.START_FREEZE,
+            entityType: AuditEntityType.SUBSCRIPTION_FREEZE,
+            entityId: created.id,
+            operationKey: `start-freeze:${created.id}`,
+            metadata: {
+              subscriptionId,
+              memberId: sub.memberId,
+              startsAt: startsAt.toISOString(),
+              endsAt: endsAt.toISOString(),
+            },
           });
         }
         await this.ptCredits.handleFreezeApprovedInTx(tx, {
@@ -219,6 +265,40 @@ export class SubscriptionFreezesService {
           actorId,
           now,
         });
+        if (sub.member.user.isActive) {
+          await this.notifications.notifyUsersInTx(tx, [
+            {
+              userId: sub.member.userId,
+              eventKey: `freeze-approved:${created.id}`,
+              title: `Bảo lưu gói ${sub.plan.name}`,
+              body:
+                startsAt <= now
+                  ? `Gói tập ${sub.plan.name} đã được duyệt và bắt đầu bảo lưu (${created.freezeDays} ngày).`
+                  : `Yêu cầu bảo lưu gói tập ${sub.plan.name} (${created.freezeDays} ngày) đã được duyệt.`,
+              data: {
+                type: NotificationEventType.FREEZE_APPROVED,
+                subscriptionId,
+                freezeId: created.id,
+                href: '/dashboard/member/billing',
+              },
+            },
+          ]);
+        }
+      } else if (sub.member.user.isActive && sub.member.userId !== user.id) {
+        await this.notifications.notifyUsersInTx(tx, [
+          {
+            userId: sub.member.userId,
+            eventKey: `freeze-requested:${created.id}`,
+            title: `Yêu cầu bảo lưu gói ${sub.plan.name}`,
+            body: `Yêu cầu bảo lưu gói tập ${sub.plan.name} (${created.freezeDays} ngày) đã được ghi nhận và đang chờ duyệt.`,
+            data: {
+              type: NotificationEventType.FREEZE_REQUESTED,
+              subscriptionId,
+              freezeId: created.id,
+              href: '/dashboard/member/billing',
+            },
+          },
+        ]);
       }
       return tx.subscriptionFreeze.findUniqueOrThrow({
         where: { id: created.id },
@@ -254,11 +334,40 @@ export class SubscriptionFreezesService {
         where: { id },
         data: { status: FreezeStatus.APPROVED, approvedBy: actorId },
       });
-      if (freeze.startsAt <= now)
+      await this.auditLogs.recordInTx(tx, {
+        actorId,
+        action: AuditAction.APPROVE_FREEZE,
+        entityType: AuditEntityType.SUBSCRIPTION_FREEZE,
+        entityId: id,
+        operationKey: `approve-freeze:${id}`,
+        metadata: {
+          subscriptionId: sub.id,
+          memberId: sub.memberId,
+          planName: sub.plan.name,
+          startsAt: freeze.startsAt.toISOString(),
+          endsAt: freeze.endsAt.toISOString(),
+          freezeDays: freeze.freezeDays,
+        },
+      });
+      if (freeze.startsAt <= now) {
         await tx.subscription.update({
           where: { id: sub.id },
           data: { status: SubscriptionStatus.SUSPENDED },
         });
+        await this.auditLogs.recordInTx(tx, {
+          actorId,
+          action: AuditAction.START_FREEZE,
+          entityType: AuditEntityType.SUBSCRIPTION_FREEZE,
+          entityId: id,
+          operationKey: `start-freeze:${id}`,
+          metadata: {
+            subscriptionId: sub.id,
+            memberId: sub.memberId,
+            startsAt: freeze.startsAt.toISOString(),
+            endsAt: freeze.endsAt.toISOString(),
+          },
+        });
+      }
       await this.ptCredits.handleFreezeApprovedInTx(tx, {
         freezeId: freeze.id,
         subscriptionId: sub.id,
@@ -269,6 +378,22 @@ export class SubscriptionFreezesService {
         actorId,
         now,
       });
+      if (sub.member.user.isActive) {
+        await this.notifications.notifyUsersInTx(tx, [
+          {
+            userId: sub.member.userId,
+            eventKey: `freeze-approved:${id}`,
+            title: `Duyệt bảo lưu gói ${sub.plan.name}`,
+            body: `Yêu cầu bảo lưu gói tập ${sub.plan.name} (${freeze.freezeDays} ngày) của bạn đã được duyệt.`,
+            data: {
+              type: NotificationEventType.FREEZE_APPROVED,
+              subscriptionId: sub.id,
+              freezeId: id,
+              href: '/dashboard/member/billing',
+            },
+          },
+        ]);
+      }
       return tx.subscriptionFreeze.findUniqueOrThrow({
         where: { id },
         include: this.freezeInclude,
@@ -289,21 +414,53 @@ export class SubscriptionFreezesService {
     if (!reference)
       throw new NotFoundException('Yêu cầu bảo lưu không tồn tại.');
     const result = await this.db.client.$transaction(async (tx) => {
-      await this.lockSubscription(tx, reference.subscriptionId);
+      const sub = await this.lockSubscription(tx, reference.subscriptionId);
       const freeze = await tx.subscriptionFreeze.findUniqueOrThrow({
         where: { id },
       });
       if (freeze.status !== FreezeStatus.REQUESTED)
         throw new ConflictException('Chỉ có thể từ chối yêu cầu đang chờ.');
-      return tx.subscriptionFreeze.update({
+      const effectiveReason = dto.reason ?? freeze.reason ?? null;
+      const updated = await tx.subscriptionFreeze.update({
         where: { id },
         data: {
           status: FreezeStatus.REJECTED,
-          approvedBy: user.id,
-          reason: dto.reason ?? freeze.reason,
+          approvedBy: this.resolveActorId(user.id),
+          reason: effectiveReason,
         },
         include: this.freezeInclude,
       });
+      await this.auditLogs.recordInTx(tx, {
+        actorId: this.resolveActorId(user.id),
+        action: AuditAction.REJECT_FREEZE,
+        entityType: AuditEntityType.SUBSCRIPTION_FREEZE,
+        entityId: id,
+        operationKey: `reject-freeze:${id}`,
+        metadata: {
+          subscriptionId: sub.id,
+          memberId: sub.memberId,
+          planName: sub.plan.name,
+          reason: effectiveReason,
+        },
+      });
+      if (sub.member.user.isActive) {
+        await this.notifications.notifyUsersInTx(tx, [
+          {
+            userId: sub.member.userId,
+            eventKey: `freeze-rejected:${id}`,
+            title: `Từ chối bảo lưu gói ${sub.plan.name}`,
+            body: `Yêu cầu bảo lưu gói tập ${sub.plan.name} đã bị từ chối${effectiveReason ? ` — Lý do: ${effectiveReason}` : ''}.`,
+            data: {
+              type: NotificationEventType.FREEZE_REJECTED,
+              subscriptionId: sub.id,
+              freezeId: id,
+              reason: effectiveReason,
+              href: '/dashboard/member/billing',
+            },
+          },
+        ]);
+      }
+      return updated;
     });
     return this.mapFreezeDetail(result as unknown as RawFreezeWithRelations);
   }
@@ -385,6 +542,44 @@ export class SubscriptionFreezesService {
           actorId: this.resolveActorId(user.id),
           now,
         });
+        const isAutoRestore = user.id === SYSTEM_ACTOR_ID;
+        await this.auditLogs.recordInTx(tx, {
+          actorId: user.id,
+          action: AuditAction.RESTORE_FREEZE,
+          entityType: AuditEntityType.SUBSCRIPTION_FREEZE,
+          entityId: id,
+          operationKey: `restore-freeze:${id}`,
+          metadata: {
+            subscriptionId: sub.id,
+            memberId: sub.memberId,
+            planName: sub.plan.name,
+            restoredAt: now.toISOString(),
+            newEndDate: newEndDate.toISOString(),
+            autoRestored: isAutoRestore,
+          },
+        });
+        if (sub.member.user.isActive) {
+          await this.notifications.notifyUsersInTx(tx, [
+            {
+              userId: sub.member.userId,
+              eventKey: `freeze-restored:${id}`,
+              title: isAutoRestore
+                ? 'Bảo lưu gói tập đã kết thúc'
+                : `Mở lại gói ${sub.plan.name}`,
+              body: isAutoRestore
+                ? `Thời gian bảo lưu gói tập ${sub.plan.name} của bạn đã kết thúc. Gói tập đã được tự động mở lại và thời hạn tập được cộng bù theo thời gian bảo lưu thực tế.`
+                : `Gói tập ${sub.plan.name} của bạn đã được mở lại tại quầy và cộng bù thời gian bảo lưu thực tế.`,
+              data: {
+                type: isAutoRestore
+                  ? NotificationEventType.FREEZE_AUTO_RESTORED
+                  : NotificationEventType.FREEZE_RESTORED,
+                subscriptionId: sub.id,
+                freezeId: id,
+                href: '/dashboard/member/billing',
+              },
+            },
+          ]);
+        }
         return tx.subscriptionFreeze.findUniqueOrThrow({
           where: { id },
           include: this.freezeInclude,
@@ -441,6 +636,36 @@ export class SubscriptionFreezesService {
             actorId: null,
             now,
           });
+          await this.auditLogs.recordInTx(tx, {
+            actorId: SYSTEM_ACTOR_ID,
+            action: AuditAction.START_FREEZE,
+            entityType: AuditEntityType.SUBSCRIPTION_FREEZE,
+            entityId: freeze.id,
+            operationKey: `start-freeze:${freeze.id}`,
+            metadata: {
+              subscriptionId: sub.id,
+              memberId: sub.memberId,
+              planName: sub.plan.name,
+              startsAt: freeze.startsAt.toISOString(),
+              endsAt: freeze.endsAt.toISOString(),
+            },
+          });
+          if (sub.member.user.isActive) {
+            await this.notifications.notifyUsersInTx(tx, [
+              {
+                userId: sub.member.userId,
+                eventKey: `freeze-started:${freeze.id}`,
+                title: `Bắt đầu bảo lưu gói ${sub.plan.name}`,
+                body: `Gói tập ${sub.plan.name} của bạn đã chuyển sang trạng thái bảo lưu theo lịch đã duyệt.`,
+                data: {
+                  type: NotificationEventType.FREEZE_STARTED,
+                  subscriptionId: sub.id,
+                  freezeId: freeze.id,
+                  href: '/dashboard/member/billing',
+                },
+              },
+            ]);
+          }
           activated++;
         }
       });

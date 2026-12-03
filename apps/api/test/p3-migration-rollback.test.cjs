@@ -165,6 +165,20 @@ test(
             );
           }
 
+          // The current Prisma client also selects independent later read-model columns.
+          // Install only those prerequisites before the snapshot; P3 itself and its
+          // unused reversal are still exercised independently without any P4 DDL.
+          for (const folder of [
+            '20261202020000_member_lookup',
+            '20261202030000_reporting_test_data_flag',
+          ]) {
+            await pg.query(
+              fs.readFileSync(
+                path.join(migrationsDir, folder, 'migration.sql'),
+                'utf8',
+              ),
+            );
+          }
           // Seed comprehensive pre-P3 legacy state
           const jpeg = await makeTestJpeg('#335577');
           const legacyPhoto = `data:image/jpeg;base64,${jpeg.toString('base64')}`;

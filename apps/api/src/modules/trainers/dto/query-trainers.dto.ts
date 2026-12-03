@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional } from 'class-validator';
+import { IsIn, IsOptional, IsUUID } from 'class-validator';
 import { TrainerServiceFilter } from '@gym/contracts';
 
 export class QueryTrainersDto {
@@ -11,4 +11,11 @@ export class QueryTrainersDto {
   @IsOptional()
   @IsIn([TrainerServiceFilter.CLASS, TrainerServiceFilter.PT])
   service?: TrainerServiceFilter;
+
+  @ApiPropertyOptional({
+    description: 'Only trainers qualified for this class ID',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  classId?: string;
 }

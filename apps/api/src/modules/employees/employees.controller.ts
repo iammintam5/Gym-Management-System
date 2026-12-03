@@ -49,14 +49,18 @@ export class EmployeesController {
   @ApiConflictResponse({ description: 'Email or phone already in use' })
   @ApiForbiddenResponse({ description: 'Forbidden (Admin only)' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-  async create(@Body() dto: CreateEmployeeDto): Promise<EmployeeDetail> {
-    return this.employeesService.create(dto);
+  async create(
+    @Body() dto: CreateEmployeeDto,
+    @CurrentUser() currentUser: AuthUser,
+  ): Promise<EmployeeDetail> {
+    return this.employeesService.create(dto, currentUser.id);
   }
 
   @Get()
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'List employees with pagination, search, filter and sorting (Admin only)',
+    summary:
+      'List employees with pagination, search, filter and sorting (Admin only)',
   })
   @ApiOkResponse({ description: 'Paginated list of employees' })
   @ApiForbiddenResponse({ description: 'Forbidden (Admin only)' })
@@ -73,7 +77,9 @@ export class EmployeesController {
     summary: 'Get current employee profile (Staff & Trainer self-service)',
   })
   @ApiOkResponse({ description: 'Current employee profile' })
-  @ApiNotFoundResponse({ description: 'Employee profile not found for current user' })
+  @ApiNotFoundResponse({
+    description: 'Employee profile not found for current user',
+  })
   @ApiForbiddenResponse({ description: 'Forbidden (Staff/Trainer only)' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   async findMe(@CurrentUser() currentUser: AuthUser): Promise<EmployeeDetail> {
@@ -140,7 +146,8 @@ export class EmployeesController {
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateEmployeeDto,
+    @CurrentUser() currentUser: AuthUser,
   ): Promise<EmployeeDetail> {
-    return this.employeesService.update(id, dto);
+    return this.employeesService.update(id, dto, currentUser.id);
   }
 }

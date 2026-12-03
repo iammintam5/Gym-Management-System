@@ -1,14 +1,27 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { AuthUser, SubscriptionStatus, UserRole } from '@gym/contracts';
+import {
+  AuthUser,
+  NotificationEventType,
+  SYSTEM_ACTOR_ID,
+  SubscriptionStatus,
+  UserRole,
+} from '@gym/contracts';
 import { DatabaseService } from '../database/database.module';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SubscriptionFreezesService } from '../subscription-freezes/subscription-freezes.service';
 
 const SYSTEM_ACTOR: AuthUser = {
-  id: '00000000-0000-0000-0000-000000000000',
+  id: SYSTEM_ACTOR_ID,
   roles: [UserRole.ADMIN],
 };
+
+const viDateFormatter = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
 
 @Injectable()
 export class JobsService {
@@ -21,7 +34,7 @@ export class JobsService {
   ) {}
 
   /**
-   * Daily 00:01 AM - Scan subscriptions expiring in the next 7 days and send reminders
+   * Daily 00:01 AM - Scan subscriptions expiring in the next 7 days and send deduplicated 7d/1d reminders
    */
   @Cron('1 0 * * *')
   async handleNightlyExpiryScan(): Promise<void> {
@@ -46,7 +59,8 @@ export class JobsService {
   }
 
   /**
-   * Programmatically invocable expiry scanner (used by cron and integration tests)
+   * Programmatically invocable expiry scanner (used by cron and integration tests).
+   * Emits at most one reminder per subscription expiry date at the 7-day and 1-day milestones.
    */
   async runExpiryScan(
     targetNow?: Date,
@@ -71,6 +85,8 @@ export class JobsService {
     let notified = 0;
 
     for (const sub of expiringSubs) {
+      if (!sub.member?.user?.isActive) continue;
+
       const daysLeft = Math.max(
         0,
         Math.ceil(
@@ -78,22 +94,37 @@ export class JobsService {
             (1000 * 60 * 60 * 24),
         ),
       );
+      const milestoneDays = daysLeft <= 1 ? 1 : 7;
+      const endDateIso = new Date(sub.endDate).toISOString().slice(0, 10);
+      const eventKey = `expiry-reminder:${sub.id}:${endDateIso}:${milestoneDays}d`;
 
-      const title = 'Gói tập sắp hết hạn';
-      const body = `Gói tập ${sub.plan.name} của bạn sẽ hết hạn sau ${daysLeft} ngày (ngày ${new Date(sub.endDate).toLocaleDateString('vi-VN')}). Vui lòng gia hạn để không bị gián đoạn tập luyện.`;
+      const title =
+        milestoneDays === 1
+          ? 'Gói tập hết hạn vào ngày mai'
+          : 'Gói tập sắp hết hạn';
+      const formattedEndDate = viDateFormatter.format(new Date(sub.endDate));
+      const body =
+        daysLeft <= 1
+          ? `Gói tập ${sub.plan.name} của bạn sẽ hết hạn vào ngày ${formattedEndDate}. Vui lòng gia hạn để không bị gián đoạn tập luyện.`
+          : `Gói tập ${sub.plan.name} của bạn sẽ hết hạn sau ${daysLeft} ngày (ngày ${formattedEndDate}). Vui lòng gia hạn để không bị gián đoạn tập luyện.`;
 
-      await this.notificationsService.createNotification(
-        sub.member.userId,
+      const outcome = await this.notificationsService.notifySingleWithDedupe({
+        userId: sub.member.userId,
+        eventKey,
         title,
         body,
-        {
+        data: {
           subscriptionId: sub.id,
-          type: 'EXPIRY_REMINDER',
+          type: NotificationEventType.EXPIRY_REMINDER,
           daysLeft,
+          milestoneDays,
+          href: '/dashboard/member/billing',
         },
-      );
+      });
 
-      notified += 1;
+      if (outcome.created) {
+        notified += 1;
+      }
     }
 
     return { scanned: expiringSubs.length, notified };
@@ -128,18 +159,19 @@ export class JobsService {
       try {
         await this.freezesService.unfreeze(freeze.id, SYSTEM_ACTOR, now);
 
-        // Notify member of auto-restoration
         if (freeze.subscription?.member) {
-          await this.notificationsService.createNotification(
-            freeze.subscription.member.userId,
-            'Bảo lưu gói tập đã kết thúc',
-            `Thời gian bảo lưu gói tập ${freeze.subscription.plan.name} của bạn đã kết thúc. Gói tập đã được tự động mở lại và thời hạn tập được cộng bù theo thời gian bảo lưu thực tế.`,
-            {
+          await this.notificationsService.notifySingleWithDedupe({
+            userId: freeze.subscription.member.userId,
+            eventKey: `freeze-restored:${freeze.id}`,
+            title: 'Bảo lưu gói tập đã kết thúc',
+            body: `Thời gian bảo lưu gói tập ${freeze.subscription.plan.name} của bạn đã kết thúc. Gói tập đã được tự động mở lại và thời hạn tập được cộng bù theo thời gian bảo lưu thực tế.`,
+            data: {
               subscriptionId: freeze.subscriptionId,
               freezeId: freeze.id,
-              type: 'FREEZE_AUTO_RESTORED',
+              type: NotificationEventType.FREEZE_AUTO_RESTORED,
+              href: '/dashboard/member/billing',
             },
-          );
+          });
         }
 
         restored += 1;

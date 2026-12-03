@@ -5,9 +5,12 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
 import {
+  AuditAction,
+  AuditEntityType,
   defaultEmployeeCapabilitiesForRole,
   formatSpecialtiesSummary,
   normalizePersistedUserRoles,
@@ -19,6 +22,7 @@ import {
   type PaginatedEmployeesResponse,
 } from '@gym/contracts';
 import type { Prisma } from '@gym/database';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { lockScheduleWrites } from '../common/booking-access';
 import { DatabaseService } from '../database/database.module';
 import type { CreateEmployeeDto } from './dto/create-employee.dto';
@@ -29,8 +33,14 @@ import type { QueryEmployeesDto } from './dto/query-employees.dto';
 @Injectable()
 export class EmployeesService {
   private readonly logger = new Logger(EmployeesService.name);
+  private readonly auditLogs: AuditLogsService;
 
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    @Optional() auditLogsService?: AuditLogsService,
+  ) {
+    this.auditLogs = auditLogsService ?? new AuditLogsService(this.db);
+  }
 
   private mapEmployeeDetail(profile: {
     id: string;
@@ -39,6 +49,9 @@ export class EmployeesService {
     phone: string | null;
     specialization: string | null;
     specialties?: string[];
+    classQualifications?: Array<{
+      gymClass: { id: string; name: string; isActive: boolean };
+    }>;
     canTeachClasses?: boolean;
     canCoachPt?: boolean;
     hiredAt: Date | null;
@@ -58,6 +71,8 @@ export class EmployeesService {
       phone: profile.phone ?? null,
       specialization: profile.specialization ?? null,
       specialties: profile.specialties ?? [],
+      qualifiedClasses:
+        profile.classQualifications?.map((q) => q.gymClass) ?? [],
       canTeachClasses: Boolean(profile.canTeachClasses),
       canCoachPt: Boolean(profile.canCoachPt),
       hiredAt: profile.hiredAt
@@ -146,7 +161,32 @@ export class EmployeesService {
     throw error;
   }
 
-  async create(dto: CreateEmployeeDto): Promise<EmployeeDetail> {
+  private async validateClassIds(
+    client: Prisma.TransactionClient,
+    classIds: string[],
+    trainer: boolean,
+    retainedIds: string[] = [],
+  ): Promise<void> {
+    if (!trainer && classIds.length)
+      throw new BadRequestException('Chỉ HLV được phân bộ môn.');
+    if (new Set(classIds).size !== classIds.length || classIds.length > 50)
+      throw new BadRequestException('Danh sách bộ môn không hợp lệ.');
+    const count = await client.gymClass.count({
+      where: {
+        id: { in: classIds },
+        OR: [{ isActive: true }, { id: { in: retainedIds } }],
+      },
+    });
+    if (count !== classIds.length)
+      throw new BadRequestException(
+        'Bộ môn không tồn tại hoặc đang ngừng hoạt động.',
+      );
+  }
+
+  async create(
+    dto: CreateEmployeeDto,
+    actorId?: string,
+  ): Promise<EmployeeDetail> {
     if (dto.role !== UserRole.STAFF && dto.role !== UserRole.TRAINER) {
       throw new BadRequestException('Role must be either STAFF or TRAINER');
     }
@@ -204,6 +244,12 @@ export class EmployeesService {
 
     try {
       const createdProfile = await this.db.client.$transaction(async (tx) => {
+        await lockScheduleWrites(tx);
+        await this.validateClassIds(
+          tx,
+          dto.classIds ?? [],
+          dto.role === UserRole.TRAINER,
+        );
         // 1. Create User
         const user = await tx.user.create({
           data: {
@@ -229,11 +275,15 @@ export class EmployeesService {
             phone: dto.phone?.trim() || null,
             specialization,
             specialties,
+            classQualifications: {
+              create: (dto.classIds ?? []).map((classId) => ({ classId })),
+            },
             canTeachClasses,
             canCoachPt,
             hiredAt: dto.hiredAt ? new Date(dto.hiredAt) : null,
           },
           include: {
+            classQualifications: { include: { gymClass: true } },
             user: {
               include: {
                 roles: {
@@ -245,6 +295,35 @@ export class EmployeesService {
             },
           },
         });
+
+        await this.auditLogs.recordInTx(tx, {
+          actorId: actorId ?? null,
+          action: AuditAction.CREATE_EMPLOYEE,
+          entityType: AuditEntityType.EMPLOYEE_PROFILE,
+          entityId: profile.id,
+          metadata: {
+            fullName: profile.fullName,
+            email,
+            role: dto.role,
+            canTeachClasses,
+            qualifiedClassIds: dto.classIds ?? [],
+          },
+        });
+
+        if ((dto.classIds?.length ?? 0) > 0) {
+          await this.auditLogs.recordInTx(tx, {
+            actorId: actorId ?? null,
+            action: AuditAction.UPDATE_EMPLOYEE_QUALIFICATIONS,
+            entityType: AuditEntityType.EMPLOYEE_PROFILE,
+            entityId: profile.id,
+            metadata: {
+              fullName: profile.fullName,
+              addedClassIds: dto.classIds ?? [],
+              removedClassIds: [],
+              currentClassIds: dto.classIds ?? [],
+            },
+          });
+        }
 
         return profile;
       });
@@ -313,6 +392,7 @@ export class EmployeesService {
         take: limit,
         orderBy,
         include: {
+          classQualifications: { include: { gymClass: true } },
           user: {
             include: {
               roles: {
@@ -346,6 +426,7 @@ export class EmployeesService {
         OR: [{ id }, { userId: id }],
       },
       include: {
+        classQualifications: { include: { gymClass: true } },
         user: {
           include: {
             roles: {
@@ -373,6 +454,7 @@ export class EmployeesService {
 
     const profiles = await this.db.client.employeeProfile.findMany({
       include: {
+        classQualifications: { include: { gymClass: true } },
         user: {
           include: {
             roles: {
@@ -403,6 +485,7 @@ export class EmployeesService {
     const profile = await this.db.client.employeeProfile.findUnique({
       where: { userId },
       include: {
+        classQualifications: { include: { gymClass: true } },
         user: {
           include: {
             roles: {
@@ -428,85 +511,50 @@ export class EmployeesService {
     userId: string,
     dto: UpdateEmployeeSelfDto,
   ): Promise<EmployeeDetail> {
-    const rawDto = dto as Record<string, unknown>;
-    if ('canTeachClasses' in rawDto || 'canCoachPt' in rawDto) {
+    if (Object.keys(dto).some((key) => key !== 'phone')) {
       throw new ForbiddenException(
-        'Trainers cannot modify their own service capabilities',
+        'Thông tin nhân sự và bộ môn do quản trị viên quản lý.',
       );
     }
-
-    const existing = await this.db.client.employeeProfile.findUnique({
-      where: { userId },
-      include: {
-        user: {
-          include: {
-            roles: {
-              include: {
-                role: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    if (!existing) {
-      throw new NotFoundException(
-        'Employee profile not found for current user',
-      );
-    }
-
-    const hasTrainerRole = normalizePersistedUserRoles(
-      existing.user.roles.map((r) => r.role.code),
-    ).includes(UserRole.TRAINER);
-
-    let specialtyPatch: { specialization?: string | null; specialties?: string[] } =
-      {};
-    if (!hasTrainerRole) {
-      if (dto.specialties && normalizeSpecialties(dto.specialties).length > 0) {
-        throw new BadRequestException(
-          'Staff employees cannot be assigned trainer specialties',
-        );
-      }
-      if (dto.specialization !== undefined) {
-        specialtyPatch = {
-          specialization: dto.specialization
-            ? dto.specialization.trim() || null
-            : null,
-        };
-      }
-    } else {
-      specialtyPatch = this.resolveTrainerSpecialtyUpdate(
-        existing.specialization ?? null,
-        dto,
-      );
-    }
+    await this.findSelf(userId);
 
     try {
-      const updated = await this.db.client.employeeProfile.update({
-        where: { userId },
-        data: {
-          fullName:
-            dto.fullName !== undefined ? dto.fullName.trim() : undefined,
-          phone:
-            dto.phone !== undefined
-              ? dto.phone
-                ? dto.phone.trim()
-                : null
-              : undefined,
-          ...specialtyPatch,
-        },
-        include: {
-          user: {
-            include: {
-              roles: {
-                include: {
-                  role: true,
+      const updated = await this.db.client.$transaction(async (tx) => {
+        const profile = await tx.employeeProfile.update({
+          where: { userId },
+          data: {
+            phone:
+              dto.phone !== undefined
+                ? dto.phone
+                  ? dto.phone.trim()
+                  : null
+                : undefined,
+          },
+          include: {
+            classQualifications: { include: { gymClass: true } },
+            user: {
+              include: {
+                roles: {
+                  include: {
+                    role: true,
+                  },
                 },
               },
             },
           },
-        },
+        });
+
+        await this.auditLogs.recordInTx(tx, {
+          actorId: userId,
+          action: AuditAction.UPDATE_EMPLOYEE_SELF_PROFILE,
+          entityType: AuditEntityType.EMPLOYEE_PROFILE,
+          entityId: profile.id,
+          metadata: {
+            updatedFields: ['phone'],
+          },
+        });
+
+        return profile;
       });
 
       this.logger.log(
@@ -518,10 +566,15 @@ export class EmployeesService {
     }
   }
 
-  async update(id: string, dto: UpdateEmployeeDto): Promise<EmployeeDetail> {
+  async update(
+    id: string,
+    dto: UpdateEmployeeDto,
+    actorId?: string,
+  ): Promise<EmployeeDetail> {
     try {
       const updated = await this.db.client.$transaction(async (tx) => {
         if (
+          dto.classIds !== undefined ||
           dto.canTeachClasses !== undefined ||
           dto.canCoachPt !== undefined
         ) {
@@ -533,6 +586,7 @@ export class EmployeesService {
             OR: [{ id }, { userId: id }],
           },
           include: {
+            classQualifications: { include: { gymClass: true } },
             user: {
               include: {
                 roles: {
@@ -552,6 +606,31 @@ export class EmployeesService {
         const hasTrainerRole = normalizePersistedUserRoles(
           existing.user.roles.map((r) => r.role.code),
         ).includes(UserRole.TRAINER);
+
+        if (dto.classIds !== undefined) {
+          await this.validateClassIds(
+            tx,
+            dto.classIds,
+            hasTrainerRole,
+            existing.classQualifications.map((q) => q.classId),
+          );
+          const removedFuture = await tx.classSchedule.findFirst({
+            where: {
+              trainerId: existing.id,
+              status: 'SCHEDULED',
+              endsAt: { gt: new Date() },
+              classId: {
+                in: existing.classQualifications
+                  .filter((q) => !dto.classIds!.includes(q.classId))
+                  .map((q) => q.classId),
+              },
+            },
+          });
+          if (removedFuture)
+            throw new ConflictException(
+              'HLV còn ca học ở bộ môn bị bỏ. Vui lòng đổi HLV của ca trước.',
+            );
+        }
 
         let roleData: Prisma.EmployeeProfileUpdateInput = {};
         if (!hasTrainerRole) {
@@ -616,8 +695,17 @@ export class EmployeesService {
                   : null
                 : undefined,
             ...roleData,
+            ...(dto.classIds !== undefined
+              ? {
+                  classQualifications: {
+                    deleteMany: {},
+                    create: dto.classIds.map((classId) => ({ classId })),
+                  },
+                }
+              : {}),
           },
           include: {
+            classQualifications: { include: { gymClass: true } },
             user: {
               include: {
                 roles: {
@@ -629,6 +717,49 @@ export class EmployeesService {
             },
           },
         });
+
+        const previousClassIds = existing.classQualifications.map(
+          (q) => q.classId,
+        );
+        const nextClassIds = profile.classQualifications.map((q) => q.classId);
+        const addedClassIds = nextClassIds.filter(
+          (cid) => !previousClassIds.includes(cid),
+        );
+        const removedClassIds = previousClassIds.filter(
+          (cid) => !nextClassIds.includes(cid),
+        );
+
+        await this.auditLogs.recordInTx(tx, {
+          actorId: actorId ?? null,
+          action: AuditAction.UPDATE_EMPLOYEE,
+          entityType: AuditEntityType.EMPLOYEE_PROFILE,
+          entityId: profile.id,
+          metadata: {
+            fullName: profile.fullName,
+            canTeachClasses: profile.canTeachClasses,
+            updatedFields: Object.keys(dto).filter(
+              (k) => (dto as Record<string, unknown>)[k] !== undefined,
+            ),
+          },
+        });
+
+        if (
+          dto.classIds !== undefined &&
+          (addedClassIds.length > 0 || removedClassIds.length > 0)
+        ) {
+          await this.auditLogs.recordInTx(tx, {
+            actorId: actorId ?? null,
+            action: AuditAction.UPDATE_EMPLOYEE_QUALIFICATIONS,
+            entityType: AuditEntityType.EMPLOYEE_PROFILE,
+            entityId: profile.id,
+            metadata: {
+              fullName: profile.fullName,
+              addedClassIds,
+              removedClassIds,
+              currentClassIds: nextClassIds,
+            },
+          });
+        }
 
         return profile;
       });

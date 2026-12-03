@@ -238,7 +238,7 @@ test('Reports, Notifications, Audit Trail & Scheduled Jobs Integration Tests', a
       assert.equal(peakRes.status, 200);
       const peak = await peakRes.json();
       assert.ok(peak.totalCheckins >= 1);
-      assert.equal(peak.hourlyDistribution.length, 17); // hours 6 to 22
+      assert.equal(peak.hourlyDistribution.length, 24); // all 24 Vietnamese hours, without clamping
       assert.ok(peak.peakHour !== null);
 
       // Class Utilization

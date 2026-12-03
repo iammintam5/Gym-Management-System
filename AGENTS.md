@@ -43,7 +43,7 @@
 - **Kiểm soát cổng (Check-in Access Control)**:
   - Kiểm tra gói `ACTIVE` và đã thanh toán `PAID`.
   - Quyền `GYM_ACCESS` không giới hạn số lần vào trong thời hạn gói; check-in không trừ buổi Gym. Hạn mức lớp nhóm (`CLASS`) vẫn độc lập. Giữ nguyên lịch sử sử dụng cũ; không cấp quyền Gym cho gói không có entitlement Gym.
-  - Camera nhận diện lại trong 60 giây xác nhận thành công trên lượt vừa ghi nhận, không tạo thêm check-in hoặc trừ thêm lượt. Vẫn kiểm tra lại tài khoản, gói đã thanh toán, bảo lưu và quyền Gym. Check-in thủ công giữ chống lặp 60 giây.
+  - Camera nhận diện lại trong 60 giây xác nhận thành công trên lượt vừa ghi nhận, không tạo thêm check-in hoặc trừ thêm lượt. Vẫn kiểm tra lại tài khoản, gói đã thanh toán, bảo lưu và quyền Gym. Check-in thủ công không giới hạn khoảng cách giữa các lượt; retry cùng idempotencyKey trả lại cùng bản ghi, không tạo lượt trùng.
 - **Chính sách Huỷ lịch đặt chỗ (Cancellation Policies)**:
   - Lớp học nhóm (`ClassBooking`): Cho phép hội viên tự huỷ trước giờ học tối thiểu **2 tiếng**.
   - PT 1-1 đã ngừng cung cấp: không bán, phân công hoặc đặt lịch mới; chỉ giữ dữ liệu cũ để tra cứu và đối chiếu tài chính.

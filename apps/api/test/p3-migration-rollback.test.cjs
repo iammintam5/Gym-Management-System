@@ -398,7 +398,7 @@ test(
             assert.equal(dryRunReport.totals.withLegacy128Descriptor, 1);
             assert.equal(dryRunReport.writesPerformed, 0);
 
-            // Verify legacy CheckinsService still records check-ins and enforces 60s anti-passback
+            // Verify legacy CheckinsService accepts distinct manual requests without a time restriction
             const checkinsService = new CheckinsService({
               client: premigPrisma,
             });
@@ -417,7 +417,7 @@ test(
               `Unexpected checkin rejection: ${newCheckin.rejectionReason}`,
             );
 
-            const antiPassbackRejected = await checkinsService.recordCheckin(
+            const repeatedManual = await checkinsService.recordCheckin(
               {
                 memberId: ids.memberProfileId,
                 idempotencyKey: 'post-mig-req-2',
@@ -426,17 +426,18 @@ test(
               },
               ids.staffUserId,
             );
-            assert.equal(antiPassbackRejected.status, 'REJECTED');
+            assert.equal(repeatedManual.status, 'ACCEPTED');
+            assert.notEqual(repeatedManual.id, newCheckin.id);
 
             // Reset the two post-migration test check-ins + quota back to exact pre-mig snapshot
             // so we can also prove unused-additive DDL reversal preserves the exact legacy state.
             await pg.query(
               `DELETE FROM "quota_transactions" WHERE "reference_id" IN ($1, $2)`,
-              [newCheckin.id, antiPassbackRejected.id],
+              [newCheckin.id, repeatedManual.id],
             );
             await pg.query(`DELETE FROM "checkins" WHERE "id" IN ($1, $2)`, [
               newCheckin.id,
-              antiPassbackRejected.id,
+              repeatedManual.id,
             ]);
             await pg.query(
               `UPDATE "subscription_quotas" SET "used" = 1 WHERE "id" = $1`,

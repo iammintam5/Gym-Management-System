@@ -83,7 +83,7 @@ test(
       return { member, sub, quota: sub.quotas[0] };
     }
     await t.test(
-      'simultaneous manual entries retain duplicate protection without consuming Gym quota',
+      'simultaneous deliberate manual entries both succeed without consuming Gym quota',
       async () => {
         const f = await fixture();
         const results = await Promise.all(
@@ -101,8 +101,9 @@ test(
         );
         assert.equal(
           results.filter((item) => item.status === 'ACCEPTED').length,
-          1,
+          2,
         );
+        assert.notEqual(results[0].id, results[1].id);
         assert.equal(
           (
             await client.subscriptionQuota.findUnique({

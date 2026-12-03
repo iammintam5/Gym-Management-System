@@ -42,7 +42,7 @@ export class CheckinsController {
     summary:
       'Process a gym access check-in attempt (Admin & Staff / Turnstile Gate)',
     description:
-      'Validates active membership, executes Anti-passback checks (1 min), verifies GYM_ACCESS entitlement, and atomically consumes quota if finite.',
+      'Validates account, paid active membership, freeze state and GYM_ACCESS. Manual visits have no time restriction; repeated request keys return the original result without creating duplicate visits.',
   })
   @ApiOkResponse({
     description: 'Check-in processed (status ACCEPTED or REJECTED)',

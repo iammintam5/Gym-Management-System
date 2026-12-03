@@ -407,9 +407,20 @@ function harness(file, apiClient, options = {}) {
           formatDateTimeVi: (value) => String(value ?? ''),
           formatTimeVi: (value) => String(value ?? ''),
         };
+      if (name === './desk-scan-station-control')
+        return { DeskScanStationControl: 'DeskScanStationControl' };
+      if (name === '@/components/ui/button') return { Button: 'button' };
+      if (name === './manual-checkin-identity')
+        return { ManualCheckinIdentity: 'ManualCheckinIdentity' };
+      if (name === './manual-checkin')
+        return { ManualCheckin: 'ManualCheckin' };
+      if (name === './station')
+        return { resolveStationId: (value) => value || 'front-desk' };
       if (name === '@/lib/utils')
         return {
           formatReceiptNumber: (id) => id,
+          formatTimeVi: (value) => String(value),
+          formatDateTimeVi: (value) => String(value),
           cn: (...values) => values.filter(Boolean).join(' '),
         };
       if (name === 'lucide-react')

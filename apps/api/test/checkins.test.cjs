@@ -1,3 +1,4 @@
+const { randomUUID } = require('node:crypto');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('reflect-metadata');
@@ -223,19 +224,46 @@ test('Phase 10 - Check-ins & Gym Access Control Integration Tests', async (t) =>
     },
   );
 
-  // Test 4: Anti-Passback Protection (< 5 minutes)
-  await t.test('POST /api/checkins - Anti-passback rejection', async () => {
-    // Member A just checked in seconds ago -> immediately scan again
-    const passbackRes = await request('checkins', {
-      method: 'POST',
-      token: staffToken,
-      body: JSON.stringify({ memberId: memberA.id }),
-    });
-    assert.equal(passbackRes.status, 200);
-    const passbackData = await passbackRes.json();
-    assert.equal(passbackData.status, 'REJECTED');
-    assert.ok(passbackData.rejectionReason.includes('vòng một phút'));
-  });
+  // Each explicit manual action is accepted; only transport retries coalesce.
+  await t.test(
+    'POST /api/checkins - repeated manual visits accept; same request key deduplicates',
+    async () => {
+      const before = await db.client.checkin.count({
+        where: { memberId: memberA.id },
+      });
+      const key = 'manual-repeat-' + randomUUID();
+      const send = async (idempotencyKey) => {
+        const res = await request('checkins', {
+          method: 'POST',
+          token: staffToken,
+          body: JSON.stringify({ memberId: memberA.id, idempotencyKey }),
+        });
+        assert.equal(res.status, 200);
+        const body = await res.json();
+        assert.equal(body.status, 'ACCEPTED');
+        assert.equal(body.rejectionReason, null);
+        return body;
+      };
+      const first = await send(key),
+        replay = await send(key),
+        second = await send('manual-repeat-' + randomUUID());
+      assert.equal(replay.id, first.id);
+      assert.notEqual(second.id, first.id);
+      const concurrent = await Promise.all([
+        send('manual-repeat-' + randomUUID()),
+        send('manual-repeat-' + randomUUID()),
+      ]);
+      assert.notEqual(concurrent[0].id, concurrent[1].id);
+      assert.equal(
+        await db.client.checkin.count({ where: { memberId: memberA.id } }),
+        before + 4,
+      );
+      const quota = await db.client.subscriptionQuota.findUnique({
+        where: { id: first.quotaId },
+      });
+      assert.equal(quota.used, 0);
+    },
+  );
 
   // Test 5: Checkin with COUNT GYM_ACCESS and Quota Consumption
   await t.test(

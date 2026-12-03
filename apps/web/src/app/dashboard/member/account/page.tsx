@@ -1,4 +1,5 @@
 'use client';
+import { ThemeSelect } from '@/components/shared/theme-select';
 import Link from 'next/link';
 import { useAuthStore } from '@/stores/auth-store';
 import {
@@ -14,15 +15,17 @@ export default function MemberAccountPage() {
     <section className="mx-auto max-w-xl">
       <MemberHeading title="Tài khoản" />
       <div className="mb-7 flex items-center gap-4 py-2">
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-white/5 text-xl text-[#FF5500]">
+        <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-foreground/5 text-xl text-primary">
           {user?.fullName?.trim().split(' ').at(-1)?.[0]}
         </span>
         <div className="min-w-0">
           <p className="break-words text-lg font-semibold">{user?.fullName}</p>
-          <p className="mt-1 break-all text-sm text-zinc-400">{user?.email}</p>
+          <p className="mt-1 break-all text-sm text-muted-foreground">
+            {user?.email}
+          </p>
         </div>
       </div>
-      <div className={memberPanel + ' divide-y divide-white/5 px-4'}>
+      <div className={memberPanel + ' divide-y divide-line-tint/5 px-4'}>
         <MemberRow
           href="/dashboard/member/account/profile"
           title="Hồ sơ cá nhân"
@@ -36,19 +39,20 @@ export default function MemberAccountPage() {
           title="Thông báo"
           trailing={
             unread > 0 ? (
-              <span className="text-sm text-[#FF5500]">{unread} chưa đọc</span>
+              <span className="text-sm text-primary">{unread} chưa đọc</span>
             ) : undefined
           }
         />
+        <ThemeSelect />
         <MemberRow href="/" title="Trang chủ Aura Gym" />
       </div>
-      <p className="my-5 text-sm leading-6 text-zinc-400">
+      <p className="my-5 text-sm leading-6 text-muted-foreground">
         Thông tin định danh và ảnh nhận diện được cập nhật tại quầy lễ tân.
       </p>
       <button
         type="button"
         onClick={() => window.dispatchEvent(new Event('aura:logout'))}
-        className="mt-5 min-h-12 w-full rounded-xl border border-rose-500/20 text-base font-medium text-rose-400"
+        className="mt-5 min-h-12 w-full rounded-xl border border-rose-500/20 text-base font-medium text-status-danger"
       >
         Đăng xuất
       </button>

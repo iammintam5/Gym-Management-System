@@ -28,11 +28,11 @@ export function MemberProfileDrawer({
       maxWidthClassName="max-w-[640px]"
       className="backdrop:bg-black/40 backdrop:backdrop-blur-none"
     >
-      <div className="flex h-dvh flex-col bg-[#101012] shadow-2xl">
-        <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-4 sm:px-6">
+      <div className="flex h-dvh flex-col bg-input-surface shadow-2xl">
+        <header className="flex shrink-0 items-center justify-between border-b border-line-tint/10 px-5 py-4 sm:px-6">
           <h2
             id="member-profile-drawer-title"
-            className="text-sm font-medium text-zinc-300"
+            className="text-sm font-medium text-secondary-foreground"
           >
             Hồ sơ hội viên
           </h2>
@@ -40,7 +40,7 @@ export function MemberProfileDrawer({
             type="button"
             onClick={onClose}
             aria-label="Đóng hồ sơ hội viên"
-            className="rounded-lg p-2 text-zinc-400 hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-[#FF5500]"
+            className="rounded-lg p-2 text-muted-foreground hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
           >
             <X className="h-4 w-4" />
           </button>

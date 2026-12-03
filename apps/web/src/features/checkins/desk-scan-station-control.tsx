@@ -477,7 +477,7 @@ export function DeskScanStationControl() {
   return (
     <section
       aria-label="Kết nối điện thoại quét ra vào"
-      className="mb-4 rounded-xl border border-border bg-[#141418] px-4 py-3 text-white"
+      className="mb-4 rounded-xl border border-border bg-surface px-4 py-3 text-foreground"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
@@ -488,11 +488,11 @@ export function DeskScanStationControl() {
                 ? deskState?.online
                   ? 'bg-emerald-400'
                   : 'bg-amber-400'
-                : 'bg-zinc-500',
+                : 'bg-subtle-foreground',
             )}
           />
-          <Smartphone className="size-4 text-[#FF5500]" />
-          <span className="text-sm font-medium text-zinc-100">
+          <Smartphone className="size-4 text-primary" />
+          <span className="text-sm font-medium text-foreground">
             {connection !== 'ONLINE'
               ? connection === 'OFFLINE'
                 ? 'Mất kết nối với máy chủ'
@@ -514,7 +514,7 @@ export function DeskScanStationControl() {
                     ? 'Trạm đang chụp ảnh đăng ký'
                     : 'Chưa ghép nối điện thoại quét cửa vào'}
           </span>
-          <span className="font-mono text-xs text-zinc-400 tabular-nums">
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">
             · {stationId}
           </span>
         </div>
@@ -524,7 +524,7 @@ export function DeskScanStationControl() {
             type="button"
             disabled={busyAction !== null}
             onClick={() => void handleIssueScanPairing()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#FF5500] px-3 text-xs font-semibold text-white hover:bg-[#E64D00] disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
           >
             <KeyRound className="size-3.5" />
             {pairedForScan
@@ -536,7 +536,7 @@ export function DeskScanStationControl() {
             href={cameraStationPath(stationId)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-8 items-center rounded-lg border border-white/15 bg-[#09090B] px-3 text-xs font-medium text-zinc-200 hover:text-white"
+            className="inline-flex h-8 items-center rounded-lg border border-line-tint/15 bg-background px-3 text-xs font-medium text-secondary-foreground hover:text-foreground"
           >
             Mở trang quét
           </Link>
@@ -546,7 +546,7 @@ export function DeskScanStationControl() {
               type="button"
               disabled={busyAction !== null}
               onClick={() => void handleRevokeStation()}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/15 bg-[#09090B] px-2.5 text-xs font-medium text-zinc-300 hover:text-white disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-line-tint/15 bg-background px-2.5 text-xs font-medium text-secondary-foreground hover:text-foreground disabled:opacity-50"
             >
               <Link2Off className="size-3.5" />
               Thu hồi
@@ -558,7 +558,7 @@ export function DeskScanStationControl() {
             disabled={busyAction !== null}
             onClick={() => void pollerRef.current?.refresh()}
             aria-label="Làm mới trạng thái điện thoại quét"
-            className="inline-flex h-8 items-center rounded-lg border border-white/10 bg-[#09090B] px-2 text-zinc-400 hover:text-white disabled:opacity-50"
+            className="inline-flex h-8 items-center rounded-lg border border-line-tint/10 bg-background px-2 text-muted-foreground hover:text-foreground disabled:opacity-50"
           >
             <RefreshCw className="size-3.5" />
           </button>
@@ -566,43 +566,43 @@ export function DeskScanStationControl() {
       </div>
 
       {issuedPairing && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line-tint/10 pt-3">
           <div>
-            <p className="text-xs text-zinc-300">
-              Mở <span className="font-mono text-white">/camera/scan</span> trên
-              điện thoại quầy và nhập mã:
+            <p className="text-xs text-secondary-foreground">
+              Mở <span className="font-mono text-foreground">/camera/scan</span>{' '}
+              trên điện thoại quầy và nhập mã:
             </p>
-            <p className="mt-0.5 font-mono text-lg font-bold tracking-[0.2em] text-[#FF5500] tabular-nums">
+            <p className="mt-0.5 font-mono text-lg font-bold tracking-[0.2em] text-primary tabular-nums">
               {issuedPairing.pairingCode}
             </p>
           </div>
-          <span className="font-mono text-xs text-zinc-400 tabular-nums">
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">
             Hết hạn lúc {formatTimeVi(issuedPairing.expiresAt)}
           </span>
         </div>
       )}
 
       {matchedOutcome && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line-tint/10 pt-3">
           <div className="flex items-center gap-2.5">
             {matchedOutcome.checkin.status === CheckinStatus.ACCEPTED ? (
-              <CheckCircle2 className="size-4 shrink-0 text-emerald-400" />
+              <CheckCircle2 className="size-4 shrink-0 text-status-success" />
             ) : (
-              <XCircle className="size-4 shrink-0 text-red-400" />
+              <XCircle className="size-4 shrink-0 text-status-danger" />
             )}
             <div className="text-xs">
-              <span className="font-semibold text-white">
+              <span className="font-semibold text-foreground">
                 {matchedOutcome.checkin.memberFullName}
               </span>{' '}
-              <span className="font-mono text-zinc-400 tabular-nums">
+              <span className="font-mono text-muted-foreground tabular-nums">
                 ({matchedOutcome.checkin.memberCode})
               </span>
-              <span className="mx-1.5 text-zinc-500">·</span>
+              <span className="mx-1.5 text-subtle-foreground">·</span>
               <span
                 className={cn(
                   matchedOutcome.checkin.status === CheckinStatus.ACCEPTED
-                    ? 'text-emerald-300'
-                    : 'text-red-300',
+                    ? 'text-status-success'
+                    : 'text-status-danger',
                 )}
               >
                 {matchedOutcome.checkin.status === CheckinStatus.ACCEPTED
@@ -612,14 +612,14 @@ export function DeskScanStationControl() {
               </span>
             </div>
           </div>
-          <span className="font-mono text-xs text-zinc-400 tabular-nums">
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">
             {formatTimeVi(matchedOutcome.evaluatedAt)}
           </span>
         </div>
       )}
 
       {matchedOutcome && displayEvent && (
-        <div className="mt-3 border-t border-white/10 pt-3">
+        <div className="mt-3 border-t border-line-tint/10 pt-3">
           {photos?.eventId === displayEvent.eventId &&
           Date.parse(photos.expiresAt) > Date.now() ? (
             <div className="flex flex-wrap gap-4">
@@ -633,7 +633,7 @@ export function DeskScanStationControl() {
                   referrerPolicy="no-referrer"
                   className="h-44 w-36 rounded-lg bg-black object-cover"
                 />
-                <figcaption className="mt-1 text-xs text-zinc-400">
+                <figcaption className="mt-1 text-xs text-muted-foreground">
                   Ảnh vừa chụp
                 </figcaption>
               </figure>
@@ -654,24 +654,26 @@ export function DeskScanStationControl() {
                     }
                   />
                 ) : (
-                  <div className="flex h-44 w-36 items-center justify-center rounded-lg border border-white/10 text-xs text-zinc-400">
+                  <div className="flex h-44 w-36 items-center justify-center rounded-lg border border-line-tint/10 text-xs text-muted-foreground">
                     Chưa tải được ảnh hồ sơ
                   </div>
                 )}
-                <figcaption className="mt-1 text-xs text-zinc-400">
+                <figcaption className="mt-1 text-xs text-muted-foreground">
                   Ảnh hồ sơ
                 </figcaption>
               </figure>
             </div>
           ) : photoLoading ? (
-            <p className="text-xs text-zinc-400">Đang tải ảnh đối chiếu…</p>
+            <p className="text-xs text-muted-foreground">
+              Đang tải ảnh đối chiếu…
+            </p>
           ) : photoError ? (
-            <div className="flex items-center gap-3 text-xs text-zinc-400">
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
               <span>{photoError}</span>
               <button
                 type="button"
                 onClick={() => void loadPhotos(displayEvent, true)}
-                className="text-white underline"
+                className="text-foreground underline"
               >
                 Tải lại ảnh
               </button>
@@ -681,19 +683,19 @@ export function DeskScanStationControl() {
       )}
 
       {unmatchedOutcome && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-xs text-zinc-300">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line-tint/10 pt-2.5 text-xs text-secondary-foreground">
           <span>
             Lượt quét gần nhất:{' '}
             {describeNonMatchedDeskOutcome(unmatchedOutcome.outcome)}
           </span>
-          <span className="font-mono text-zinc-400 tabular-nums">
+          <span className="font-mono text-muted-foreground tabular-nums">
             {formatTimeVi(unmatchedOutcome.evaluatedAt)}
           </span>
         </div>
       )}
 
       {errorMessage && (
-        <p role="alert" className="mt-2.5 text-xs text-red-300">
+        <p role="alert" className="mt-2.5 text-xs text-status-danger">
           {errorMessage}
         </p>
       )}

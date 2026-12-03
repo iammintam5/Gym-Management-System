@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { QueryProvider } from '@/providers/query-provider';
 import './globals.css';
+import { ThemeProvider } from '@/providers/theme-provider';
+import { THEME_BOOTSTRAP_SCRIPT } from '@/lib/theme';
 import { Geist, Geist_Mono, Oswald } from 'next/font/google';
 import { cn } from '@/lib/utils';
 
@@ -31,15 +33,22 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="vi"
+      suppressHydrationWarning
       className={cn(
-        'dark font-sans antialiased',
+        'font-sans antialiased',
         geistSans.variable,
         geistMono.variable,
         oswaldHeading.variable,
       )}
     >
+      <head>
+        <meta name="theme-color" content="#f7f7f8" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+      </head>
       <body className="min-h-screen bg-background text-foreground">
-        <QueryProvider>{children}</QueryProvider>
+        <ThemeProvider>
+          <QueryProvider>{children}</QueryProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
 'use client';
+import { ThemeSelect } from '@/components/shared/theme-select';
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -778,7 +779,7 @@ export function PhoneFaceEnrollmentStation() {
 
   if (!isHydrated) {
     return (
-      <main className="flex min-h-[100dvh] items-center justify-center bg-[#09090B] px-4 text-sm text-zinc-400">
+      <main className="flex min-h-[100dvh] items-center justify-center bg-background px-4 text-sm text-muted-foreground">
         Đang kiểm tra phiên làm việc…
       </main>
     );
@@ -786,18 +787,18 @@ export function PhoneFaceEnrollmentStation() {
 
   if (!isAuthenticated || !hasStaffRole) {
     return (
-      <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center bg-[#09090B] px-5 py-8 text-[#FAFAFA]">
-        <div className="rounded-xl border border-white/10 bg-[#121214] p-5 space-y-4">
-          <h1 className="font-heading text-xl font-bold uppercase tracking-wide text-white">
+      <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center bg-background px-5 py-8 text-foreground">
+        <div className="rounded-xl border border-line-tint/10 bg-card p-5 space-y-4">
+          <h1 className="font-heading text-xl font-bold uppercase tracking-wide text-foreground">
             Trạm chụp ảnh hội viên
           </h1>
-          <p className="text-sm leading-relaxed text-zinc-300">
+          <p className="text-sm leading-relaxed text-secondary-foreground">
             Đăng nhập bằng tài khoản lễ tân hoặc quản trị viên trên điện thoại
             trước khi ghép nối với máy tính tại quầy.
           </p>
           <Link
             href="/login?next=/camera/enroll"
-            className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#FF5500] px-4 text-sm font-semibold text-white hover:bg-[#E64D00]"
+            className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
           >
             Đăng nhập tài khoản quầy
           </Link>
@@ -807,15 +808,15 @@ export function PhoneFaceEnrollmentStation() {
   }
 
   return (
-    <main className="min-h-[100dvh] bg-[#09090B] text-[#FAFAFA] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
+    <main className="min-h-[100dvh] bg-background text-foreground pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
       <div className="mx-auto flex w-full max-w-md flex-col gap-3.5">
         {/* Thanh trạng thái gọn cho màn hình dọc iPhone */}
-        <header className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+        <header className="flex items-center justify-between border-b border-line-tint/[0.08] pb-3">
           <div>
-            <h1 className="font-heading text-lg font-bold uppercase tracking-wide text-white">
+            <h1 className="font-heading text-lg font-bold uppercase tracking-wide text-foreground">
               Đăng ký khuôn mặt
             </h1>
-            <p className="font-mono text-xs text-zinc-400 tabular-nums">
+            <p className="font-mono text-xs text-muted-foreground tabular-nums">
               Trạm: {stationId}
             </p>
           </div>
@@ -824,18 +825,19 @@ export function PhoneFaceEnrollmentStation() {
               type="button"
               onClick={() => void handleDisconnect()}
               disabled={submitting}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-[#121214] px-3 text-xs font-medium text-zinc-300 hover:border-white/25 hover:text-white disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-tint/10 bg-card px-3 text-xs font-medium text-secondary-foreground hover:border-line-tint/25 hover:text-foreground disabled:opacity-50"
             >
-              <Link2Off className="h-3.5 w-3.5 text-zinc-400" />
+              <Link2Off className="h-3.5 w-3.5 text-muted-foreground" />
               Ngắt trạm
             </button>
           )}
+          <ThemeSelect compact />
         </header>
 
         {notice && (
           <div
             role="status"
-            className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-200"
+            className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-status-success"
           >
             {notice}
           </div>
@@ -844,7 +846,7 @@ export function PhoneFaceEnrollmentStation() {
         {errorMessage && (
           <div
             role="alert"
-            className="rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-red-200"
+            className="rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-status-danger"
           >
             <p>{errorMessage}</p>
             <FaceConflicts conflicts={conflicts} />
@@ -855,12 +857,12 @@ export function PhoneFaceEnrollmentStation() {
         {!grantState ? (
           <form
             onSubmit={handleRedeemPairing}
-            className="rounded-xl border border-white/[0.08] bg-[#121214] p-4 space-y-3.5"
+            className="rounded-xl border border-line-tint/[0.08] bg-card p-4 space-y-3.5"
           >
             <div>
               <label
                 htmlFor="enroll-station-id"
-                className="mb-1 block text-xs font-medium text-zinc-300"
+                className="mb-1 block text-xs font-medium text-secondary-foreground"
               >
                 Mã trạm tại quầy
               </label>
@@ -874,14 +876,14 @@ export function PhoneFaceEnrollmentStation() {
                   setGrantState(readStoredGrant(next.trim()));
                 }}
                 disabled={pairingBusy}
-                className="h-10 w-full rounded-lg border border-white/10 bg-[#18181B] px-3 font-mono text-sm text-white focus:border-[#FF5500] focus:outline-none"
+                className="h-10 w-full rounded-lg border border-line-tint/10 bg-muted px-3 font-mono text-sm text-foreground focus:border-primary focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="enroll-pairing-code"
-                className="mb-1 block text-xs font-medium text-zinc-300"
+                className="mb-1 block text-xs font-medium text-secondary-foreground"
               >
                 Mã ghép nối từ màn hình quầy
               </label>
@@ -897,7 +899,7 @@ export function PhoneFaceEnrollmentStation() {
                 onChange={(e) => setPairingCode(e.target.value.toUpperCase())}
                 placeholder="VD: ABCD-EFGH-JKLM-NPQR"
                 disabled={pairingBusy}
-                className="h-12 w-full rounded-lg border border-white/15 bg-[#18181B] px-3.5 text-center font-mono text-base font-bold tracking-[0.14em] text-white uppercase tabular-nums placeholder:tracking-normal placeholder:text-zinc-500 focus:border-[#FF5500] focus:outline-none"
+                className="h-12 w-full rounded-lg border border-line-tint/15 bg-muted px-3.5 text-center font-mono text-base font-bold tracking-[0.14em] text-foreground uppercase tabular-nums placeholder:tracking-normal placeholder:text-subtle-foreground focus:border-primary focus:outline-none"
               />
             </div>
 
@@ -908,7 +910,7 @@ export function PhoneFaceEnrollmentStation() {
                 pairingCode.replace(/[^A-Za-z0-9]/g, '').length <
                   CAMERA_STATION_V2_RULES.pairingCodeMinLength
               }
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#FF5500] px-4 text-sm font-semibold text-white hover:bg-[#E64D00] disabled:opacity-50"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
             >
               <Smartphone className="h-4 w-4" />
               {pairingBusy ? 'Đang ghép nối…' : 'Ghép nối điện thoại'}
@@ -916,14 +918,14 @@ export function PhoneFaceEnrollmentStation() {
           </form>
         ) : !activeCapture ? (
           /* Đã ghép nối nhưng đang chờ quầy mở phiên chụp */
-          <section className="rounded-xl border border-white/[0.08] bg-[#121214] p-5 space-y-4">
+          <section className="rounded-xl border border-line-tint/[0.08] bg-card p-5 space-y-4">
             {completedUpload ? (
               <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-400">
+                <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-status-success">
                   <Check className="h-4 w-4" />
                   Đã hoàn tất gửi {completedUpload.acceptedSampleCount} ảnh mẫu
                 </div>
-                <p className="text-xs leading-relaxed text-zinc-300">
+                <p className="text-xs leading-relaxed text-secondary-foreground">
                   {completedUpload.outcome === 'ENROLLED_ACTIVE'
                     ? 'Ảnh khuôn mặt mới đã được cập nhật cho hội viên. Bạn có thể đặt điện thoại xuống hoặc chờ lượt tiếp theo.'
                     : 'Mẫu khuôn mặt đã sẵn sàng trên màn hình quầy. Lễ tân bấm Hoàn tất đăng ký trên máy tính để kích hoạt thẻ.'}
@@ -931,10 +933,10 @@ export function PhoneFaceEnrollmentStation() {
               </div>
             ) : (
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-foreground">
                   Đang chờ quầy lễ tân mở phiên chụp
                 </p>
-                <p className="text-xs leading-relaxed text-zinc-400">
+                <p className="text-xs leading-relaxed text-muted-foreground">
                   Trên máy tính quầy, tích xác nhận đồng ý của hội viên và bấm
                   Mở phiên chụp 3 góc.
                 </p>
@@ -944,9 +946,9 @@ export function PhoneFaceEnrollmentStation() {
             <button
               type="button"
               onClick={() => void syncHeartbeat()}
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-[#18181B] px-3 text-xs font-semibold text-zinc-200 hover:border-white/25 hover:text-white"
+              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-line-tint/10 bg-muted px-3 text-xs font-semibold text-secondary-foreground hover:border-line-tint/25 hover:text-foreground"
             >
-              <RefreshCw className="h-3.5 w-3.5 text-[#FF5500]" />
+              <RefreshCw className="h-3.5 w-3.5 text-primary" />
               Kiểm tra phiên chụp ngay
             </button>
           </section>
@@ -954,7 +956,7 @@ export function PhoneFaceEnrollmentStation() {
           /* Phiên chụp đang mở: Hướng dẫn chụp 3 góc khuôn mặt */
           <section className="space-y-3">
             {/* Thanh 3 bước góc chụp */}
-            <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/[0.08] bg-[#121214] p-1.5">
+            <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-line-tint/[0.08] bg-card p-1.5">
               {PHONE_CAPTURE_POSE_STEPS.map((step, idx) => {
                 const captured = samples[idx];
                 const isSelected = selectedStepIdx === idx;
@@ -967,10 +969,10 @@ export function PhoneFaceEnrollmentStation() {
                     className={cn(
                       'flex flex-col items-center rounded-lg px-2 py-2 text-center transition-colors',
                       isSelected
-                        ? 'bg-[#FF5500] text-white'
+                        ? 'bg-primary text-primary-foreground'
                         : captured
-                          ? 'bg-emerald-500/15 text-emerald-300'
-                          : 'bg-[#18181B] text-zinc-400',
+                          ? 'bg-emerald-500/15 text-status-success'
+                          : 'bg-muted text-muted-foreground',
                     )}
                   >
                     <span className="font-mono text-[11px] font-bold tabular-nums">
@@ -987,7 +989,7 @@ export function PhoneFaceEnrollmentStation() {
             </div>
 
             {/* Khung camera trước tỷ lệ chân dung 3:4 */}
-            <div className="relative mx-auto aspect-[3/4] w-full max-w-[340px] overflow-hidden rounded-2xl border border-white/15 bg-[#121214]">
+            <div className="theme-inverse relative mx-auto aspect-[3/4] w-full max-w-[340px] overflow-hidden rounded-2xl border border-line-tint/15 bg-card">
               {cameraOpen ? (
                 <>
                   <video
@@ -1007,7 +1009,7 @@ export function PhoneFaceEnrollmentStation() {
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                     <svg
                       viewBox="0 0 120 160"
-                      className="h-full w-full text-white/35"
+                      className="h-full w-full text-foreground/35"
                       fill="none"
                       stroke="currentColor"
                       strokeWidth="1.4"
@@ -1024,8 +1026,8 @@ export function PhoneFaceEnrollmentStation() {
                       className={cn(
                         'inline-flex h-8 w-8 items-center justify-center rounded-lg border backdrop-blur-sm',
                         mirrorPreview
-                          ? 'border-[#FF5500]/60 bg-black/60 text-[#FF5500]'
-                          : 'border-white/20 bg-black/60 text-zinc-300',
+                          ? 'border-primary/60 bg-black/60 text-primary'
+                          : 'border-line-tint/20 bg-black/60 text-secondary-foreground',
                       )}
                     >
                       <FlipHorizontal className="h-4 w-4" />
@@ -1033,7 +1035,7 @@ export function PhoneFaceEnrollmentStation() {
                   </div>
                   {!videoFrameReady && (
                     <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
-                      <span className="rounded-full bg-black/80 px-3 py-1 text-xs text-zinc-200">
+                      <span className="rounded-full bg-black/80 px-3 py-1 text-xs text-secondary-foreground">
                         Đang khởi động ống kính trước…
                       </span>
                     </div>
@@ -1048,14 +1050,14 @@ export function PhoneFaceEnrollmentStation() {
                 />
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-                  <Camera className="h-9 w-9 text-[#FF5500]" />
-                  <p className="text-xs leading-relaxed text-zinc-300">
+                  <Camera className="h-9 w-9 text-primary" />
+                  <p className="text-xs leading-relaxed text-secondary-foreground">
                     Bấm mở camera trước để chụp 3 góc khuôn mặt cho hội viên.
                   </p>
                   <button
                     type="button"
                     onClick={() => void openFrontCamera()}
-                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#FF5500] px-5 text-sm font-semibold text-white hover:bg-[#E64D00]"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
                   >
                     <Camera className="h-4 w-4" />
                     Mở camera trước
@@ -1069,35 +1071,35 @@ export function PhoneFaceEnrollmentStation() {
                 role="alert"
                 className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 space-y-2"
               >
-                <p className="text-xs font-semibold text-amber-200">
+                <p className="text-xs font-semibold text-status-warning">
                   {cameraAccessError.title}
                 </p>
-                <p className="text-xs leading-relaxed text-amber-100/90">
+                <p className="text-xs leading-relaxed text-status-warning/90">
                   {cameraAccessError.guidance}
                 </p>
                 <button
                   type="button"
                   onClick={() => void openFrontCamera()}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-amber-400/40 bg-[#18181B] px-3 text-xs font-semibold text-white"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-amber-400/40 bg-muted px-3 text-xs font-semibold text-foreground"
                 >
-                  <RotateCcw className="h-3.5 w-3.5 text-[#FF5500]" />
+                  <RotateCcw className="h-3.5 w-3.5 text-primary" />
                   Mở lại camera
                 </button>
               </div>
             )}
 
             {/* Hướng dẫn góc chụp hiện tại + nút bấm chụp */}
-            <div className="rounded-xl border border-white/[0.08] bg-[#121214] p-3.5 space-y-3">
+            <div className="rounded-xl border border-line-tint/[0.08] bg-card p-3.5 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-white">
+                  <p className="text-xs font-semibold text-foreground">
                     Góc {currentPoseStep.ordinal}/3: {currentPoseStep.label}
                   </p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                     {currentPoseStep.instruction}
                   </p>
                 </div>
-                <span className="shrink-0 font-mono text-xs text-zinc-400 tabular-nums">
+                <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
                   {readySamples.length}/3 mẫu
                 </span>
               </div>
@@ -1108,7 +1110,7 @@ export function PhoneFaceEnrollmentStation() {
                     type="button"
                     disabled={!videoFrameReady || capturingSample || submitting}
                     onClick={() => void handleCaptureCurrentPose()}
-                    className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#FF5500] px-4 text-sm font-semibold text-white hover:bg-[#E64D00] disabled:opacity-50"
+                    className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
                   >
                     <Camera className="h-4 w-4" />
                     {capturingSample
@@ -1122,9 +1124,9 @@ export function PhoneFaceEnrollmentStation() {
                     type="button"
                     disabled={submitting}
                     onClick={() => void openFrontCamera()}
-                    className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#18181B] px-4 text-sm font-semibold text-white hover:border-[#FF5500] disabled:opacity-50"
+                    className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-line-tint/15 bg-muted px-4 text-sm font-semibold text-foreground hover:border-primary disabled:opacity-50"
                   >
-                    <Camera className="h-4 w-4 text-[#FF5500]" />
+                    <Camera className="h-4 w-4 text-primary" />
                     Mở camera chụp tiếp
                   </button>
                 )}
@@ -1135,9 +1137,9 @@ export function PhoneFaceEnrollmentStation() {
                     disabled={submitting || capturingSample}
                     onClick={clearSamplesAndUrls}
                     aria-label="Xoá cả 3 mẫu để chụp lại từ đầu"
-                    className="inline-flex h-11 items-center justify-center rounded-xl border border-white/10 bg-[#18181B] px-3 text-xs font-medium text-zinc-300 hover:text-white disabled:opacity-50"
+                    className="inline-flex h-11 items-center justify-center rounded-xl border border-line-tint/10 bg-muted px-3 text-xs font-medium text-secondary-foreground hover:text-foreground disabled:opacity-50"
                   >
-                    <Trash2 className="h-4 w-4 text-red-400" />
+                    <Trash2 className="h-4 w-4 text-status-danger" />
                   </button>
                 )}
               </div>
@@ -1150,9 +1152,9 @@ export function PhoneFaceEnrollmentStation() {
                 return (
                   <div
                     key={step.pose}
-                    className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#121214]"
+                    className="overflow-hidden rounded-xl border border-line-tint/[0.08] bg-card"
                   >
-                    <div className="aspect-[3/4] w-full bg-[#18181B]">
+                    <div className="aspect-[3/4] w-full bg-muted">
                       {item ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -1161,13 +1163,13 @@ export function PhoneFaceEnrollmentStation() {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center px-2 text-center text-[11px] text-zinc-500">
+                        <div className="flex h-full items-center justify-center px-2 text-center text-[11px] text-subtle-foreground">
                           Chưa chụp
                         </div>
                       )}
                     </div>
                     <div className="flex items-center justify-between px-2 py-1.5 text-[11px]">
-                      <span className="font-mono text-zinc-400 tabular-nums">
+                      <span className="font-mono text-muted-foreground tabular-nums">
                         {item
                           ? formatBytesCompact(item.byteLength)
                           : `Góc ${step.ordinal}`}
@@ -1177,7 +1179,7 @@ export function PhoneFaceEnrollmentStation() {
                           type="button"
                           disabled={submitting}
                           onClick={() => handleRetakeSlot(idx)}
-                          className="font-semibold text-[#FF5500] hover:underline disabled:opacity-50"
+                          className="font-semibold text-primary hover:underline disabled:opacity-50"
                         >
                           Chụp lại
                         </button>
@@ -1193,7 +1195,7 @@ export function PhoneFaceEnrollmentStation() {
               type="button"
               disabled={!allThreeCaptured || submitting}
               onClick={() => void handleSubmitEnrollment()}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FF5500] px-5 text-sm font-semibold text-white hover:bg-[#E64D00] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Send className="h-4 w-4" />
               {submitting

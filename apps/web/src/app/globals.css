@@ -5,120 +5,145 @@
 @custom-variant dark (&:is(.dark *));
 @source '../../../../packages/ui/src';
 
-/* ==========================================================================
-   AURA GYM DESIGN TOKENS (Inspired by Fitcore Athletic Dark & Fiery Orange)
-   - Brand Primary: #FF5500 -> oklch(0.666 0.225 36.5)
-   - Dark Pitch Background: #09090B -> oklch(0.115 0.005 285)
-   - Dark Surface / Card: #121214 -> oklch(0.165 0.006 285)
-   - Hairline Border (Dark): #27272A -> oklch(0.27 0.008 285)
-   ========================================================================== */
-
-:root {
-  color-scheme: light;
-  --background: oklch(0.985 0 0); /* #FAFAFA */
-  --foreground: oklch(0.115 0.005 285); /* #09090B */
-  --card: oklch(1 0 0); /* #FFFFFF */
-  --card-foreground: oklch(0.115 0.005 285);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.115 0.005 285);
-
-  /* Brand Primary: Fiery Athletic Orange (#FF5500) */
-  --primary: oklch(0.666 0.225 36.5);
-  --primary-foreground: oklch(0.985 0 0);
-
-  /* Secondary & Surface Accents */
-  --secondary: oklch(0.955 0.005 285); /* #F4F4F5 */
-  --secondary-foreground: oklch(0.165 0.006 285);
-  --muted: oklch(0.955 0.005 285);
-  --muted-foreground: oklch(0.52 0.012 285); /* #71717A */
-  --accent: oklch(0.96 0.03 36.5); /* Soft Orange Tint */
-  --accent-foreground: oklch(0.55 0.21 36.5);
-
-  /* Semantic Status Colors */
-  --success: oklch(0.696 0.17 162.48); /* #10B981 - ACTIVE / PAID */
-  --success-foreground: oklch(0.985 0 0);
-  --warning: oklch(
-    0.769 0.188 70.08
-  ); /* #F59E0B - UPCOMING / RESERVED / SUSPENDED */
-  --warning-foreground: oklch(0.145 0 0);
-  --destructive: oklch(
-    0.637 0.237 25.33
-  ); /* #EF4444 - CANCELLED / EXPIRED / NO_SHOW */
-
-  /* Borders & Focus Ring */
-  --border: oklch(0.9 0.006 285); /* #E4E4E7 */
-  --input: oklch(0.9 0.006 285);
-  --ring: oklch(0.666 0.225 36.5); /* Orange Focus Ring */
-
-  /* Analytics & Charts Palette */
-  --chart-1: oklch(0.666 0.225 36.5); /* Primary Orange #FF5500 */
-  --chart-2: oklch(0.75 0.18 55); /* Warm Amber #FF8A00 */
-  --chart-3: oklch(0.696 0.17 162.48); /* Emerald #10B981 */
-  --chart-4: oklch(0.62 0.19 255); /* Electric Blue #3B82F6 */
-  --chart-5: oklch(0.52 0.012 285); /* Neutral Zinc #71717A */
-
-  --radius: 0.75rem; /* 12px card radius */
-
-  /* Sidebar Tokens */
-  --sidebar: oklch(0.115 0.005 285); /* Dark Sidebar by default */
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.666 0.225 36.5);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.2 0.008 285);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.27 0.008 285);
-  --sidebar-ring: oklch(0.666 0.225 36.5);
+/* Native option menus must not inherit the compact trigger's transparent text.
+   Give them their own opaque foreground and surface in both appearances. */
+select option,
+select optgroup {
+  color: var(--popover-foreground);
+  background-color: var(--popover);
 }
 
-.dark {
+/* Appearance tokens: components use roles rather than fixed light/dark colors. */
+:root {
+  color-scheme: light;
+  --radius: 0.75rem;
+  --success-foreground: #ffffff;
+  --warning-foreground: #ffffff;
+  --background: #f7f7f8;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --surface: #ffffff;
+  --input-surface: #f4f4f6;
+  --surface-hover: #e9e9ee;
+  --selected-surface: #ffffff;
+  --selected-border: #d4d4dc;
+  --selected-shadow: 0 1px 3px rgb(24 24 27 / 0.08);
+  --secondary: #eeeef1;
+  --secondary-foreground: #3f3f46;
+  --muted: #f0f0f3;
+  --muted-foreground: #52525b;
+  --subtle-foreground: #64646e;
+  --line-tint: #18181b;
+  --border: #dedee4;
+  --input: #d4d4dc;
+  --brand: #ff5500;
+  --primary: #c43d00;
+  --primary-hover: #a83200;
+  --primary-foreground: #ffffff;
+  --ring: #c43d00;
+  --accent: #fff0e8;
+  --accent-foreground: #9a3412;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --status-success: #047857;
+  --status-danger: #b91c1c;
+  --status-warning: #92400e;
+  --status-info: #1d4ed8;
+  --status-accent: #6d28d9;
+  --success: #047857;
+  --warning: #92400e;
+  --chart-1: #ff5500;
+  --chart-2: #a16207;
+  --chart-3: #047857;
+  --chart-4: #1d4ed8;
+  --chart-5: #52525b;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #18181b;
+  --sidebar-border: #dedee4;
+  --sidebar-primary: #fff0e8;
+  --sidebar-primary-foreground: #9a3412;
+  --sidebar-accent: #f0f0f3;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-ring: #c43d00;
+  --sidebar-active-shadow: none;
+  --elevation-shadow: rgb(24 24 27 / 0.14);
+}
+.dark,
+.theme-inverse {
   color-scheme: dark;
-  --background: oklch(0.115 0.005 285); /* #09090B - Deep Pitch Black */
-  --foreground: oklch(0.985 0 0); /* #FAFAFA - Pure Crisp White */
-  --card: oklch(0.165 0.006 285); /* #121214 - Dark Charcoal Surface */
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.165 0.006 285);
-  --popover-foreground: oklch(0.985 0 0);
-
-  /* Brand Primary: Fiery Athletic Orange (#FF5500) */
-  --primary: oklch(0.666 0.225 36.5);
-  --primary-foreground: oklch(0.985 0 0);
-
-  /* Secondary & Muted Dark Surfaces */
-  --secondary: oklch(0.22 0.008 285); /* #18181B */
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.22 0.008 285);
-  --muted-foreground: oklch(0.705 0.012 285); /* #A1A1AA */
-  --accent: oklch(0.25 0.04 36.5);
-  --accent-foreground: oklch(0.985 0 0);
-
-  /* Semantic Status Colors */
-  --success: oklch(0.696 0.17 162.48);
-  --success-foreground: oklch(0.985 0 0);
-  --warning: oklch(0.769 0.188 70.08);
-  --warning-foreground: oklch(0.145 0 0);
-  --destructive: oklch(0.65 0.22 25);
-
-  /* Hairline Borders (#27272A) & Orange Ring */
-  --border: oklch(0.27 0.008 285);
-  --input: oklch(0.27 0.008 285);
-  --ring: oklch(0.666 0.225 36.5);
-
-  /* Analytics & Charts Palette */
-  --chart-1: oklch(0.666 0.225 36.5);
-  --chart-2: oklch(0.75 0.18 55);
-  --chart-3: oklch(0.696 0.17 162.48);
-  --chart-4: oklch(0.62 0.19 255);
-  --chart-5: oklch(0.705 0.012 285);
-
-  /* Sidebar Tokens */
-  --sidebar: oklch(0.14 0.006 285);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.666 0.225 36.5);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.22 0.008 285);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.27 0.008 285);
-  --sidebar-ring: oklch(0.666 0.225 36.5);
+  --success-foreground: #09090b;
+  --warning-foreground: #09090b;
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #121214;
+  --card-foreground: #fafafa;
+  --popover: #18181b;
+  --popover-foreground: #fafafa;
+  --surface: #141418;
+  --input-surface: #0e0e11;
+  --surface-hover: #252529;
+  --selected-surface: #252529;
+  --selected-border: transparent;
+  --selected-shadow: 0 0 #0000;
+  --secondary: #18181b;
+  --secondary-foreground: #d4d4d8;
+  --muted: #18181c;
+  --muted-foreground: #a1a1aa;
+  --subtle-foreground: #8b8b95;
+  --line-tint: #ffffff;
+  --border: #2b2b32;
+  --input: #3f3f46;
+  --brand: #ff5500;
+  --primary: #ff5500;
+  --primary-hover: #ff7029;
+  --primary-foreground: #09090b;
+  --ring: #ff5500;
+  --accent: #3b2119;
+  --accent-foreground: #ff9b68;
+  --destructive: #fb7185;
+  --destructive-foreground: #09090b;
+  --status-success: #34d399;
+  --status-danger: #fb7185;
+  --status-warning: #fbbf24;
+  --status-info: #60a5fa;
+  --status-accent: #c4b5fd;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --chart-1: #ff5500;
+  --chart-2: #fbbf24;
+  --chart-3: #34d399;
+  --chart-4: #60a5fa;
+  --chart-5: #a1a1aa;
+  --sidebar: #111114;
+  --sidebar-foreground: #fafafa;
+  --sidebar-border: #2b2b32;
+  --sidebar-primary: #ff5500;
+  --sidebar-primary-foreground: #09090b;
+  --sidebar-accent: #252529;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-ring: #ff5500;
+  --sidebar-active-shadow: 0 6px 20px rgb(255 85 0 / 0.3);
+  --elevation-shadow: rgb(0 0 0 / 0.45);
+}
+@theme inline {
+  --color-brand: var(--brand);
+  --color-surface: var(--surface);
+  --color-input-surface: var(--input-surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-line-tint: var(--line-tint);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-status-success: var(--status-success);
+  --color-status-danger: var(--status-danger);
+  --color-status-warning: var(--status-warning);
+  --color-status-info: var(--status-info);
+  --color-status-accent: var(--status-accent);
+  --shadow-xl: 0 12px 32px -8px var(--elevation-shadow);
+  --shadow-2xl: 0 24px 60px -16px var(--elevation-shadow);
 }
 
 @theme inline {
@@ -190,7 +215,7 @@ textarea,
 
 ::selection {
   background-color: oklch(0.666 0.225 36.5 / 0.28);
-  color: oklch(0.985 0 0);
+  color: var(--foreground);
 }
 
 table,
@@ -203,7 +228,7 @@ time,
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: oklch(0.27 0.008 285) transparent;
+  scrollbar-color: var(--input) transparent;
 }
 
 @layer base {
@@ -248,4 +273,58 @@ time,
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+@media print {
+  :root,
+  .dark {
+    color-scheme: light;
+    --background: #fff;
+    --foreground: #18181b;
+    --card: #fff;
+    --surface: #fff;
+    --muted: #f4f4f5;
+    --muted-foreground: #52525b;
+    --subtle-foreground: #52525b;
+    --secondary-foreground: #3f3f46;
+    --border: #d4d4d8;
+    --line-tint: #18181b;
+  }
+  body {
+    background: white !important;
+    color: #18181b !important;
+  }
+  body:has([data-print-receipt])
+    :is(header, aside, nav, button, [data-slot='toast']) {
+    display: none !important;
+  }
+  body:has([data-print-receipt]) main {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body:has([data-print-receipt]) main > section > :not([data-print-receipt]) {
+    display: none !important;
+  }
+  [data-print-receipt] {
+    break-inside: avoid;
+    border: 0;
+    box-shadow: none;
+  }
+}
+
+/* Shared neutral selection for segmented controls in either appearance. */
+@utility selection-active {
+  background-color: var(--selected-surface);
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow:
+    inset 0 0 0 1px var(--selected-border),
+    var(--selected-shadow);
+}
+
+/* Navigation has a softer selection in light appearance. */
+@utility sidebar-active {
+  background-color: var(--sidebar-primary);
+  color: var(--sidebar-primary-foreground);
+  box-shadow: var(--sidebar-active-shadow);
 }

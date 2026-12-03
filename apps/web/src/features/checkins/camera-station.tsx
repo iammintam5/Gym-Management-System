@@ -1,4 +1,5 @@
 'use client';
+import { ThemeSelect } from '@/components/shared/theme-select';
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -17,41 +18,44 @@ export function CameraStation() {
 
   return (
     <main
-      className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#09090B] px-5 text-white"
+      className="flex min-h-[100dvh] flex-col items-center justify-center bg-background px-5 text-foreground"
       style={{
         paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
         paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
       }}
     >
-      <div className="w-full max-w-md space-y-4 rounded-xl border border-white/10 bg-[#121216] p-5">
+      <div className="mb-4">
+        <ThemeSelect compact />
+      </div>
+      <div className="w-full max-w-md space-y-4 rounded-xl border border-line-tint/10 bg-card p-5">
         <div className="flex items-center gap-2.5">
-          <Smartphone className="h-5 w-5 text-[#FF5500]" />
-          <h1 className="font-display text-xl font-bold uppercase tracking-tight text-white">
+          <Smartphone className="h-5 w-5 text-primary" />
+          <h1 className="font-display text-xl font-bold uppercase tracking-tight text-foreground">
             Trạm camera đã chuyển sang ghép nối điện thoại
           </h1>
         </div>
 
-        <p className="text-sm leading-relaxed text-zinc-300">
+        <p className="text-sm leading-relaxed text-secondary-foreground">
           Trạm camera trình duyệt cũ đã ngừng sử dụng để bảo vệ dữ liệu ảnh hội
           viên. Vui lòng mở trạm quét tự động và nhập mã ghép nối từ màn hình lễ
           tân.
         </p>
 
-        <p className="font-mono text-xs text-zinc-400 tabular-nums">
+        <p className="font-mono text-xs text-muted-foreground tabular-nums">
           Mã trạm: {stationId}
         </p>
 
         <div className="flex flex-col gap-2.5 pt-1 sm:flex-row">
           <Link
             href={scanHref}
-            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-[#FF5500] px-4 text-sm font-semibold text-white hover:bg-[#E64D00]"
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
           >
             Mở trạm quét ra vào
             <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
             href={enrollHref}
-            className="inline-flex h-11 items-center justify-center rounded-lg border border-white/15 bg-[#18181D] px-4 text-sm font-medium text-zinc-200 hover:text-white"
+            className="inline-flex h-11 items-center justify-center rounded-lg border border-line-tint/15 bg-muted px-4 text-sm font-medium text-secondary-foreground hover:text-foreground"
           >
             Chụp mẫu đăng ký
           </Link>

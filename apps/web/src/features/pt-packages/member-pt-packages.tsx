@@ -80,19 +80,19 @@ export function MemberPtPackages({
   return (
     <details
       aria-label="Lịch sử PT của hội viên"
-      className="mt-6 border-t border-white/10 pt-5"
+      className="mt-6 border-t border-line-tint/10 pt-5"
     >
-      <summary className="cursor-pointer text-sm font-semibold text-zinc-400">
+      <summary className="cursor-pointer text-sm font-semibold text-muted-foreground">
         PT 1–1 · Dữ liệu cũ
       </summary>
-      <p className="mt-2 text-xs text-zinc-500">
+      <p className="mt-2 text-xs text-subtle-foreground">
         Giữ để đối chiếu quyền lợi và biên lai đã phát sinh. Không tiếp tục bán
         hoặc đặt lịch PT.
       </p>
       {loading ? (
-        <p className="py-4 text-sm text-zinc-400">Đang tải gói PT…</p>
+        <p className="py-4 text-sm text-muted-foreground">Đang tải gói PT…</p>
       ) : error ? (
-        <p role="alert" className="py-4 text-sm text-amber-300">
+        <p role="alert" className="py-4 text-sm text-status-warning">
           {error}{' '}
           <button
             className="underline"
@@ -103,18 +103,18 @@ export function MemberPtPackages({
           </button>
         </p>
       ) : !data?.data.length ? (
-        <p className="py-4 text-sm text-zinc-400">Chưa có gói PT.</p>
+        <p className="py-4 text-sm text-muted-foreground">Chưa có gói PT.</p>
       ) : (
         <>
-          <div className="divide-y divide-white/5">
+          <div className="divide-y divide-line-tint/5">
             {data.data.map((purchase) => (
               <article key={purchase.id} className="py-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="text-sm font-medium text-white">
+                    <h3 className="text-sm font-medium text-foreground">
                       {purchase.packageNameSnapshot}
                     </h3>
-                    <p className="mt-1 text-xs text-zinc-500">
+                    <p className="mt-1 text-xs text-subtle-foreground">
                       {purchase.origin === PtPurchaseOrigin.LEGACY_BUNDLED
                         ? 'Quyền PT từ gói Gym cũ'
                         : date.format(new Date(purchase.createdAt)) +
@@ -122,29 +122,33 @@ export function MemberPtPackages({
                           formatVnd(purchase.agreedPrice ?? 0)}
                     </p>
                   </div>
-                  <span className="shrink-0 text-xs text-zinc-400">
+                  <span className="shrink-0 text-xs text-muted-foreground">
                     {statusLabels[purchase.effectiveStatus]}
                   </span>
                 </div>
                 <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs tabular-nums">
                   <div className="flex gap-2">
-                    <dt className="text-zinc-500">Còn lại</dt>
-                    <dd className="font-medium text-white">
+                    <dt className="text-subtle-foreground">Còn lại</dt>
+                    <dd className="font-medium text-foreground">
                       {purchase.remaining ?? 'Không giới hạn'}
                     </dd>
                   </div>
                   <div className="flex gap-2">
-                    <dt className="text-zinc-500">Đang giữ</dt>
-                    <dd className="text-zinc-300">{purchase.reserved}</dd>
+                    <dt className="text-subtle-foreground">Đang giữ</dt>
+                    <dd className="text-secondary-foreground">
+                      {purchase.reserved}
+                    </dd>
                   </div>
                   <div className="flex gap-2">
-                    <dt className="text-zinc-500">Đã dùng</dt>
-                    <dd className="text-zinc-300">{purchase.used}</dd>
+                    <dt className="text-subtle-foreground">Đã dùng</dt>
+                    <dd className="text-secondary-foreground">
+                      {purchase.used}
+                    </dd>
                   </div>
                 </dl>
                 {purchase.originalStartDate &&
                   Date.parse(purchase.originalStartDate) > asOf && (
-                    <p className="mt-2 text-xs text-zinc-500">
+                    <p className="mt-2 text-xs text-subtle-foreground">
                       Bắt đầu{' '}
                       {date.format(new Date(purchase.originalStartDate))}
                     </p>
@@ -155,7 +159,7 @@ export function MemberPtPackages({
                     <button
                       type="button"
                       onClick={() => onReceipt(purchase.paymentId!)}
-                      className="mt-3 text-xs text-zinc-400 underline hover:text-white"
+                      className="mt-3 text-xs text-muted-foreground underline hover:text-foreground"
                     >
                       Xem biên lai
                     </button>

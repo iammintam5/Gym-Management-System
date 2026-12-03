@@ -124,10 +124,10 @@ export function ConfirmDialog({
             onClick={onConfirm}
             disabled={isSubmitting}
             className={cn(
-              'rounded-xl px-4 py-2 text-xs font-semibold text-white transition-colors disabled:opacity-50',
+              'rounded-xl px-4 py-2 text-xs font-semibold text-foreground transition-colors disabled:opacity-50',
               destructive
                 ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-[#FF5500] hover:bg-[#E64D00]',
+                : 'bg-primary hover:bg-primary-hover',
             )}
           >
             {isSubmitting ? 'Đang xử lý...' : confirmLabel}
@@ -138,7 +138,7 @@ export function ConfirmDialog({
       <div className="space-y-3">
         <div className="flex items-start gap-3">
           {destructive && (
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-status-danger">
               <AlertTriangle className="size-5" />
             </div>
           )}

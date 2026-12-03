@@ -23,7 +23,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ref={ref}
           data-slot="select"
           className={cn(
-            'h-10 w-full appearance-none rounded-xl border border-border bg-background pr-9 pl-3.5 text-sm font-medium text-foreground transition-colors outline-none focus-visible:border-[#FF5500] focus-visible:ring-2 focus-visible:ring-[#FF5500]/20 disabled:cursor-not-allowed disabled:opacity-50',
+            'h-10 w-full appearance-none rounded-xl border border-border bg-background pr-9 pl-3.5 text-sm font-medium text-foreground transition-colors outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50',
             className,
           )}
           {...props}

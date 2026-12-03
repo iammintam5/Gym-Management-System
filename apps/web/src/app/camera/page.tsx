@@ -5,7 +5,9 @@ export default function CameraPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-8 text-sm text-zinc-400">Đang mở trạm camera…</div>
+        <div className="p-8 text-sm text-muted-foreground">
+          Đang mở trạm camera…
+        </div>
       }
     >
       <CameraStation />

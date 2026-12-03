@@ -8,7 +8,7 @@ export function FaceConflicts({
   if (!conflicts?.length) return null;
 
   return (
-    <ul className="mt-2 space-y-1 text-sm text-amber-200">
+    <ul className="mt-2 space-y-1 text-sm text-status-warning">
       {conflicts.map((member) => (
         <li key={member.memberId}>
           <a

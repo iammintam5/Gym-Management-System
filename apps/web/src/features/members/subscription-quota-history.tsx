@@ -73,12 +73,12 @@ export function SubscriptionQuotaHistory({ sub }: { sub: SubscriptionDetail }) {
         }
       }}
     >
-      <summary className="w-fit cursor-pointer py-2 text-xs text-zinc-400 hover:text-white">
+      <summary className="w-fit cursor-pointer py-2 text-xs text-muted-foreground hover:text-foreground">
         Lịch sử lượt tập
       </summary>
       {open && (
         <div className="mt-2">
-          <label className="flex items-center gap-3 text-xs text-zinc-400">
+          <label className="flex items-center gap-3 text-xs text-muted-foreground">
             Dịch vụ
             <select
               value={quotaId}
@@ -89,7 +89,7 @@ export function SubscriptionQuotaHistory({ sub }: { sub: SubscriptionDetail }) {
                 setPage(1);
                 setData(null);
               }}
-              className="min-h-9 min-w-0 rounded-lg border border-white/10 bg-[#141418] px-2 text-zinc-200"
+              className="min-h-9 min-w-0 rounded-lg border border-line-tint/10 bg-surface px-2 text-secondary-foreground"
             >
               {sub.quotas
                 .filter((quota) => quota.service !== 'PT')
@@ -100,11 +100,11 @@ export function SubscriptionQuotaHistory({ sub }: { sub: SubscriptionDetail }) {
                 ))}
             </select>
           </label>
-          <ul className="mt-2 divide-y divide-white/[0.06]">
+          <ul className="mt-2 divide-y divide-line-tint/[0.06]">
             {data?.data.map((row) => (
               <li key={row.id} className="py-3 text-xs">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="font-medium text-zinc-200">
+                  <span className="font-medium text-secondary-foreground">
                     {
                       {
                         RESERVE: 'Giữ chỗ',
@@ -114,7 +114,10 @@ export function SubscriptionQuotaHistory({ sub }: { sub: SubscriptionDetail }) {
                       }[row.type]
                     }
                   </span>
-                  <time className="text-zinc-500" dateTime={row.createdAt}>
+                  <time
+                    className="text-subtle-foreground"
+                    dateTime={row.createdAt}
+                  >
                     {new Date(row.createdAt).toLocaleString('vi-VN', {
                       timeZone: 'Asia/Ho_Chi_Minh',
                       dateStyle: 'short',
@@ -122,7 +125,7 @@ export function SubscriptionQuotaHistory({ sub }: { sub: SubscriptionDetail }) {
                     })}
                   </time>
                 </div>
-                <p className="mt-1 text-zinc-400">
+                <p className="mt-1 text-muted-foreground">
                   {[
                     row.allocatedDelta &&
                       `Được cấp ${row.allocatedDelta > 0 ? '+' : ''}${row.allocatedDelta} buổi`,
@@ -135,18 +138,20 @@ export function SubscriptionQuotaHistory({ sub }: { sub: SubscriptionDetail }) {
                     .join(' · ') || 'Không thay đổi số buổi'}
                 </p>
                 {row.reason && (
-                  <p className="mt-1 break-words text-zinc-500">{row.reason}</p>
+                  <p className="mt-1 break-words text-subtle-foreground">
+                    {row.reason}
+                  </p>
                 )}
               </li>
             ))}
           </ul>
           {loading && (
-            <p role="status" className="py-3 text-xs text-zinc-500">
+            <p role="status" className="py-3 text-xs text-subtle-foreground">
               Đang tải lịch sử…
             </p>
           )}
           {error && (
-            <div role="alert" className="py-3 text-xs text-amber-300">
+            <div role="alert" className="py-3 text-xs text-status-warning">
               <p>{error}</p>
               <button
                 type="button"
@@ -162,7 +167,7 @@ export function SubscriptionQuotaHistory({ sub }: { sub: SubscriptionDetail }) {
             </div>
           )}
           {!loading && !error && data?.data.length === 0 && (
-            <p className="py-3 text-xs text-zinc-500">
+            <p className="py-3 text-xs text-subtle-foreground">
               Chưa có biến động lượt tập.
             </p>
           )}
@@ -177,7 +182,7 @@ export function SubscriptionQuotaHistory({ sub }: { sub: SubscriptionDetail }) {
                   setError('');
                   setPage((value) => value + 1);
                 }}
-                className="min-h-9 text-xs text-zinc-300 hover:text-white"
+                className="min-h-9 text-xs text-secondary-foreground hover:text-foreground"
               >
                 Tải thêm lịch sử
               </button>

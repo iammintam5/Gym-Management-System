@@ -1,4 +1,5 @@
 'use client';
+import { ThemeSelect } from '@/components/shared/theme-select';
 
 import { openCameraStream } from '@/lib/camera-stream';
 import { withStationDeadline, createStationPoller } from './station-polling';
@@ -933,7 +934,7 @@ export function PhoneFaceScanStation() {
 
   if (!isHydrated) {
     return (
-      <main className="flex min-h-[100dvh] items-center justify-center bg-[#09090B] p-6 text-sm text-zinc-400">
+      <main className="flex min-h-[100dvh] items-center justify-center bg-background p-6 text-sm text-muted-foreground">
         Đang kiểm tra phiên đăng nhập…
       </main>
     );
@@ -942,23 +943,23 @@ export function PhoneFaceScanStation() {
   if (!isAuthenticated || !hasStaffRole) {
     return (
       <main
-        className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#09090B] px-5 text-white"
+        className="flex min-h-[100dvh] flex-col items-center justify-center bg-background px-5 text-foreground"
         style={{
           paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
           paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
         }}
       >
-        <div className="w-full max-w-sm space-y-4 rounded-xl border border-white/10 bg-[#121216] p-5">
-          <h1 className="font-display text-xl font-bold uppercase tracking-tight text-white">
+        <div className="w-full max-w-sm space-y-4 rounded-xl border border-line-tint/10 bg-card p-5">
+          <h1 className="font-display text-xl font-bold uppercase tracking-tight text-foreground">
             Trạm quét cửa vào
           </h1>
-          <p className="text-sm leading-relaxed text-zinc-300">
+          <p className="text-sm leading-relaxed text-secondary-foreground">
             Đăng nhập bằng tài khoản lễ tân hoặc quản trị trên điện thoại trước
             khi ghép nối với màn hình quầy.
           </p>
           <Link
             href={`/login?next=${encodeURIComponent(`/camera/scan?station=${stationId}`)}`}
-            className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#FF5500] px-4 text-sm font-semibold text-white hover:bg-[#E64D00]"
+            className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
           >
             Đăng nhập nhân sự
           </Link>
@@ -969,18 +970,18 @@ export function PhoneFaceScanStation() {
 
   return (
     <main
-      className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-[#09090B] px-4 text-white"
+      className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-background px-4 text-foreground"
       style={{
         paddingTop: 'max(0.875rem, env(safe-area-inset-top))',
         paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
       }}
     >
-      <header className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+      <header className="flex items-center justify-between gap-3 border-b border-line-tint/10 pb-3">
         <div className="min-w-0">
-          <h1 className="font-display text-lg font-bold uppercase tracking-tight text-white">
+          <h1 className="font-display text-lg font-bold uppercase tracking-tight text-foreground">
             Quét khuôn mặt ra vào
           </h1>
-          <p className="truncate font-mono text-xs text-zinc-400 tabular-nums">
+          <p className="truncate font-mono text-xs text-muted-foreground tabular-nums">
             Trạm: {grantState ? grantState.stationId : stationId}
           </p>
         </div>
@@ -989,32 +990,33 @@ export function PhoneFaceScanStation() {
           <button
             type="button"
             onClick={() => void handleDisconnectStation()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-[#16161B] px-3 text-xs font-medium text-zinc-200 hover:text-white"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-tint/15 bg-card px-3 text-xs font-medium text-secondary-foreground hover:text-foreground"
           >
-            <Link2Off className="h-3.5 w-3.5 text-zinc-400" />
+            <Link2Off className="h-3.5 w-3.5 text-muted-foreground" />
             Ngắt trạm
           </button>
         ) : (
           <Link
             href="/dashboard/staff"
-            className="inline-flex h-9 items-center rounded-lg border border-white/10 bg-[#16161B] px-3 text-xs font-medium text-zinc-300 hover:text-white"
+            className="inline-flex h-9 items-center rounded-lg border border-line-tint/10 bg-card px-3 text-xs font-medium text-secondary-foreground hover:text-foreground"
           >
             Về quầy
           </Link>
         )}
+        <ThemeSelect compact />
       </header>
 
       {errorMessage && (
         <div
           role="alert"
-          className="mt-3 rounded-lg border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-red-200"
+          className="mt-3 rounded-lg border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-status-danger"
         >
           {errorMessage}
         </div>
       )}
 
       {grantState && (
-        <p role="status" className="mt-2 text-xs text-zinc-400">
+        <p role="status" className="mt-2 text-xs text-muted-foreground">
           {connectionStatus === 'ONLINE'
             ? 'Đã kết nối với quầy'
             : connectionStatus === 'OFFLINE'
@@ -1025,7 +1027,7 @@ export function PhoneFaceScanStation() {
       {notice && !errorMessage && (
         <p
           role="status"
-          className="mt-3 rounded-lg border border-white/10 bg-[#141418] px-3.5 py-2 text-xs leading-relaxed text-zinc-200"
+          className="mt-3 rounded-lg border border-line-tint/10 bg-surface px-3.5 py-2 text-xs leading-relaxed text-secondary-foreground"
         >
           {notice}
         </p>
@@ -1034,13 +1036,13 @@ export function PhoneFaceScanStation() {
       {!grantState ? (
         <form
           onSubmit={(e) => void handleRedeemPairing(e)}
-          className="mt-5 space-y-4 rounded-xl border border-white/10 bg-[#121216] p-4"
+          className="mt-5 space-y-4 rounded-xl border border-line-tint/10 bg-card p-4"
         >
           <div className="space-y-1">
-            <h2 className="text-base font-semibold text-white">
+            <h2 className="text-base font-semibold text-foreground">
               Ghép nối điện thoại với quầy
             </h2>
-            <p className="text-xs leading-relaxed text-zinc-400">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               Lấy mã ghép nối quét ra vào trên màn hình lễ tân rồi nhập vào bên
               dưới.
             </p>
@@ -1049,7 +1051,7 @@ export function PhoneFaceScanStation() {
           <div className="space-y-1.5">
             <label
               htmlFor="scan-station-id"
-              className="block text-xs font-medium text-zinc-300"
+              className="block text-xs font-medium text-secondary-foreground"
             >
               Mã trạm tại quầy
             </label>
@@ -1060,14 +1062,14 @@ export function PhoneFaceScanStation() {
               maxLength={50}
               disabled={pairingBusy}
               onChange={(e) => setStationId(e.target.value)}
-              className="h-10 w-full rounded-lg border border-white/15 bg-[#09090B] px-3 font-mono text-sm text-white focus:border-[#FF5500] focus:outline-none"
+              className="h-10 w-full rounded-lg border border-line-tint/15 bg-background px-3 font-mono text-sm text-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="scan-pairing-code"
-              className="block text-xs font-medium text-zinc-300"
+              className="block text-xs font-medium text-secondary-foreground"
             >
               Mã ghép nối một lần
             </label>
@@ -1082,14 +1084,14 @@ export function PhoneFaceScanStation() {
               value={pairingCode}
               disabled={pairingBusy}
               onChange={(e) => setPairingCode(e.target.value.toUpperCase())}
-              className="h-11 w-full rounded-lg border border-white/15 bg-[#09090B] px-3 font-mono text-base tracking-[0.14em] text-white uppercase tabular-nums focus:border-[#FF5500] focus:outline-none"
+              className="h-11 w-full rounded-lg border border-line-tint/15 bg-background px-3 font-mono text-base tracking-[0.14em] text-foreground uppercase tabular-nums focus:border-primary focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={pairingBusy}
-            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#FF5500] px-4 text-sm font-semibold text-white hover:bg-[#E64D00] disabled:opacity-50"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
           >
             <Smartphone className="h-4 w-4" />
             {pairingBusy ? 'Đang xác nhận mã…' : 'Kết nối trạm quét'}
@@ -1100,7 +1102,7 @@ export function PhoneFaceScanStation() {
           {needsDeskReview && (
             <div
               role="alert"
-              className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100"
+              className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-status-warning"
             >
               <p>
                 Lượt quét trước bị gián đoạn và chưa rõ kết quả. Lễ tân cần đối
@@ -1108,7 +1110,7 @@ export function PhoneFaceScanStation() {
               </p>
               <button
                 type="button"
-                className="mt-2 rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold"
+                className="mt-2 rounded-lg border border-line-tint/20 px-3 py-2 text-xs font-semibold"
                 onClick={() => {
                   if (clearPhoneScanRecovery()) setNeedsDeskReview(false);
                 }}
@@ -1118,7 +1120,7 @@ export function PhoneFaceScanStation() {
             </div>
           )}
           {/* Khung xem trước camera dọc (không có nút check-in cho từng khách) */}
-          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-white/15 bg-black">
+          <div className="theme-inverse relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-line-tint/15 bg-black">
             <video
               ref={videoRef}
               autoPlay
@@ -1147,15 +1149,15 @@ export function PhoneFaceScanStation() {
                         ? 'border-red-400'
                         : scanStatus.phase === 'CHECKING' ||
                             scanStatus.phase === 'RETRYING_NETWORK'
-                          ? 'border-[#FF5500]'
-                          : 'border-white/55',
+                          ? 'border-primary'
+                          : 'border-line-tint/55',
                   )}
                 />
               </div>
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-                <CameraOff className="h-8 w-8 text-zinc-500" />
-                <p className="text-sm text-zinc-300">
+                <CameraOff className="h-8 w-8 text-subtle-foreground" />
+                <p className="text-sm text-secondary-foreground">
                   {cameraStarting
                     ? 'Cho phép camera khi Safari yêu cầu. Đang chờ hình…'
                     : 'Bấm bật camera một lần để tự động nhận diện hội viên ra vào.'}
@@ -1167,10 +1169,10 @@ export function PhoneFaceScanStation() {
           {cameraAccessError && (
             <div
               role="alert"
-              className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-100"
+              className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-3 text-xs leading-relaxed text-status-warning"
             >
               <p className="font-semibold">{cameraAccessError.title}</p>
-              <p className="mt-1 text-amber-200/90">
+              <p className="mt-1 text-status-warning/90">
                 {cameraAccessError.guidance}
               </p>
             </div>
@@ -1183,29 +1185,29 @@ export function PhoneFaceScanStation() {
             className={cn(
               'rounded-xl border px-3.5 py-3',
               scanStatus.phase === 'ACCEPTED'
-                ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-100'
+                ? 'border-emerald-500/40 bg-emerald-500/12 text-status-success'
                 : scanStatus.phase === 'REJECTED'
-                  ? 'border-red-500/40 bg-red-500/12 text-red-100'
-                  : 'border-white/10 bg-[#121216] text-zinc-100',
+                  ? 'border-red-500/40 bg-red-500/12 text-status-danger'
+                  : 'border-line-tint/10 bg-card text-foreground',
             )}
           >
             <div className="flex items-start gap-2.5">
               {scanStatus.phase === 'ACCEPTED' ? (
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-status-success" />
               ) : scanStatus.phase === 'REJECTED' ? (
-                <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
+                <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-status-danger" />
               ) : scanStatus.inFlight ? (
-                <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-[#FF5500]" />
+                <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-primary" />
               ) : (
                 <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
               )}
 
               <div className="min-w-0 flex-1">
                 {scanStatus.memberFullName && (
-                  <p className="truncate text-sm font-bold text-white">
+                  <p className="truncate text-sm font-bold text-foreground">
                     {scanStatus.memberFullName}{' '}
                     {scanStatus.memberCode ? (
-                      <span className="font-mono text-xs font-normal text-zinc-300 tabular-nums">
+                      <span className="font-mono text-xs font-normal text-secondary-foreground tabular-nums">
                         ({scanStatus.memberCode})
                       </span>
                     ) : null}
@@ -1215,10 +1217,10 @@ export function PhoneFaceScanStation() {
                   className={cn(
                     'text-xs leading-relaxed',
                     scanStatus.checkinStatus === CheckinStatus.ACCEPTED
-                      ? 'text-emerald-200'
+                      ? 'text-status-success'
                       : scanStatus.checkinStatus === CheckinStatus.REJECTED
-                        ? 'text-red-200'
-                        : 'text-zinc-200',
+                        ? 'text-status-danger'
+                        : 'text-secondary-foreground',
                   )}
                 >
                   {scanStatus.message}
@@ -1233,7 +1235,7 @@ export function PhoneFaceScanStation() {
                         onClick={() =>
                           void loopControllerRef.current?.retryUnresolvedOperation()
                         }
-                        className="inline-flex h-9 items-center justify-center rounded-lg bg-[#FF5500] px-3 text-xs font-semibold text-white hover:bg-[#E64D00] disabled:opacity-50"
+                        className="inline-flex h-9 items-center justify-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
                       >
                         Kiểm tra lại lượt vừa quét
                       </button>
@@ -1247,7 +1249,7 @@ export function PhoneFaceScanStation() {
                           await loopControllerRef.current?.acknowledgeUncertaintyAndReset();
                         })()
                       }
-                      className="inline-flex h-9 items-center justify-center rounded-lg border border-white/15 bg-[#18181D] px-3 text-xs font-medium text-zinc-200 hover:text-white disabled:opacity-50"
+                      className="inline-flex h-9 items-center justify-center rounded-lg border border-line-tint/15 bg-muted px-3 text-xs font-medium text-secondary-foreground hover:text-foreground disabled:opacity-50"
                     >
                       Đã đối chiếu quầy · Tiếp tục
                     </button>
@@ -1264,7 +1266,7 @@ export function PhoneFaceScanStation() {
                 type="button"
                 disabled={needsDeskReview || cameraStarting}
                 onClick={() => void openFrontCamera()}
-                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-[#FF5500] px-4 text-sm font-semibold text-white hover:bg-[#E64D00]"
+                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
               >
                 <Camera className="h-4 w-4" />
                 {cameraStarting ? 'Đang mở camera…' : 'Bật camera tự động quét'}
@@ -1278,7 +1280,7 @@ export function PhoneFaceScanStation() {
                       'Đã tạm dừng camera. Bấm bật lại khi tiếp tục đón khách.',
                     )
                   }
-                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-[#16161B] px-3 text-xs font-semibold text-zinc-200 hover:text-white"
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-line-tint/15 bg-card px-3 text-xs font-semibold text-secondary-foreground hover:text-foreground"
                 >
                   <CameraOff className="h-3.5 w-3.5" />
                   Tạm dừng camera
@@ -1286,7 +1288,7 @@ export function PhoneFaceScanStation() {
                 <button
                   type="button"
                   onClick={() => setMirrorPreview((prev) => !prev)}
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-[#16161B] px-3 text-xs font-medium text-zinc-300 hover:text-white"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-line-tint/15 bg-card px-3 text-xs font-medium text-secondary-foreground hover:text-foreground"
                 >
                   <FlipHorizontal className="h-3.5 w-3.5" />
                   {mirrorPreview ? 'Đang soi gương' : 'Ảnh gốc'}
@@ -1297,15 +1299,15 @@ export function PhoneFaceScanStation() {
         </section>
       )}
       {measurementEnabled && (
-        <section className="mt-4 space-y-2 border-t border-white/10 pt-3 pb-4 text-xs text-zinc-400">
+        <section className="mt-4 space-y-2 border-t border-line-tint/10 pt-3 pb-4 text-xs text-muted-foreground">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-medium text-zinc-200">
+            <h2 className="font-medium text-secondary-foreground">
               Đo tốc độ · {timingSamples.length}/20 lượt gần nhất
             </h2>
             <button
               type="button"
               disabled={!timingSamples.length}
-              className="rounded-lg border border-white/15 px-3 py-2 text-zinc-200 disabled:opacity-40"
+              className="rounded-lg border border-line-tint/15 px-3 py-2 text-secondary-foreground disabled:opacity-40"
               onClick={() => {
                 void navigator.clipboard
                   ?.writeText(formatPhoneScanTimings(timingSamples))
@@ -1325,7 +1327,7 @@ export function PhoneFaceScanStation() {
             readOnly
             rows={5}
             value={formatPhoneScanTimings(timingSamples)}
-            className="w-full resize-y rounded-lg border border-white/10 bg-[#121216] p-2 font-mono text-[10px] leading-relaxed text-zinc-300"
+            className="w-full resize-y rounded-lg border border-line-tint/10 bg-card p-2 font-mono text-[10px] leading-relaxed text-secondary-foreground"
           />
         </section>
       )}

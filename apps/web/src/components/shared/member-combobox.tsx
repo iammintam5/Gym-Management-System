@@ -75,7 +75,7 @@ export function MemberCombobox({
     >
       <label
         htmlFor={id}
-        className="mb-1.5 block text-[13px] font-medium text-zinc-400"
+        className="mb-1.5 block text-[13px] font-medium text-muted-foreground"
       >
         {label}
       </label>
@@ -132,17 +132,20 @@ export function MemberCombobox({
             if (active >= 0 && items[active]) choose(items[active]);
           }
         }}
-        className="h-10 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-sm text-white placeholder:text-zinc-500 focus:border-[#FF5500] focus:outline-none disabled:opacity-50"
+        className="h-10 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-sm text-foreground placeholder:text-subtle-foreground focus:border-primary focus:outline-none disabled:opacity-50"
       />
       {open && !value && (
-        <div className="absolute inset-x-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border border-white/10 bg-[#18181b] shadow-xl">
+        <div className="absolute inset-x-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border border-line-tint/10 bg-muted shadow-xl">
           {busy && (
-            <p role="status" className="px-3 py-3 text-xs text-zinc-400">
+            <p
+              role="status"
+              className="px-3 py-3 text-xs text-muted-foreground"
+            >
               Đang tìm hội viên…
             </p>
           )}
           {error && (
-            <div role="alert" className="px-3 py-3 text-xs text-rose-300">
+            <div role="alert" className="px-3 py-3 text-xs text-status-danger">
               {error}{' '}
               <button
                 type="button"
@@ -154,7 +157,7 @@ export function MemberCombobox({
             </div>
           )}
           {!busy && !error && items.length === 0 && (
-            <p className="px-3 py-3 text-xs text-zinc-400">
+            <p className="px-3 py-3 text-xs text-muted-foreground">
               Không tìm thấy hội viên
             </p>
           )}
@@ -174,12 +177,12 @@ export function MemberCombobox({
                   type="button"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => choose(member)}
-                  className={`flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-white/5 ${index === active ? 'bg-white/10' : ''}`}
+                  className={`flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-foreground/5 ${index === active ? 'selection-active' : ''}`}
                 >
-                  <span className="min-w-0 break-words text-zinc-100">
+                  <span className="min-w-0 break-words text-foreground">
                     {member.fullName}
                   </span>
-                  <span className="shrink-0 text-xs tabular-nums text-zinc-400">
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                     {member.phone || 'Chưa có SĐT'}
                   </span>
                 </button>
@@ -197,7 +200,7 @@ export function MemberCombobox({
             setOpen(true);
             input.current?.focus();
           }}
-          className="mt-1 text-xs text-zinc-400 hover:text-white"
+          className="mt-1 text-xs text-muted-foreground hover:text-foreground"
         >
           Đổi hội viên
         </button>

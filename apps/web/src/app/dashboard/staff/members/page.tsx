@@ -1713,6 +1713,7 @@ export default function StaffMembersDirectoryPage() {
       {renewTarget && (
         <StaffFormModal
           title={renewTarget.subscriptionId ? 'Gia hạn gói' : 'Đăng ký gói'}
+          fixedHeight
           subtitle={renewTarget.name + ' · ' + renewTarget.code}
           busy={isSubmitting}
           onClose={closeRenewModal}
@@ -1744,7 +1745,6 @@ export default function StaffMembersDirectoryPage() {
             </>
           }
         >
-          {catalogLoading && <LoadingSkeleton variant="inline" />}
           {catalogError && (
             <p role="alert" className="text-sm text-status-warning">
               {catalogError}{' '}
@@ -1771,22 +1771,32 @@ export default function StaffMembersDirectoryPage() {
                 ? 'Chọn gói gia hạn'
                 : 'Chọn gói đăng ký'}
             </label>
-            <select
-              value={renewPlanId}
-              onChange={(e) => setRenewPlanId(e.target.value)}
-              aria-label="Chọn gói tập"
-              className="h-10 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
-            >
-              {renewTarget.subscriptionId && (
-                <option value="">Giữ nguyên theo gói hiện tại</option>
+            <div className="relative h-10" aria-busy={catalogLoading}>
+              <div className={catalogLoading ? 'invisible' : ''}>
+                <select
+                  value={renewPlanId}
+                  disabled={catalogLoading || Boolean(catalogError)}
+                  onChange={(e) => setRenewPlanId(e.target.value)}
+                  aria-label="Chọn gói tập"
+                  className="h-10 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
+                >
+                  {renewTarget.subscriptionId && (
+                    <option value="">Giữ nguyên theo gói hiện tại</option>
+                  )}
+                  {availablePlans.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({formatDurationVi(p.durationDays)} —{' '}
+                      {formatVnd(p.price)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {catalogLoading && (
+                <div className="absolute inset-0">
+                  <LoadingSkeleton variant="field" />
+                </div>
               )}
-              {availablePlans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({formatDurationVi(p.durationDays)} —{' '}
-                  {formatVnd(p.price)})
-                </option>
-              ))}
-            </select>
+            </div>
           </div>
           {renewTarget.subscriptionId && (
             <div className="border-b border-line-tint/10 pb-3 text-sm">
@@ -1797,8 +1807,12 @@ export default function StaffMembersDirectoryPage() {
               </p>
             </div>
           )}
-          {renewalPlan ? (
-            <dl className="grid grid-cols-2 gap-3 text-sm">
+          {catalogLoading ? (
+            <div className="h-14">
+              <LoadingSkeleton variant="field" />
+            </div>
+          ) : renewalPlan ? (
+            <dl className="grid min-h-14 grid-cols-2 gap-3 text-sm">
               <div>
                 <dt className="text-subtle-foreground">Bắt đầu dự kiến</dt>
                 <dd className="mt-1 text-secondary-foreground">

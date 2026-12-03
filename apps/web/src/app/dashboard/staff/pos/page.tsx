@@ -733,8 +733,8 @@ export default function StaffPosCashierPage() {
           labelledBy="app-dashboard-staff-pos-page-heading-0"
           maxWidthClassName="max-w-md"
         >
-          <div className="w-full max-w-md rounded-2xl border border-line-tint/[0.08] bg-surface p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-line-tint/[0.06] pb-4">
+          <div className="flex h-[min(680px,90dvh)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-line-tint/[0.08] bg-surface p-6 shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-line-tint/[0.06] pb-4">
               <div>
                 <h2
                   className="text-base font-bold text-foreground"
@@ -756,8 +756,7 @@ export default function StaffPosCashierPage() {
               </button>
             </div>
 
-            <div className="mt-4 space-y-3.5">
-              {catalogLoading && <LoadingSkeleton variant="inline" />}
+            <div className="mt-4 min-h-0 flex-1 space-y-3.5 overflow-y-auto">
               {catalogError && (
                 <p role="alert" className="text-sm text-status-warning">
                   {catalogError}{' '}
@@ -808,36 +807,52 @@ export default function StaffPosCashierPage() {
                 <label className="block text-[13px] font-medium text-muted-foreground">
                   Gói tập đăng ký
                 </label>
-                <select
-                  value={posPlanId}
-                  onChange={(e) =>
-                    setPosPlanSelection({
-                      memberId: posMemberId,
-                      planId: e.target.value,
-                    })
-                  }
-                  disabled={
-                    !posMemberId ||
-                    catalogLoading ||
-                    posHistoryLoading ||
-                    posHistoryError ||
-                    posSubmitting
-                  }
-                  aria-busy={posHistoryLoading}
-                  aria-label="Gói tập đăng ký"
-                  className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
+                <div
+                  className="relative mt-1 h-10"
+                  aria-busy={catalogLoading || posHistoryLoading}
                 >
-                  <option value="" disabled>
-                    {posHistoryLoading
-                      ? 'Đang tải gói đã đăng ký…'
-                      : 'Chọn gói tập'}
-                  </option>
-                  {planOptions.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} — {formatVnd(p.price)}
-                    </option>
-                  ))}
-                </select>
+                  <div
+                    className={
+                      catalogLoading || posHistoryLoading ? 'invisible' : ''
+                    }
+                  >
+                    <select
+                      value={posPlanId}
+                      onChange={(e) =>
+                        setPosPlanSelection({
+                          memberId: posMemberId,
+                          planId: e.target.value,
+                        })
+                      }
+                      disabled={
+                        !posMemberId ||
+                        catalogLoading ||
+                        posHistoryLoading ||
+                        posHistoryError ||
+                        posSubmitting
+                      }
+                      aria-busy={catalogLoading || posHistoryLoading}
+                      aria-label="Gói tập đăng ký"
+                      className="h-10 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
+                    >
+                      <option value="" disabled>
+                        {posHistoryLoading
+                          ? 'Đang tải gói đã đăng ký…'
+                          : 'Chọn gói tập'}
+                      </option>
+                      {planOptions.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} — {formatVnd(p.price)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {(catalogLoading || posHistoryLoading) && (
+                    <div className="absolute inset-0">
+                      <LoadingSkeleton variant="field" />
+                    </div>
+                  )}
+                </div>
                 {posHistoryError && (
                   <p role="alert" className="mt-2 text-xs text-status-danger">
                     Không thể tải gói trước của hội viên.{' '}
@@ -929,7 +944,12 @@ export default function StaffPosCashierPage() {
 
               {(() => {
                 const selPlan = rawActivePlans.find((p) => p.id === posPlanId);
-                if (!selPlan) return null;
+                if (!selPlan)
+                  return (
+                    <div className="flex min-h-24 items-center rounded-xl border border-line-tint/[0.08] bg-muted p-3.5 text-[13px] text-muted-foreground">
+                      Chọn gói để xem thời hạn và số tiền thu.
+                    </div>
+                  );
                 const startIso =
                   posActivationMode === 'SCHEDULED' && posStartDate
                     ? posStartDate
@@ -965,7 +985,7 @@ export default function StaffPosCashierPage() {
               })()}
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-2">
+            <div className="mt-4 flex shrink-0 items-center justify-end gap-2 border-t border-border pt-4">
               <button
                 type="button"
                 onClick={() => setPosModalOpen(false)}

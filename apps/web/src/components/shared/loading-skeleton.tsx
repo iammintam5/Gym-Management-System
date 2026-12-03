@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 export type SkeletonVariant =
+  | 'field'
   | 'dashboard'
   | 'table'
   | 'schedule'
@@ -55,7 +56,8 @@ export function LoadingSkeleton({
   variant?: SkeletonVariant;
 }) {
   let content: ReactNode;
-  if (variant === 'inline' || variant === 'list')
+  if (variant === 'field') content = <Bar className="h-10 w-full rounded-xl" />;
+  else if (variant === 'inline' || variant === 'list')
     content = <ListRows compact={variant === 'inline'} />;
   else if (variant === 'profile')
     content = (

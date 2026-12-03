@@ -126,6 +126,7 @@ test('employee-form.ts enforces role creation defaults, real edit hydration, and
     password: undefined,
     phone: undefined,
     hiredAt: '2026-11-16',
+    classIds: [],
     specialties: ['Boxing', 'HIIT', 'Strength'],
     specialization: 'Boxing, HIIT, Strength',
     canTeachClasses: true,
@@ -186,15 +187,21 @@ test('dashboard-shell.tsx shows read-only service scope to TRAINER and omits cap
     'Coach Bao', // profileFullName
     '0903334455', // profilePhone
     '', // profileDob
+    null, // profileGender
     'Boxing & Conditioning', // profileSpecialization
     true, // profileCanTeachClasses
-    false, // profileCanCoachPt
     '', // currentPassword
     '', // newPassword
     '', // confirmPassword
     '', // profileSavedMsg
     '', // profileErrorMsg
     false, // savingAccount
+    false, // sidebarCollapsed
+    false, // mobileNotificationsOpen
+    false, // accountMenuOpen
+    true, // profileReady
+    '', // profileLoadError
+    0, // profileRetry
   ];
   let stateCursor = 0;
 
@@ -202,10 +209,12 @@ test('dashboard-shell.tsx shows read-only service scope to TRAINER and omits cap
   const el = (type, props) => ({ type, props });
 
   const shell = loadWebModule(
-    'src/components/layout/dashboard-shell.tsx',
+    'src/components/layout/administrative-dashboard-shell.tsx',
     {
       setTimeout: () => 0,
       __require(name) {
+        if (name === '@/components/shared/date-field')
+          return { DateField: 'DateField' };
         if (name === 'react') {
           return {
             useState: (initial) => {
@@ -217,6 +226,7 @@ test('dashboard-shell.tsx shows read-only service scope to TRAINER and omits cap
               return [val, () => {}];
             },
             useEffect: () => {},
+            useCallback: (fn) => fn,
             useRef: (v) => ({ current: v }),
           };
         }
@@ -313,9 +323,7 @@ test('dashboard-shell.tsx shows read-only service scope to TRAINER and omits cap
   assert.equal(apiCalls[0].init.method, 'PATCH');
   const sentBody = JSON.parse(apiCalls[0].init.body);
   assert.deepEqual(sentBody, {
-    fullName: 'Coach Bao',
     phone: '0903334455',
-    specialization: 'Boxing & Conditioning',
   });
   assert.equal('canTeachClasses' in sentBody, false);
   assert.equal('canCoachPt' in sentBody, false);

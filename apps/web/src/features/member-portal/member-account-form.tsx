@@ -109,7 +109,7 @@ export function MemberAccountForm({
       />
       {!password && (
         <DataState
-          variant="inline"
+          variant="profile"
           loading={profile.isPending}
           error={profile.isError ? 'Không thể tải hồ sơ.' : ''}
           onRetry={() => void profile.refetch()}
@@ -153,7 +153,7 @@ export function MemberAccountForm({
                   className={memberInput}
                 />
               </label>
-              <p className="text-sm text-zinc-400">Ít nhất 8 ký tự.</p>
+              <p className="text-sm text-muted-foreground">Ít nhất 8 ký tự.</p>
             </>
           ) : (
             <>
@@ -169,11 +169,11 @@ export function MemberAccountForm({
                   ],
                 ].map(([label, value]) => (
                   <div key={label}>
-                    <p className="text-sm text-zinc-400">{label}</p>
+                    <p className="text-sm text-muted-foreground">{label}</p>
                     <p className="mt-1 break-words">{value}</p>
                   </div>
                 ))}
-                <p className="border-t border-white/5 pt-3 text-sm leading-6 text-zinc-400">
+                <p className="border-t border-line-tint/5 pt-3 text-sm leading-6 text-muted-foreground">
                   Cần đổi thông tin định danh hoặc ảnh nhận diện? Liên hệ lễ tân
                   tại quầy.
                 </p>
@@ -206,7 +206,7 @@ export function MemberAccountForm({
             </>
           )}
           {error && (
-            <p role="alert" className="text-sm leading-6 text-rose-400">
+            <p role="alert" className="text-sm leading-6 text-status-danger">
               {error}
             </p>
           )}

@@ -126,7 +126,7 @@ export function MemberSchedule() {
         action={
           <Link
             href="/dashboard/member/schedule/history"
-            className="flex min-h-11 items-center text-sm text-zinc-400"
+            className="flex min-h-11 items-center text-sm text-muted-foreground"
           >
             Lịch sử
           </Link>
@@ -135,7 +135,7 @@ export function MemberSchedule() {
       <div
         role="tablist"
         aria-label="Lịch lớp của tôi"
-        className="mb-5 grid grid-cols-2 rounded-xl bg-white/5 p-1"
+        className="mb-5 grid grid-cols-2 rounded-xl bg-foreground/5 p-1"
       >
         {[
           ['browse', 'Tìm lớp'],
@@ -147,18 +147,18 @@ export function MemberSchedule() {
             role="tab"
             aria-selected={tab === key}
             onClick={() => update({ tab: key ?? 'browse' })}
-            className="min-h-11 rounded-lg text-base font-medium aria-selected:bg-[#252529]"
+            className="min-h-11 rounded-lg text-base font-medium text-muted-foreground transition-colors aria-selected:selection-active"
           >
             {label}
           </button>
         ))}
       </div>
       {quota.isError ? (
-        <p className="mb-4 text-sm text-amber-300">
+        <p className="mb-4 text-sm text-status-warning">
           Chưa tải được lượt lớp. Quyền đăng ký sẽ được kiểm tra lại khi mở lớp.
         </p>
       ) : (
-        <p className="mb-4 text-sm text-zinc-400">
+        <p className="mb-4 text-sm text-muted-foreground">
           {!q
             ? 'Chưa có lượt lớp khả dụng'
             : q.unlimited || q.allocated === null
@@ -180,7 +180,7 @@ export function MemberSchedule() {
                   type="button"
                   aria-pressed={day === date}
                   onClick={() => update({ date: day })}
-                  className="min-h-12 shrink-0 rounded-xl border border-white/10 px-3 text-sm aria-pressed:border-[#FF5500] aria-pressed:text-[#FF5500]"
+                  className="min-h-12 shrink-0 rounded-xl border border-line-tint/10 px-3 text-sm aria-pressed:border-primary aria-pressed:text-primary"
                 >
                   {day === memberToday() ? 'Hôm nay' : formatDateVi(day)}
                 </button>
@@ -188,7 +188,7 @@ export function MemberSchedule() {
             })}
           </div>
           <div className="mb-5 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
-            <label className="space-y-2 text-sm text-zinc-400">
+            <label className="space-y-2 text-sm text-muted-foreground">
               <span>Ngày khác</span>
               <DateField
                 value={date}
@@ -196,15 +196,15 @@ export function MemberSchedule() {
                   if (e.target.value) update({ date: e.target.value });
                 }}
                 aria-label="Ngày học"
-                className="min-h-12 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-base text-white"
+                className="min-h-12 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-base text-foreground"
               />
             </label>
-            <label className="space-y-2 text-sm text-zinc-400">
+            <label className="space-y-2 text-sm text-muted-foreground">
               <span>Bộ môn</span>
               <select
                 value={classId}
                 onChange={(e) => update({ subject: e.target.value })}
-                className="min-h-12 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-base text-white"
+                className="min-h-12 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-base text-foreground"
               >
                 <option value="">Tất cả bộ môn</option>
                 {catalog.data?.pages
@@ -220,7 +220,7 @@ export function MemberSchedule() {
           {catalog.hasNextPage && (
             <button
               type="button"
-              className="min-h-11 text-sm text-zinc-300"
+              className="min-h-11 text-sm text-secondary-foreground"
               disabled={catalog.isFetchingNextPage}
               onClick={() => void catalog.fetchNextPage()}
             >
@@ -228,7 +228,7 @@ export function MemberSchedule() {
             </button>
           )}
           {catalog.isError && (
-            <p role="alert" className="mb-4 text-sm text-amber-300">
+            <p role="alert" className="mb-4 text-sm text-status-warning">
               Chưa tải được bộ môn.{' '}
               <button
                 type="button"
@@ -242,8 +242,9 @@ export function MemberSchedule() {
         </>
       )}
       <DataState
-        variant="inline"
+        variant="list"
         loading={current.isPending}
+        refreshing={current.isFetching && !current.isPending}
         error={
           current.isError ? 'Không thể tải lịch lớp. Vui lòng thử lại.' : ''
         }
@@ -281,21 +282,21 @@ export function MemberSchedule() {
                     <h2 className="text-base font-semibold">
                       {item.className}
                     </h2>
-                    <p className="mt-1 text-sm text-zinc-400">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       {item.trainerName}
                     </p>
-                    <p className="mt-1 text-sm text-zinc-400">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       Đến {formatTimeVi(item.endsAt)}
                     </p>
                     <div className="mt-3 flex items-center justify-between gap-2">
-                      <span className="text-sm text-zinc-400">
+                      <span className="text-sm text-muted-foreground">
                         {new Date(item.startsAt).getTime() <= now
                           ? 'Đã bắt đầu'
                           : item.remainingSlots > 0
                             ? 'Còn ' + item.remainingSlots + ' chỗ'
                             : 'Đã đủ chỗ'}
                       </span>
-                      <span className="text-sm font-medium text-[#FF5500]">
+                      <span className="text-sm font-medium text-primary">
                         Xem lớp →
                       </span>
                     </div>
@@ -315,11 +316,13 @@ export function MemberSchedule() {
                 className={memberPanel + ' block p-4'}
               >
                 <h2 className="text-base font-semibold">{item.className}</h2>
-                <p className="mt-2 text-sm text-zinc-300">
+                <p className="mt-2 text-sm text-secondary-foreground">
                   {labelSlot(item.startsAt, item.endsAt)}
                 </p>
-                <p className="mt-1 text-sm text-zinc-400">{item.trainerName}</p>
-                <p className="mt-3 text-sm text-[#FF5500]">Xem đặt chỗ →</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {item.trainerName}
+                </p>
+                <p className="mt-3 text-sm text-primary">Xem đặt chỗ →</p>
               </Link>
             ))}
       </div>
@@ -428,7 +431,7 @@ export function MemberScheduleDetail({ id }: { id: string }) {
     <section className="mx-auto max-w-xl">
       <MemberHeading title="Chi tiết lớp" back="/dashboard/member/schedule" />
       <DataState
-        variant="inline"
+        variant="detail"
         loading={
           isMemberId(id) &&
           (schedule.isPending || own.isPending || quota.isPending)
@@ -454,36 +457,38 @@ export function MemberScheduleDetail({ id }: { id: string }) {
             <p className="mt-1 text-xl font-semibold tabular-nums">
               {formatTimeVi(item.startsAt)} – {formatTimeVi(item.endsAt)}
             </p>
-            <dl className="mt-5 space-y-4 border-t border-white/10 pt-5">
+            <dl className="mt-5 space-y-4 border-t border-line-tint/10 pt-5">
               <div>
-                <dt className="text-sm text-zinc-400">Huấn luyện viên</dt>
+                <dt className="text-sm text-muted-foreground">
+                  Huấn luyện viên
+                </dt>
                 <dd className="mt-1">{item.trainerName}</dd>
               </div>
               <div>
-                <dt className="text-sm text-zinc-400">Chỗ còn</dt>
+                <dt className="text-sm text-muted-foreground">Chỗ còn</dt>
                 <dd className="mt-1">
                   {item.remainingSlots} / {item.capacity}
                 </dd>
               </div>
             </dl>
             {item.classDescription && (
-              <p className="mt-5 whitespace-pre-wrap text-base leading-6 text-zinc-300">
+              <p className="mt-5 whitespace-pre-wrap text-base leading-6 text-secondary-foreground">
                 {item.classDescription}
               </p>
             )}
           </article>
           {item.cancelReason && (
-            <p className="mt-4 rounded-xl border border-amber-400/20 p-4 text-sm leading-6 text-amber-200">
+            <p className="mt-4 rounded-xl border border-amber-400/20 p-4 text-sm leading-6 text-status-warning">
               Lý do hủy: {item.cancelReason}
             </p>
           )}
-          <p className="my-5 text-sm leading-6 text-zinc-400">
+          <p className="my-5 text-sm leading-6 text-muted-foreground">
             Đặt lớp sẽ giữ một lượt của gói có hạn mức. Bạn có thể hủy trước giờ
             học ít nhất 2 tiếng.
           </p>
           {booking ? (
             <>
-              <p className="mb-4 text-base text-emerald-400">
+              <p className="mb-4 text-base text-status-success">
                 Bạn đã đăng ký ca học này.
               </p>
               <button
@@ -493,12 +498,12 @@ export function MemberScheduleDetail({ id }: { id: string }) {
                   setActionError('');
                   setConfirm('cancel');
                 }}
-                className="min-h-12 w-full rounded-xl border border-white/15 text-base disabled:opacity-40"
+                className="min-h-12 w-full rounded-xl border border-line-tint/15 text-base disabled:opacity-40"
               >
                 Hủy chỗ
               </button>
               {!canCancel && (
-                <p className="mt-3 text-sm text-zinc-400">
+                <p className="mt-3 text-sm text-muted-foreground">
                   Đã qua thời hạn tự hủy. Liên hệ lễ tân nếu cần hỗ trợ.
                 </p>
               )}
@@ -517,12 +522,12 @@ export function MemberScheduleDetail({ id }: { id: string }) {
                 Đăng ký lớp
               </button>
               {reason && (
-                <p className="mt-3 text-sm text-amber-200">{reason}</p>
+                <p className="mt-3 text-sm text-status-warning">{reason}</p>
               )}
             </>
           )}
           {actionError && !confirm && (
-            <p role="alert" className="mt-4 text-sm text-rose-400">
+            <p role="alert" className="mt-4 text-sm text-status-danger">
               {actionError}
             </p>
           )}
@@ -559,7 +564,7 @@ export function MemberScheduleDetail({ id }: { id: string }) {
           isSubmitting={busy}
         >
           {actionError && (
-            <p role="alert" className="mt-3 text-sm text-rose-400">
+            <p role="alert" className="mt-3 text-sm text-status-danger">
               {actionError}
             </p>
           )}
@@ -594,8 +599,9 @@ export function MemberScheduleHistory() {
         back="/dashboard/member/schedule?tab=booked"
       />
       <DataState
-        variant="inline"
+        variant="list"
         loading={list.isPending}
+        refreshing={list.isFetching && !list.isPending}
         error={list.isError ? 'Không thể tải lịch sử lớp.' : ''}
         onRetry={() => void list.refetch()}
       />
@@ -607,12 +613,12 @@ export function MemberScheduleHistory() {
           <details key={entry.key} className={memberPanel + ' p-4'}>
             <summary className="cursor-pointer text-base font-medium">
               {entry.className}
-              <span className="mt-2 block text-sm font-normal text-zinc-400">
+              <span className="mt-2 block text-sm font-normal text-muted-foreground">
                 {entry.summaryText.split(' — ')[0]} ·{' '}
                 {eventTimestamp.format(new Date(entry.occurredAtIso))}
               </span>
             </summary>
-            <div className="mt-4 space-y-2 border-t border-white/5 pt-4 text-sm leading-6 text-zinc-300">
+            <div className="mt-4 space-y-2 border-t border-line-tint/5 pt-4 text-sm leading-6 text-secondary-foreground">
               <p>{entry.slotLabel}</p>
               <p>{entry.summaryText}</p>
               {entry.actorDetail && <p>{entry.actorDetail}</p>}
@@ -630,12 +636,12 @@ export function MemberScheduleHistory() {
       {filter && (
         <Link
           href="/dashboard/member/schedule/history"
-          className="mt-4 flex min-h-11 items-center text-[#FF5500]"
+          className="mt-4 flex min-h-11 items-center text-primary"
         >
           Xem toàn bộ lịch sử →
         </Link>
       )}
-      <p className="mt-5 text-sm text-zinc-400">
+      <p className="mt-5 text-sm text-muted-foreground">
         {bookings.length > 0
           ? 'Lịch sử giữ nguyên các lần hủy và đặt lại.'
           : ''}

@@ -361,7 +361,7 @@ export default function DashboardOverviewPage() {
     <div className="space-y-6">
       {/* Page Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-[28px]">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
           Tổng quan vận hành Aura Gym
         </h1>
       </div>
@@ -380,29 +380,29 @@ export default function DashboardOverviewPage() {
               return (
                 <div
                   key={card.label}
-                  className="rounded-2xl border border-white/[0.06] bg-[#141418] p-5"
+                  className="rounded-2xl border border-line-tint/[0.06] bg-surface p-5"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.05] text-zinc-300">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-foreground/[0.05] text-secondary-foreground">
                       <Icon className="h-4 w-4" />
                     </div>
-                    <span className="text-sm font-medium text-zinc-400">
+                    <span className="text-sm font-medium text-muted-foreground">
                       {card.label}
                     </span>
                   </div>
 
-                  <div className="mt-4 font-display text-3xl font-bold tracking-tight tabular-nums text-white">
+                  <div className="mt-4 font-display text-3xl font-bold tracking-tight tabular-nums text-foreground">
                     {card.value}
                   </div>
 
                   <div className="mt-3 flex items-center justify-between">
-                    <span className="text-[13px] text-zinc-500">
+                    <span className="text-[13px] text-subtle-foreground">
                       {card.sublabel}
                     </span>
                     <span
                       className={cn(
                         'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-semibold tabular-nums',
-                        'bg-white/5 text-zinc-300',
+                        'bg-foreground/5 text-secondary-foreground',
                       )}
                     >
                       {card.trend}
@@ -416,23 +416,23 @@ export default function DashboardOverviewPage() {
           {/* Row 2: Revenue Analytics (8 cols) + Class & Gate Utilization Dot Matrix (4 cols) */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Revenue Analytics by Payment Channel (Matches RevenueReportResponse.byMethod) */}
-            <div className="rounded-2xl border border-white/[0.06] bg-[#141418] p-6 lg:col-span-12">
+            <div className="rounded-2xl border border-line-tint/[0.06] bg-surface p-6 lg:col-span-12">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-base font-semibold text-white">
+                  <h2 className="text-base font-semibold text-foreground">
                     Biểu đồ doanh thu theo kênh thanh toán
                   </h2>
-                  <p className="mt-0.5 text-[13px] text-zinc-500">
+                  <p className="mt-0.5 text-[13px] text-subtle-foreground">
                     Tiền đã thu theo ngày xác nhận, trước khấu trừ hoàn tiền
                   </p>
                 </div>
-                <div className="flex items-center gap-5 text-[13px] text-zinc-400">
+                <div className="flex items-center gap-5 text-[13px] text-muted-foreground">
                   <span className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#FF5500]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-chart-1" />
                     Chuyển khoản &amp; Thẻ
                   </span>
                   <span className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-zinc-600" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-subtle-foreground" />
                     Tiền mặt tại quầy
                   </span>
                 </div>
@@ -441,7 +441,7 @@ export default function DashboardOverviewPage() {
               {/* Bar Chart Grid */}
               <div className="mt-6 flex h-56 gap-3">
                 {/* Y-Axis Labels (Dynamic from maxMonthlyRevenue) */}
-                <div className="flex flex-col justify-between pb-6 text-[13px] tabular-nums text-zinc-500">
+                <div className="flex flex-col justify-between pb-6 text-[13px] tabular-nums text-subtle-foreground">
                   <span>{formatVnd(maxMonthlyRevenue)}</span>
                   <span>{formatVnd(maxMonthlyRevenue * 0.75)}</span>
                   <span>{formatVnd(maxMonthlyRevenue * 0.5)}</span>
@@ -454,10 +454,10 @@ export default function DashboardOverviewPage() {
                   style={{
                     gridTemplateColumns: `repeat(${Math.max(revenueAnalytics.length, 1)}, minmax(0, 1fr))`,
                   }}
-                  className="grid flex-1 items-end gap-2 border-b border-white/[0.06] pb-2 sm:gap-4"
+                  className="grid flex-1 items-end gap-2 border-b border-line-tint/[0.06] pb-2 sm:gap-4"
                 >
                   {revenueAnalytics.length === 0 && (
-                    <p className="self-center text-sm text-zinc-400">
+                    <p className="self-center text-sm text-muted-foreground">
                       Chưa có doanh thu trong kỳ này.
                     </p>
                   )}
@@ -468,17 +468,17 @@ export default function DashboardOverviewPage() {
                     >
                       <div className="flex h-44 w-full items-end justify-center gap-1.5">
                         <div
-                          className="w-2.5 rounded-t-md bg-[#FF5500] transition-all sm:w-3.5"
+                          className="w-2.5 rounded-t-md bg-chart-1 transition-all sm:w-3.5"
                           style={{ height: `${item.digitalPct}%` }}
                           title={`Chuyển khoản & Thẻ: ${item.digitalFormatted} / Tổng: ${item.totalFormatted}`}
                         />
                         <div
-                          className="w-2.5 rounded-t-md bg-zinc-600/80 transition-all sm:w-3.5"
+                          className="w-2.5 rounded-t-md bg-subtle-foreground/80 transition-all sm:w-3.5"
                           style={{ height: `${item.cashPct}%` }}
                           title={`Tiền mặt tại quầy: ${item.cashFormatted} / Tổng: ${item.totalFormatted}`}
                         />
                       </div>
-                      <span className="text-[13px] tabular-nums text-zinc-500">
+                      <span className="text-[13px] tabular-nums text-subtle-foreground">
                         {item.month}
                       </span>
                     </div>
@@ -491,7 +491,10 @@ export default function DashboardOverviewPage() {
           <section aria-label="Đội ngũ huấn luyện viên">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold">Đội ngũ huấn luyện viên</h2>
-              <Link href="/dashboard/trainer" className="text-sm text-zinc-400">
+              <Link
+                href="/dashboard/trainer"
+                className="text-sm text-muted-foreground"
+              >
                 Xem tất cả
               </Link>
             </div>
@@ -499,13 +502,13 @@ export default function DashboardOverviewPage() {
               {trainers.map((trainer) => (
                 <article
                   key={trainer.code}
-                  className="min-w-0 rounded-2xl border border-white/10 bg-[#141418] p-5"
+                  className="min-w-0 rounded-2xl border border-line-tint/10 bg-surface p-5"
                 >
                   <h3 className="font-semibold leading-6">{trainer.name}</h3>
-                  <p className="mt-1 line-clamp-2 text-xs leading-5 text-zinc-400">
+                  <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
                     {trainer.specialty}
                   </p>
-                  <div className="mt-4 flex gap-4 border-t border-white/5 pt-3 text-xs text-zinc-400">
+                  <div className="mt-4 flex gap-4 border-t border-line-tint/5 pt-3 text-xs text-muted-foreground">
                     <span>{trainer.sessionsCount} ca dạy</span>
                     <span>{trainer.hoursCount}</span>
                   </div>
@@ -514,19 +517,19 @@ export default function DashboardOverviewPage() {
             </div>
           </section>
           <section
-            className="rounded-2xl border border-white/[0.06] bg-[#141418] p-5 sm:p-6"
+            className="rounded-2xl border border-line-tint/[0.06] bg-surface p-5 sm:p-6"
             aria-labelledby="recent-members-heading"
           >
             <div className="mb-5 flex items-center justify-between gap-4">
               <h2
                 id="recent-members-heading"
-                className="text-base font-semibold text-white"
+                className="text-base font-semibold text-foreground"
               >
                 Hội viên mới
               </h2>
               <Link
                 href="/dashboard/staff/members"
-                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-zinc-400 transition-colors hover:text-white"
+                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
                 Xem tất cả
                 <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -538,7 +541,7 @@ export default function DashboardOverviewPage() {
                 className="w-full min-w-[640px] border-collapse text-left text-[13px] [&_th]:pb-3 [&_th]:pr-5 [&_td]:py-3.5 [&_td]:pr-5 [&_th:last-child]:pr-0 [&_td:last-child]:pr-0"
               >
                 <thead>
-                  <tr className="border-b border-white/[0.06] text-xs font-medium text-zinc-500">
+                  <tr className="border-b border-line-tint/[0.06] text-xs font-medium text-subtle-foreground">
                     <th>Hội viên</th>
                     <th>Ngày tham gia</th>
                     <th>Gói tập</th>
@@ -546,10 +549,13 @@ export default function DashboardOverviewPage() {
                     <th className="text-right">Số điện thoại</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.04]">
+                <tbody className="divide-y divide-line-tint/[0.04]">
                   {members.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="text-center text-zinc-500">
+                      <td
+                        colSpan={5}
+                        className="text-center text-subtle-foreground"
+                      >
                         Chưa có hội viên.
                       </td>
                     </tr>
@@ -560,38 +566,40 @@ export default function DashboardOverviewPage() {
                         <div className="flex items-center gap-3">
                           <MemberAvatar fullName={member.name} size="sm" />
                           <div>
-                            <p className="font-medium text-zinc-100">
+                            <p className="font-medium text-foreground">
                               {member.name}
                             </p>
-                            <p className="mt-0.5 font-mono text-xs text-zinc-500">
+                            <p className="mt-0.5 font-mono text-xs text-subtle-foreground">
                               {member.code}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap tabular-nums text-zinc-400">
+                      <td className="whitespace-nowrap tabular-nums text-muted-foreground">
                         {member.joinedDate}
                       </td>
-                      <td className="text-zinc-300">{member.planName}</td>
+                      <td className="text-secondary-foreground">
+                        {member.planName}
+                      </td>
                       <td>
                         <span
                           className={cn(
                             'whitespace-nowrap text-xs',
                             member.status === 'Đang tập'
-                              ? 'text-emerald-400'
+                              ? 'text-status-success'
                               : member.status === 'Bảo lưu'
-                                ? 'text-amber-400'
+                                ? 'text-status-warning'
                                 : member.status === 'Hết hạn' ||
                                     member.status === 'Đã hủy' ||
                                     member.status === 'Tạm khóa'
-                                  ? 'text-zinc-500'
-                                  : 'text-zinc-400',
+                                  ? 'text-subtle-foreground'
+                                  : 'text-muted-foreground',
                           )}
                         >
                           {member.status}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap text-right tabular-nums text-zinc-400">
+                      <td className="whitespace-nowrap text-right tabular-nums text-muted-foreground">
                         {member.tel}
                       </td>
                     </tr>

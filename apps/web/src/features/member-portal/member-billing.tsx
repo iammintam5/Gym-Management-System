@@ -72,16 +72,16 @@ function PackageCard({
           <h2 className="min-w-0 text-xl font-semibold">{sub.plan.name}</h2>
           <SubscriptionStatusBadge status={sub.effectiveStatus} />
         </div>
-        <p className="mt-3 text-sm text-zinc-400">
+        <p className="mt-3 text-sm text-muted-foreground">
           {formatDateVi(sub.startDate)} – {formatDateVi(sub.endDate)}
         </p>
         {sub.paymentStatus !== PaymentStatus.PAID && (
-          <p className="mt-4 text-sm leading-6 text-amber-200">
+          <p className="mt-4 text-sm leading-6 text-status-warning">
             Gói chưa được thanh toán đủ. Liên hệ lễ tân trước khi vào tập hoặc
             đặt lớp.
           </p>
         )}
-        <div className="mt-5 divide-y divide-white/5 border-t border-white/10">
+        <div className="mt-5 divide-y divide-line-tint/5 border-t border-line-tint/10">
           {sub.quotas
             .filter((q) => q.service !== 'PT')
             .map((q) => (
@@ -94,7 +94,7 @@ function PackageCard({
                     {q.service === 'GYM_ACCESS' ? 'Tập Gym' : q.serviceName}
                   </p>
                   {q.service === 'CLASS' && (
-                    <p className="mt-1 text-sm text-zinc-400">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       Đã dùng {q.used} · Đang giữ {q.reserved}
                     </p>
                   )}
@@ -109,29 +109,31 @@ function PackageCard({
             ))}
         </div>
         {sub.effectiveStatus === SubscriptionStatus.SUSPENDED && (
-          <p className="border-t border-white/5 pt-4 text-sm text-amber-200">
+          <p className="border-t border-line-tint/5 pt-4 text-sm text-status-warning">
             Gói đang bảo lưu. Quyền vào tập tạm dừng trong thời gian nghỉ.
           </p>
         )}
         {!detail && (
           <Link
             href={'/dashboard/member/billing/packages/' + sub.id}
-            className="flex min-h-11 items-center text-sm font-medium text-[#FF5500]"
+            className="flex min-h-11 items-center text-sm font-medium text-primary"
           >
             Chi tiết gói →
           </Link>
         )}
         {detail && (
-          <div className="space-y-3 border-t border-white/10 pt-4">
+          <div className="space-y-3 border-t border-line-tint/10 pt-4">
             <div className="flex flex-wrap justify-between gap-2">
-              <span className="text-sm text-zinc-400">Giá đã đăng ký</span>
+              <span className="text-sm text-muted-foreground">
+                Giá đã đăng ký
+              </span>
               <span className="text-base font-semibold">
                 {formatVnd(sub.agreedPrice)}
               </span>
             </div>
             <PaymentStatusBadge status={sub.paymentStatus} />
             {sub.cancelReason && (
-              <p className="text-sm leading-6 text-zinc-300">
+              <p className="text-sm leading-6 text-secondary-foreground">
                 Lý do hủy: {sub.cancelReason}
               </p>
             )}
@@ -162,8 +164,9 @@ export function MemberBilling({ history = false }: { history?: boolean }) {
         back={history ? '/dashboard/member/billing' : undefined}
       />
       <DataState
-        variant="inline"
+        variant={history ? 'list' : 'detail'}
         loading={query.isPending}
+        refreshing={query.isFetching && !query.isPending}
         error={query.isError ? 'Không thể tải gói tập.' : ''}
         onRetry={() => void query.refetch()}
       />
@@ -201,10 +204,12 @@ export function MemberBilling({ history = false }: { history?: boolean }) {
             </div>
             {next.length > 0 && (
               <section className="mb-6">
-                <h2 className="mb-2 text-sm font-medium text-zinc-400">
+                <h2 className="mb-2 text-sm font-medium text-muted-foreground">
                   Gói kế tiếp
                 </h2>
-                <div className={memberPanel + ' divide-y divide-white/5 px-4'}>
+                <div
+                  className={memberPanel + ' divide-y divide-line-tint/5 px-4'}
+                >
                   {next.map((sub) => (
                     <MemberRow
                       key={sub.id}
@@ -216,7 +221,7 @@ export function MemberBilling({ history = false }: { history?: boolean }) {
                 </div>
               </section>
             )}
-            <div className={memberPanel + ' divide-y divide-white/5 px-4'}>
+            <div className={memberPanel + ' divide-y divide-line-tint/5 px-4'}>
               <MemberRow
                 href="/dashboard/member/billing/receipts"
                 title="Biên lai"
@@ -244,8 +249,9 @@ export function MemberPackageDetail({ id }: { id: string }) {
     <section className="mx-auto max-w-xl">
       <MemberHeading title="Chi tiết gói" back="/dashboard/member/billing" />
       <DataState
-        variant="inline"
+        variant="detail"
         loading={query.isPending}
+        refreshing={query.isFetching && !query.isPending}
         error={query.isError ? 'Không thể tải gói tập.' : ''}
         onRetry={() => void query.refetch()}
       />
@@ -279,15 +285,16 @@ export function MemberReceipts() {
     <section>
       <MemberHeading title="Biên lai" back="/dashboard/member/billing" />
       <DataState
-        variant="inline"
+        variant="list"
         loading={query.isPending}
+        refreshing={query.isFetching && !query.isPending}
         error={query.isError ? 'Không thể tải biên lai.' : ''}
         onRetry={() => void query.refetch()}
       />
       {!query.isPending && !query.isError && !rows.length && (
         <MemberEmpty>Chưa có thanh toán.</MemberEmpty>
       )}
-      <div className="divide-y divide-white/10">
+      <div className="divide-y divide-line-tint/10">
         {rows.map((item) => (
           <div key={item.id} className="py-4">
             {item.status === PaymentStatus.PAID ? (
@@ -315,7 +322,7 @@ export function MemberReceipts() {
                   <p className="text-base font-medium">
                     {item.subscription?.planName ?? 'Thanh toán gói tập'}
                   </p>
-                  <p className="mt-1 text-sm text-zinc-400">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {formatDateVi(item.confirmedAt ?? item.createdAt)}
                   </p>
                 </div>
@@ -354,7 +361,7 @@ export function MemberReceiptDetail({ id }: { id: string }) {
         back="/dashboard/member/billing/receipts"
       />
       <DataState
-        variant="inline"
+        variant="detail"
         loading={isMemberId(id) && query.isPending}
         error={
           !isMemberId(id)
@@ -366,8 +373,8 @@ export function MemberReceiptDetail({ id }: { id: string }) {
         onRetry={() => void query.refetch()}
       />
       {receipt && (
-        <article className={memberPanel + ' p-5'}>
-          <p className="break-all text-sm text-zinc-400">
+        <article data-print-receipt className={memberPanel + ' p-5'}>
+          <p className="break-all text-sm text-muted-foreground">
             {receipt.receiptNumber}
           </p>
           <h2 className="mt-4 text-2xl font-semibold">
@@ -376,7 +383,7 @@ export function MemberReceiptDetail({ id }: { id: string }) {
           <p className="mt-2 text-3xl font-semibold tabular-nums">
             {formatVnd(receipt.amount)}
           </p>
-          <div className="mt-6 space-y-5 border-t border-white/10 pt-5">
+          <div className="mt-6 space-y-5 border-t border-line-tint/10 pt-5">
             {[
               ['Hội viên', receipt.member.fullName],
               ['Thời điểm xác nhận', formatDateTimeVi(receipt.confirmedAt)],
@@ -396,7 +403,7 @@ export function MemberReceiptDetail({ id }: { id: string }) {
               ['Ghi chú', receipt.note ?? '—'],
             ].map(([label, value]) => (
               <div key={label}>
-                <p className="text-sm text-zinc-400">{label}</p>
+                <p className="text-sm text-muted-foreground">{label}</p>
                 <p className="mt-1 whitespace-pre-wrap break-words text-base">
                   {value}
                 </p>
@@ -409,7 +416,7 @@ export function MemberReceiptDetail({ id }: { id: string }) {
         <button
           type="button"
           onClick={() => window.print()}
-          className="mt-5 min-h-11 w-full text-sm text-zinc-400"
+          className="mt-5 min-h-11 w-full text-sm text-muted-foreground"
         >
           In biên lai
         </button>
@@ -444,7 +451,7 @@ export function MemberFreezes() {
     <section>
       <MemberHeading title="Bảo lưu" back="/dashboard/member/billing" />
       <DataState
-        variant="inline"
+        variant="list"
         loading={subscriptions.isPending || (!!chosen?.id && query.isPending)}
         error={
           subscriptions.isError || query.isError
@@ -460,7 +467,7 @@ export function MemberFreezes() {
         <>
           <div className={memberPanel + ' mb-6 p-4'}>
             <p className="text-base font-medium">Tạm nghỉ tập</p>
-            <p className="mt-2 text-sm leading-6 text-zinc-400">
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
               Mỗi lần 7–60 ngày, tối đa 2 lần/gói. Yêu cầu được lễ tân xem xét
               trước khi bảo lưu.
             </p>
@@ -472,14 +479,16 @@ export function MemberFreezes() {
                 Yêu cầu bảo lưu
               </Link>
             ) : (
-              <p className="mt-4 text-sm text-zinc-400">
+              <p className="mt-4 text-sm text-muted-foreground">
                 Chưa có gói đang dùng để yêu cầu bảo lưu.
               </p>
             )}
           </div>
           {(subscriptions.data?.length ?? 0) > 1 && (
             <label className="mb-5 block space-y-2">
-              <span className="text-sm text-zinc-400">Phiếu theo gói</span>
+              <span className="text-sm text-muted-foreground">
+                Phiếu theo gói
+              </span>
               <select
                 className={memberInput}
                 value={chosen?.id ?? ''}
@@ -519,7 +528,7 @@ export function MemberFreezes() {
                     />
                   </span>
                 </summary>
-                <div className="mt-4 space-y-2 border-t border-white/10 pt-4 text-sm leading-6 text-zinc-300">
+                <div className="mt-4 space-y-2 border-t border-line-tint/10 pt-4 text-sm leading-6 text-secondary-foreground">
                   <p>{item.freezeDays} ngày</p>
                   <p>{item.reason ?? 'Không có lý do bổ sung.'}</p>
                   {item.approverName && <p>Xử lý bởi: {item.approverName}</p>}
@@ -613,7 +622,7 @@ export function MemberFreezeForm() {
         back="/dashboard/member/billing/freezes"
       />
       <DataState
-        variant="inline"
+        variant="profile"
         loading={subscriptions.isPending || (!!current && history.isPending)}
         error={
           subscriptions.isError || history.isError
@@ -632,12 +641,12 @@ export function MemberFreezeForm() {
         <form onSubmit={(event) => void submit(event)} className="space-y-5">
           <div className={memberPanel + ' p-4'}>
             <p className="font-medium">{current.plan.name}</p>
-            <p className="mt-2 text-sm text-zinc-400">
+            <p className="mt-2 text-sm text-muted-foreground">
               Đã bảo lưu {used}/2 lần.
             </p>
           </div>
           {(used >= 2 || pending) && (
-            <p className="text-sm leading-6 text-amber-200">
+            <p className="text-sm leading-6 text-status-warning">
               {used >= 2
                 ? 'Gói đã dùng đủ số lần bảo lưu.'
                 : 'Gói đang có phiếu chờ duyệt hoặc thời gian bảo lưu chưa kết thúc.'}
@@ -679,13 +688,13 @@ export function MemberFreezeForm() {
             />
           </label>
           {valid && (
-            <p className="text-sm leading-6 text-zinc-400">
+            <p className="text-sm leading-6 text-muted-foreground">
               Thời gian đề nghị: {formatDateVi(start)} – {formatDateVi(end)} (
               {n} ngày). Ngày hết hạn gói được cộng bù khi mở lại theo quy định.
             </p>
           )}
           {error && (
-            <p role="alert" className="text-sm leading-6 text-rose-400">
+            <p role="alert" className="text-sm leading-6 text-status-danger">
               {error}
             </p>
           )}

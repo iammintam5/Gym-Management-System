@@ -309,12 +309,12 @@ export default function AdminAuditLogsPage() {
       {/* Minimal Header + Server-backed Total & Refresh */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-[28px]">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
             Nhật ký hoạt động
           </h1>
-          <p className="mt-1 text-[13px] text-[#8A8A93]">
+          <p className="mt-1 text-[13px] text-muted-foreground">
             Tổng cộng{' '}
-            <strong className="font-semibold tabular-nums text-[#F5F5F7]">
+            <strong className="font-semibold tabular-nums text-foreground">
               {auditTotalCount.toLocaleString('vi-VN')}
             </strong>{' '}
             bản ghi khớp bộ lọc hiện tại
@@ -325,7 +325,7 @@ export default function AdminAuditLogsPage() {
           type="button"
           onClick={() => void fetchAuditLogs({ silent: false })}
           disabled={loading || refreshing}
-          className="inline-flex h-10 items-center gap-2 self-start rounded-xl border border-[#26262D] bg-[#141418] px-4 text-[13px] font-semibold text-[#D1D1D8] transition-colors hover:border-[#FF5500]/50 hover:text-white disabled:opacity-50 sm:self-auto"
+          className="inline-flex h-10 items-center gap-2 self-start rounded-xl border border-border bg-surface px-4 text-[13px] font-semibold text-secondary-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:opacity-50 sm:self-auto"
         >
           <RefreshCw
             className={cn(
@@ -340,13 +340,13 @@ export default function AdminAuditLogsPage() {
       {loadError && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-[13px] text-red-300"
+          className="flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-[13px] text-status-danger"
         >
           <span>{loadError}</span>
           <button
             type="button"
             onClick={() => void fetchAuditLogs()}
-            className="shrink-0 rounded-lg border border-white/10 bg-[#141418] px-3 py-1.5 text-[12px] font-semibold text-[#FF5500] hover:text-white"
+            className="shrink-0 rounded-lg border border-line-tint/10 bg-surface px-3 py-1.5 text-[12px] font-semibold text-primary hover:text-foreground"
           >
             Thử lại
           </button>
@@ -354,20 +354,20 @@ export default function AdminAuditLogsPage() {
       )}
 
       {/* Server-side Filter Toolbar & Audit Table */}
-      <section className="rounded-[24px] border border-[#24242A] bg-[#141418] p-6">
+      <section className="rounded-[24px] border border-border bg-surface p-6">
         <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
           <div className="relative xl:col-span-2">
             <label htmlFor="audit-search-input" className="sr-only">
               Tìm kiếm nhật ký
             </label>
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6B6B75]" />
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-subtle-foreground" />
             <input
               id="audit-search-input"
               type="text"
               value={searchDraft}
               onChange={(e) => setSearchDraft(e.target.value)}
               placeholder="Tìm theo tên người thực hiện, email, mã đối tượng, lý do..."
-              className="w-full rounded-[12px] border border-[#26262D] bg-[#0E0E11] py-2 pr-3.5 pl-9 text-[12px] text-[#F5F5F7] placeholder:text-[#6B6B75] focus:border-[#FF5500] focus:outline-none"
+              className="w-full rounded-[12px] border border-border bg-input-surface py-2 pr-3.5 pl-9 text-[12px] text-foreground placeholder:text-subtle-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -379,7 +379,7 @@ export default function AdminAuditLogsPage() {
                 setAuditPage(1);
               }}
               aria-label="Lọc theo phân hệ"
-              className="w-full rounded-[12px] border border-[#26262D] bg-[#0E0E11] px-3 py-2 text-[12px] text-[#F5F5F7] focus:border-[#FF5500] focus:outline-none"
+              className="w-full rounded-[12px] border border-border bg-input-surface px-3 py-2 text-[12px] text-foreground focus:border-primary focus:outline-none"
             >
               <option value="ALL">Tất cả phân hệ</option>
               <option value="MemberProfile">Hồ sơ hội viên</option>
@@ -404,7 +404,7 @@ export default function AdminAuditLogsPage() {
                 setAuditPage(1);
               }}
               aria-label="Lọc theo hành động"
-              className="w-full rounded-[12px] border border-[#26262D] bg-[#0E0E11] px-3 py-2 text-[12px] text-[#F5F5F7] focus:border-[#FF5500] focus:outline-none"
+              className="w-full rounded-[12px] border border-border bg-input-surface px-3 py-2 text-[12px] text-foreground focus:border-primary focus:outline-none"
             >
               {ACTION_FILTER_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -422,7 +422,7 @@ export default function AdminAuditLogsPage() {
                 setAuditPage(1);
               }}
               aria-label="Từ ngày"
-              className="w-full rounded-[12px] border border-[#26262D] bg-[#0E0E11] px-3 py-2 text-[12px] text-[#F5F5F7] focus:border-[#FF5500] focus:outline-none"
+              className="w-full rounded-[12px] border border-border bg-input-surface px-3 py-2 text-[12px] text-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -434,7 +434,7 @@ export default function AdminAuditLogsPage() {
                 setAuditPage(1);
               }}
               aria-label="Đến ngày"
-              className="w-full rounded-[12px] border border-[#26262D] bg-[#0E0E11] px-3 py-2 text-[12px] text-[#F5F5F7] focus:border-[#FF5500] focus:outline-none"
+              className="w-full rounded-[12px] border border-border bg-input-surface px-3 py-2 text-[12px] text-foreground focus:border-primary focus:outline-none"
             />
             {hasActiveFilters && (
               <button
@@ -448,7 +448,7 @@ export default function AdminAuditLogsPage() {
                   setAppliedSearch('');
                   setAuditPage(1);
                 }}
-                className="shrink-0 rounded-[10px] border border-[#26262D] bg-[#19191F] px-2.5 py-2 text-[12px] text-[#9A9AA3] hover:text-white"
+                className="shrink-0 rounded-[10px] border border-border bg-muted px-2.5 py-2 text-[12px] text-muted-foreground hover:text-foreground"
               >
                 Xoá lọc
               </button>
@@ -460,33 +460,33 @@ export default function AdminAuditLogsPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-[#222228]">
-                <th className="pb-3 text-[13px] font-medium text-[#6B6B75]">
+              <tr className="border-b border-border">
+                <th className="pb-3 text-[13px] font-medium text-subtle-foreground">
                   Thời gian
                 </th>
-                <th className="pb-3 text-[13px] font-medium text-[#6B6B75]">
+                <th className="pb-3 text-[13px] font-medium text-subtle-foreground">
                   Người thực hiện
                 </th>
-                <th className="pb-3 text-[13px] font-medium text-[#6B6B75]">
+                <th className="pb-3 text-[13px] font-medium text-subtle-foreground">
                   Hành động
                 </th>
-                <th className="pb-3 text-[13px] font-medium text-[#6B6B75]">
+                <th className="pb-3 text-[13px] font-medium text-subtle-foreground">
                   Đối tượng tác động
                 </th>
-                <th className="pb-3 text-[13px] font-medium text-[#6B6B75]">
+                <th className="pb-3 text-[13px] font-medium text-subtle-foreground">
                   Chi tiết thay đổi
                 </th>
-                <th className="pb-3 text-right text-[13px] font-medium text-[#6B6B75]">
+                <th className="pb-3 text-right text-[13px] font-medium text-subtle-foreground">
                   Xem
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1E1E24]">
+            <tbody className="divide-y divide-border">
               {auditLogs.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
-                    className="py-12 text-center text-[13px] text-[#6B6B75]"
+                    className="py-12 text-center text-[13px] text-subtle-foreground"
                   >
                     Chưa có bản ghi nhật ký hoạt động nào khớp với bộ lọc hiện
                     tại.
@@ -503,17 +503,17 @@ export default function AdminAuditLogsPage() {
                   return (
                     <tr
                       key={log.id}
-                      className="transition-colors hover:bg-[#19191F]/60"
+                      className="transition-colors hover:bg-muted/60"
                     >
-                      <td className="py-3.5 font-mono text-[12px] text-[#9A9AA3]">
+                      <td className="py-3.5 font-mono text-[12px] text-muted-foreground">
                         {formatDateTimeVi(log.createdAt)}
                       </td>
                       <td className="py-3.5">
-                        <p className="text-[12px] font-semibold text-[#F5F5F7]">
+                        <p className="text-[12px] font-semibold text-foreground">
                           {actorLabel}
                         </p>
                         {log.actorEmail && (
-                          <p className="text-[12px] text-[#6B6B75]">
+                          <p className="text-[12px] text-subtle-foreground">
                             {log.actorEmail}
                           </p>
                         )}
@@ -523,31 +523,31 @@ export default function AdminAuditLogsPage() {
                           className={cn(
                             'inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-semibold',
                             badge.tone === 'orange' &&
-                              'bg-[#FF5500]/15 text-[#FF5500]',
+                              'bg-primary/15 text-primary',
                             badge.tone === 'emerald' &&
-                              'bg-emerald-500/15 text-emerald-400',
+                              'bg-emerald-500/15 text-status-success',
                             badge.tone === 'amber' &&
-                              'bg-amber-500/15 text-amber-400',
+                              'bg-amber-500/15 text-status-warning',
                             badge.tone === 'rose' &&
-                              'bg-rose-500/15 text-rose-400',
+                              'bg-rose-500/15 text-status-danger',
                             badge.tone === 'zinc' &&
-                              'bg-zinc-500/15 text-zinc-300',
+                              'bg-subtle-foreground/15 text-secondary-foreground',
                           )}
                         >
                           {badge.label}
                         </span>
                       </td>
-                      <td className="py-3.5 text-[12px] text-[#D1D1D8]">
+                      <td className="py-3.5 text-[12px] text-secondary-foreground">
                         {formatEntityLabel(log.entityType, log.entityId)}
                       </td>
-                      <td className="max-w-[320px] truncate py-3.5 text-[12px] text-[#8A8A93]">
+                      <td className="max-w-[320px] truncate py-3.5 text-[12px] text-muted-foreground">
                         {summarizeAuditMetadata(log.metadata)}
                       </td>
                       <td className="py-3.5 text-right">
                         <button
                           type="button"
                           onClick={() => setSelectedLog(log)}
-                          className="inline-flex items-center gap-1 rounded-[8px] border border-[#26262D] bg-[#0E0E11] px-2.5 py-1 text-[12px] font-medium text-[#D1D1D8] hover:border-[#FF5500]/50 hover:text-white"
+                          className="inline-flex items-center gap-1 rounded-[8px] border border-border bg-input-surface px-2.5 py-1 text-[12px] font-medium text-secondary-foreground hover:border-primary/50 hover:text-foreground"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           <span>Chi tiết</span>
@@ -562,10 +562,10 @@ export default function AdminAuditLogsPage() {
         </div>
 
         {/* Pagination */}
-        <div className="mt-5 flex items-center justify-between border-t border-[#222228] pt-4">
-          <span className="text-[12px] text-[#8A8A93]">
-            Trang <strong className="text-[#F5F5F7]">{auditPage}</strong> /{' '}
-            <strong className="text-[#F5F5F7]">{auditTotalPages}</strong> (Tổng{' '}
+        <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
+          <span className="text-[12px] text-muted-foreground">
+            Trang <strong className="text-foreground">{auditPage}</strong> /{' '}
+            <strong className="text-foreground">{auditTotalPages}</strong> (Tổng{' '}
             {auditTotalCount.toLocaleString('vi-VN')} bản ghi)
           </span>
           <div className="flex items-center gap-2">
@@ -573,7 +573,7 @@ export default function AdminAuditLogsPage() {
               type="button"
               disabled={auditPage <= 1 || refreshing}
               onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
-              className="inline-flex items-center gap-1 rounded-[10px] border border-[#26262D] bg-[#0E0E11] px-3 py-1.5 text-[12px] text-[#D1D1D8] hover:border-[#FF5500]/50 disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-[10px] border border-border bg-input-surface px-3 py-1.5 text-[12px] text-secondary-foreground hover:border-primary/50 disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               <span>Trước</span>
@@ -584,7 +584,7 @@ export default function AdminAuditLogsPage() {
               onClick={() =>
                 setAuditPage((p) => Math.min(auditTotalPages, p + 1))
               }
-              className="inline-flex items-center gap-1 rounded-[10px] border border-[#26262D] bg-[#0E0E11] px-3 py-1.5 text-[12px] text-[#D1D1D8] hover:border-[#FF5500]/50 disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-[10px] border border-border bg-input-surface px-3 py-1.5 text-[12px] text-secondary-foreground hover:border-primary/50 disabled:opacity-40"
             >
               <span>Sau</span>
               <ChevronRight className="h-3.5 w-3.5" />
@@ -600,23 +600,23 @@ export default function AdminAuditLogsPage() {
           labelledBy="app-dashboard-audit-logs-page-heading-0"
           maxWidthClassName="max-w-lg"
         >
-          <div className="w-full max-w-lg rounded-[24px] border border-[#26262D] bg-[#141418] p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#222228] pb-4">
+          <div className="w-full max-w-lg rounded-[24px] border border-border bg-surface p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-border pb-4">
               <div>
                 <h3
-                  className="text-[16px] font-bold text-[#F5F5F7]"
+                  className="text-[16px] font-bold text-foreground"
                   id="app-dashboard-audit-logs-page-heading-0"
                 >
                   Chi tiết bản ghi nhật ký
                 </h3>
-                <p className="mt-0.5 font-mono text-[13px] text-[#8A8A93]">
+                <p className="mt-0.5 font-mono text-[13px] text-muted-foreground">
                   {formatDateTimeVi(selectedLog.createdAt)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedLog(null)}
-                className="rounded-lg p-1.5 text-[#8A8A93] hover:bg-[#222228] hover:text-white"
+                className="rounded-lg p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                 aria-label="Đóng"
               >
                 <X className="h-4 w-4" />
@@ -624,9 +624,9 @@ export default function AdminAuditLogsPage() {
             </div>
 
             <div className="mt-4 space-y-3 text-[12px]">
-              <div className="flex justify-between rounded-[12px] bg-[#0E0E11] px-3.5 py-2.5">
-                <span className="text-[#8A8A93]">Người thực hiện</span>
-                <span className="font-semibold text-[#F5F5F7]">
+              <div className="flex justify-between rounded-[12px] bg-input-surface px-3.5 py-2.5">
+                <span className="text-muted-foreground">Người thực hiện</span>
+                <span className="font-semibold text-foreground">
                   {selectedLog.actorName ??
                     (selectedLog.actorType === 'SYSTEM' || !selectedLog.actorId
                       ? 'Tác vụ tự động hệ thống'
@@ -634,26 +634,28 @@ export default function AdminAuditLogsPage() {
                   {selectedLog.actorEmail ? `(${selectedLog.actorEmail})` : ''}
                 </span>
               </div>
-              <div className="flex justify-between rounded-[12px] bg-[#0E0E11] px-3.5 py-2.5">
-                <span className="text-[#8A8A93]">Hành động</span>
-                <span className="font-semibold text-[#FF5500]">
+              <div className="flex justify-between rounded-[12px] bg-input-surface px-3.5 py-2.5">
+                <span className="text-muted-foreground">Hành động</span>
+                <span className="font-semibold text-primary">
                   {formatActionBadge(selectedLog.action).label}
                 </span>
               </div>
-              <div className="flex justify-between rounded-[12px] bg-[#0E0E11] px-3.5 py-2.5">
-                <span className="text-[#8A8A93]">Đối tượng tác động</span>
-                <span className="font-semibold text-[#F5F5F7]">
+              <div className="flex justify-between rounded-[12px] bg-input-surface px-3.5 py-2.5">
+                <span className="text-muted-foreground">
+                  Đối tượng tác động
+                </span>
+                <span className="font-semibold text-foreground">
                   {formatEntityLabel(
                     selectedLog.entityType,
                     selectedLog.entityId,
                   )}
                 </span>
               </div>
-              <div className="rounded-[12px] bg-[#0E0E11] p-3.5">
-                <span className="mb-2 block text-[#8A8A93]">
+              <div className="rounded-[12px] bg-input-surface p-3.5">
+                <span className="mb-2 block text-muted-foreground">
                   Dữ liệu chi tiết đính kèm
                 </span>
-                <pre className="max-h-56 overflow-auto font-mono text-[13px] leading-relaxed text-[#D1D1D8]">
+                <pre className="max-h-56 overflow-auto font-mono text-[13px] leading-relaxed text-secondary-foreground">
                   {JSON.stringify(selectedLog.metadata ?? {}, null, 2)}
                 </pre>
               </div>
@@ -663,7 +665,7 @@ export default function AdminAuditLogsPage() {
               <button
                 type="button"
                 onClick={() => setSelectedLog(null)}
-                className="rounded-[12px] bg-[#26262D] px-4 py-2 text-[12px] font-semibold text-[#F5F5F7] hover:bg-[#32323A]"
+                className="rounded-[12px] bg-surface-hover px-4 py-2 text-[12px] font-semibold text-foreground hover:bg-surface-hover"
               >
                 Đóng
               </button>

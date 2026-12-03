@@ -1,4 +1,5 @@
 'use client';
+import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
@@ -86,11 +87,11 @@ export function MemberQuickView({
       labelledBy="member-quick-view-title"
       maxWidthClassName="max-w-md"
     >
-      <div className="flex h-dvh flex-col bg-[#101012] shadow-2xl">
-        <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-6 py-5">
+      <div className="flex h-dvh flex-col bg-input-surface shadow-2xl">
+        <header className="flex shrink-0 items-center justify-between border-b border-line-tint/10 px-6 py-5">
           <h2
             id="member-quick-view-title"
-            className="text-sm font-medium text-zinc-300"
+            className="text-sm font-medium text-secondary-foreground"
           >
             Thông tin hội viên
           </h2>
@@ -98,26 +99,21 @@ export function MemberQuickView({
             type="button"
             onClick={onClose}
             aria-label="Đóng thông tin hội viên"
-            className="rounded-lg p-2 text-zinc-400 hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-[#FF5500]"
+            className="rounded-lg p-2 text-muted-foreground hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
           >
             <X className="h-4 w-4" />
           </button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
           {loading ? (
-            <p
-              role="status"
-              className="py-10 text-center text-sm text-zinc-400"
-            >
-              Đang tải thông tin…
-            </p>
+            <LoadingSkeleton variant="detail" />
           ) : error ? (
             <div role="alert" className="text-sm">
-              <p className="text-red-300">{error}</p>
+              <p className="text-status-danger">{error}</p>
               <button
                 type="button"
                 onClick={() => setRetry((value) => value + 1)}
-                className="mt-4 text-zinc-200 underline underline-offset-4"
+                className="mt-4 text-secondary-foreground underline underline-offset-4"
               >
                 Thử lại
               </button>
@@ -136,7 +132,7 @@ export function MemberQuickView({
                       className="h-14 w-14 shrink-0 rounded-xl object-cover"
                     />
                   ) : (
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white/5 text-lg text-zinc-300">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-foreground/5 text-lg text-secondary-foreground">
                       {member.fullName
                         .trim()
                         .split(/\s+/)
@@ -146,43 +142,47 @@ export function MemberQuickView({
                     </div>
                   )}
                   <div className="min-w-0">
-                    <h3 className="break-words text-xl font-medium tracking-tight text-white">
+                    <h3 className="break-words text-xl font-medium tracking-tight text-foreground">
                       {member.fullName}
                     </h3>
-                    <p className="mt-1 font-mono text-xs text-zinc-500">
+                    <p className="mt-1 font-mono text-xs text-subtle-foreground">
                       {member.memberCode}
                     </p>
                   </div>
                 </div>
                 {member.phone && (
-                  <p className="mt-4 text-sm text-zinc-400">{member.phone}</p>
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    {member.phone}
+                  </p>
                 )}
                 {!member.isActive && (
-                  <p className="mt-3 text-sm text-red-300">Tài khoản đã khóa</p>
+                  <p className="mt-3 text-sm text-status-danger">
+                    Tài khoản đã khóa
+                  </p>
                 )}
                 <section
-                  className="mt-7 border-t border-white/10 pt-5"
+                  className="mt-7 border-t border-line-tint/10 pt-5"
                   aria-label="Gói hiện tại"
                 >
-                  <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+                  <h3 className="text-xs font-medium uppercase tracking-wider text-subtle-foreground">
                     Gói hiện tại
                   </h3>
                   {current.length ? (
                     current.map((sub) => (
                       <div
                         key={sub.id}
-                        className="border-b border-white/5 py-4 last:border-0"
+                        className="border-b border-line-tint/5 py-4 last:border-0"
                       >
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <h4 className="text-base font-medium text-white">
+                          <h4 className="text-base font-medium text-foreground">
                             {sub.plan.name}
                           </h4>
                           <span
                             className={
                               sub.effectiveStatus ===
                               SubscriptionStatus.SUSPENDED
-                                ? 'text-xs text-amber-300'
-                                : 'text-xs text-emerald-400'
+                                ? 'text-xs text-status-warning'
+                                : 'text-xs text-status-success'
                             }
                           >
                             {sub.effectiveStatus ===
@@ -191,7 +191,7 @@ export function MemberQuickView({
                               : 'Đang tập'}
                           </span>
                         </div>
-                        <p className="mt-1 text-sm tabular-nums text-zinc-400">
+                        <p className="mt-1 text-sm tabular-nums text-muted-foreground">
                           {formatDate(sub.startDate)} —{' '}
                           {formatDate(sub.endDate)}
                         </p>
@@ -201,14 +201,14 @@ export function MemberQuickView({
                               key={quota.id}
                               className="flex justify-between gap-4"
                             >
-                              <dt className="text-zinc-400">
+                              <dt className="text-muted-foreground">
                                 {quota.service === 'CLASS'
                                   ? 'Lớp nhóm'
                                   : quota.service === 'PT'
                                     ? 'PT'
                                     : quota.serviceName}
                               </dt>
-                              <dd className="text-right tabular-nums text-zinc-200">
+                              <dd className="text-right tabular-nums text-secondary-foreground">
                                 {quota.allocated === null
                                   ? 'Không giới hạn'
                                   : `${Math.max(0, quota.allocated - quota.used - quota.reserved)} / ${quota.allocated} lượt còn lại`}
@@ -219,23 +219,23 @@ export function MemberQuickView({
                       </div>
                     ))
                   ) : (
-                    <p className="py-4 text-sm text-zinc-400">
+                    <p className="py-4 text-sm text-muted-foreground">
                       Chưa có gói đang sử dụng.
                     </p>
                   )}
                 </section>
                 {next && (
                   <section
-                    className="mt-5 border-t border-white/10 pt-5"
+                    className="mt-5 border-t border-line-tint/10 pt-5"
                     aria-label="Gói tiếp theo"
                   >
-                    <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+                    <h3 className="text-xs font-medium uppercase tracking-wider text-subtle-foreground">
                       Tiếp theo
                     </h3>
-                    <p className="mt-3 text-sm font-medium text-zinc-200">
+                    <p className="mt-3 text-sm font-medium text-secondary-foreground">
                       {next.plan.name}
                     </p>
-                    <p className="mt-1 text-sm text-zinc-500">
+                    <p className="mt-1 text-sm text-subtle-foreground">
                       Bắt đầu {formatDate(next.startDate)}
                     </p>
                   </section>

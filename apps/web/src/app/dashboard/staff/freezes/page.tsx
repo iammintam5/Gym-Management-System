@@ -347,7 +347,7 @@ export default function StaffFreezesPage() {
       <div className="space-y-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-[28px]">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
               Bảo lưu Gói tập
             </h1>
           </div>
@@ -357,7 +357,7 @@ export default function StaffFreezesPage() {
               setFeedbackBanner(null);
               setCreateFreezeOpen(true);
             }}
-            className="inline-flex h-10 items-center gap-2 self-start rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-[#E64D00] sm:self-auto"
+            className="inline-flex h-10 items-center gap-2 self-start rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-primary-hover sm:self-auto"
           >
             <Plus className="h-4 w-4" />
             Tạo phiếu bảo lưu
@@ -377,7 +377,7 @@ export default function StaffFreezesPage() {
       {/* Header & Single Primary CTA */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-[28px]">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
             Bảo lưu Gói tập
           </h1>
         </div>
@@ -388,7 +388,7 @@ export default function StaffFreezesPage() {
             setFeedbackBanner(null);
             setCreateFreezeOpen(true);
           }}
-          className="inline-flex h-10 items-center gap-2 self-start rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-[#E64D00] sm:self-auto"
+          className="inline-flex h-10 items-center gap-2 self-start rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-primary-hover sm:self-auto"
         >
           <Plus className="h-4 w-4" />
           Tạo phiếu bảo lưu
@@ -397,63 +397,63 @@ export default function StaffFreezesPage() {
 
       {/* Row 1: 3 Dedicated Freeze KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-white/[0.06] bg-[#141418] p-5">
+        <div className="rounded-2xl border border-line-tint/[0.06] bg-surface p-5">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-medium text-zinc-400">
+            <span className="text-[13px] font-medium text-muted-foreground">
               Đơn chờ xét duyệt
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/15 text-status-warning">
               <Clock className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-3 font-display text-2xl font-bold tabular-nums text-white">
+          <p className="mt-3 font-display text-2xl font-bold tabular-nums text-foreground">
             {pendingReviewCount}
           </p>
-          <p className="mt-1 text-[13px] text-zinc-500">
+          <p className="mt-1 text-[13px] text-subtle-foreground">
             Yêu cầu bảo lưu từ hội viên cần xử lý
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.06] bg-[#141418] p-5">
+        <div className="rounded-2xl border border-line-tint/[0.06] bg-surface p-5">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-medium text-zinc-400">
+            <span className="text-[13px] font-medium text-muted-foreground">
               Gói đang bảo lưu
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FF5500]/15 text-[#FF5500]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/15 text-primary">
               <Snowflake className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-3 font-display text-2xl font-bold tabular-nums text-[#FF5500]">
+          <p className="mt-3 font-display text-2xl font-bold tabular-nums text-primary">
             {currentlyFrozenCount}
           </p>
-          <p className="mt-1 text-[13px] text-zinc-500">
+          <p className="mt-1 text-[13px] text-subtle-foreground">
             Đang tạm khóa cổng Check-in (7–60 ngày)
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.06] bg-[#141418] p-5">
+        <div className="rounded-2xl border border-line-tint/[0.06] bg-surface p-5">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-medium text-zinc-400">
+            <span className="text-[13px] font-medium text-muted-foreground">
               Đã mở lại &amp; Cộng bù hạn
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-status-success">
               <CheckCircle2 className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-3 font-display text-2xl font-bold tabular-nums text-white">
+          <p className="mt-3 font-display text-2xl font-bold tabular-nums text-foreground">
             {restoredCount}
           </p>
-          <p className="mt-1 text-[13px] text-zinc-500">
+          <p className="mt-1 text-[13px] text-subtle-foreground">
             Tự động cộng bù số ngày nghỉ vào hạn gói
           </p>
         </div>
       </div>
 
       {/* Main Card for Subscription Freezes (7-60 Days) */}
-      <div className="rounded-2xl border border-white/[0.06] bg-[#141418] p-6">
+      <div className="rounded-2xl border border-line-tint/[0.06] bg-surface p-6">
         <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="relative flex-1 max-w-xl">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle-foreground" />
             <input
               type="text"
               value={searchQuery}
@@ -462,7 +462,7 @@ export default function StaffFreezesPage() {
                 setCurrentPage(1);
               }}
               placeholder="Tìm theo họ tên, gói tập hoặc lý do bảo lưu..."
-              className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#18181C] pl-10 pr-4 text-[13px] text-white placeholder-zinc-500 focus:border-[#FF5500] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-line-tint/[0.08] bg-muted pl-10 pr-4 text-[13px] text-foreground placeholder-subtle-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -481,7 +481,7 @@ export default function StaffFreezesPage() {
                   setCurrentPage(1);
                 }}
                 aria-label="Lọc trạng thái bảo lưu"
-                className="h-10 appearance-none rounded-xl border border-white/[0.08] bg-[#18181C] pl-4 pr-9 text-[13px] text-zinc-200 focus:border-[#FF5500] focus:outline-none"
+                className="h-10 appearance-none rounded-xl border border-line-tint/[0.08] bg-muted pl-4 pr-9 text-[13px] text-secondary-foreground focus:border-primary focus:outline-none"
               >
                 <option value="ALL">Tất cả trạng thái</option>
                 <option value="Pending Review">Chờ duyệt</option>
@@ -490,7 +490,7 @@ export default function StaffFreezesPage() {
                 <option value="Rejected">Đã từ chối</option>
                 <option value="Restored Early">Đã mở lại</option>
               </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle-foreground" />
             </div>
           </div>
         </div>
@@ -498,7 +498,7 @@ export default function StaffFreezesPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/[0.06] text-[13px] font-semibold uppercase tracking-wider text-zinc-500">
+              <tr className="border-b border-line-tint/[0.06] text-[13px] font-semibold uppercase tracking-wider text-subtle-foreground">
                 <th className="pb-3.5">Hội viên</th>
                 <th className="pb-3.5">Gói tập</th>
                 <th className="pb-3.5">Thời gian bảo lưu</th>
@@ -508,12 +508,12 @@ export default function StaffFreezesPage() {
                 <th className="pb-3.5 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.05] text-[13px]">
+            <tbody className="divide-y divide-line-tint/[0.05] text-[13px]">
               {paginatedFreezes.length === 0 ? (
                 <tr>
                   <td
                     colSpan={7}
-                    className="py-8 text-center text-[13px] text-zinc-500"
+                    className="py-8 text-center text-[13px] text-subtle-foreground"
                   >
                     Không tìm thấy yêu cầu bảo lưu nào khớp bộ lọc.
                   </td>
@@ -522,33 +522,37 @@ export default function StaffFreezesPage() {
                 paginatedFreezes.map((frz) => (
                   <tr
                     key={frz.id}
-                    className="transition-colors hover:bg-white/[0.02]"
+                    className="transition-colors hover:bg-foreground/[0.02]"
                   >
                     <td className="py-3.5">
-                      <p className="font-semibold text-white">
+                      <p className="font-semibold text-foreground">
                         {frz.memberName}
                       </p>
-                      <p className="font-mono text-[13px] text-zinc-500">
+                      <p className="font-mono text-[13px] text-subtle-foreground">
                         {frz.memberCode}
                       </p>
                     </td>
-                    <td className="py-3.5 text-zinc-300">{frz.plan}</td>
-                    <td className="py-3.5 tabular-nums text-zinc-300">
+                    <td className="py-3.5 text-secondary-foreground">
+                      {frz.plan}
+                    </td>
+                    <td className="py-3.5 tabular-nums text-secondary-foreground">
                       {frz.dateRange}
                     </td>
-                    <td className="py-3.5 font-semibold tabular-nums text-white">
+                    <td className="py-3.5 font-semibold tabular-nums text-foreground">
                       {frz.durationDays} ngày
                     </td>
-                    <td className="py-3.5 text-zinc-400">{frz.reason}</td>
+                    <td className="py-3.5 text-muted-foreground">
+                      {frz.reason}
+                    </td>
                     <td className="py-3.5">
                       <span
                         className={cn(
                           'inline-flex rounded-full border px-2.5 py-0.5 text-[13px] font-medium',
                           frz.status === 'Pending Review'
-                            ? 'border-amber-500/40 bg-amber-500/10 text-amber-400'
+                            ? 'border-amber-500/40 bg-amber-500/10 text-status-warning'
                             : frz.status === 'Restored Early'
-                              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-                              : 'border-[#FF5500]/40 bg-[#FF5500]/10 text-[#FF5500]',
+                              ? 'border-emerald-500/40 bg-emerald-500/10 text-status-success'
+                              : 'border-primary/40 bg-primary/10 text-primary',
                         )}
                       >
                         {frz.status === 'Pending Review'
@@ -570,7 +574,7 @@ export default function StaffFreezesPage() {
                             onClick={() =>
                               void handleApproveFreeze(frz.id, frz.memberName)
                             }
-                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 text-[13px] font-semibold text-emerald-400 hover:bg-emerald-500/25"
+                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 text-[13px] font-semibold text-status-success hover:bg-emerald-500/25"
                           >
                             <Check className="h-3 w-3" />
                             Duyệt
@@ -593,8 +597,8 @@ export default function StaffFreezesPage() {
                             className={cn(
                               'inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-[13px] font-semibold transition-colors',
                               confirmRejectId === frz.id
-                                ? 'border-red-500 bg-red-500 text-white'
-                                : 'border-red-500/25 bg-red-500/10 text-red-400 hover:bg-red-500/20',
+                                ? 'border-red-700 bg-red-700 text-white'
+                                : 'border-red-500/25 bg-red-500/10 text-status-danger hover:bg-red-500/20',
                             )}
                           >
                             <X className="h-3 w-3" />
@@ -610,13 +614,13 @@ export default function StaffFreezesPage() {
                           onClick={() =>
                             void handleUnfreeze(frz.id, frz.memberName)
                           }
-                          className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#18181C] px-2.5 py-1 text-[13px] font-medium text-zinc-300 hover:border-white/20"
+                          className="inline-flex items-center gap-1 rounded-lg border border-line-tint/[0.08] bg-muted px-2.5 py-1 text-[13px] font-medium text-secondary-foreground hover:border-line-tint/20"
                         >
-                          <RotateCcw className="h-3 w-3 text-[#FF5500]" />
+                          <RotateCcw className="h-3 w-3 text-primary" />
                           Mở lại &amp; Cộng bù hạn
                         </button>
                       ) : (
-                        <span className="text-[13px] text-zinc-500">
+                        <span className="text-[13px] text-subtle-foreground">
                           {frz.status === 'Rejected'
                             ? 'Đã từ chối'
                             : 'Đã mở lại'}
@@ -646,10 +650,10 @@ export default function StaffFreezesPage() {
           labelledBy="app-dashboard-staff-freezes-page-heading-0"
           maxWidthClassName="max-w-md"
         >
-          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#141418] p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-line-tint/10 bg-surface p-6 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3
-                className="text-base font-bold text-white"
+                className="text-base font-bold text-foreground"
                 id="app-dashboard-staff-freezes-page-heading-0"
               >
                 Tạo phiếu bảo lưu gói tập (7–60 ngày)
@@ -657,13 +661,13 @@ export default function StaffFreezesPage() {
               <button
                 type="button"
                 onClick={() => setCreateFreezeOpen(false)}
-                className="text-zinc-400 hover:text-white"
+                className="text-muted-foreground hover:text-foreground"
                 aria-label="Đóng"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-1 text-[13px] text-zinc-400">
+            <p className="mt-1 text-[13px] text-muted-foreground">
               Chọn hội viên đang hoạt động để tạm khóa cổng và bảo lưu thời hạn
               gói
             </p>
@@ -681,7 +685,7 @@ export default function StaffFreezesPage() {
                 <div>
                   <label
                     htmlFor="freeze-subscription"
-                    className="mb-1 block text-sm text-zinc-400"
+                    className="mb-1 block text-sm text-muted-foreground"
                   >
                     Gói tập
                   </label>
@@ -689,7 +693,7 @@ export default function StaffFreezesPage() {
                     id="freeze-subscription"
                     value={selectedSubId}
                     onChange={(event) => setSelectedSubId(event.target.value)}
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-sm text-white"
+                    className="h-10 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-sm text-foreground"
                   >
                     <option value="">Chọn gói đủ điều kiện bảo lưu</option>
                     {activeSubOptions.map((option) => (
@@ -704,7 +708,7 @@ export default function StaffFreezesPage() {
                     ))}
                   </select>
                   {activeSubOptions.length === 0 && (
-                    <p className="mt-1 text-xs text-zinc-400">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       Không có gói đang tập đủ điều kiện bảo lưu.
                     </p>
                   )}
@@ -712,7 +716,7 @@ export default function StaffFreezesPage() {
               )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[13px] font-medium text-zinc-300">
+                  <label className="mb-1 block text-[13px] font-medium text-secondary-foreground">
                     Ngày bắt đầu nghỉ
                   </label>
                   <DateField
@@ -720,11 +724,11 @@ export default function StaffFreezesPage() {
                     value={freezeStart}
                     onChange={(e) => setFreezeStart(e.target.value)}
                     aria-label="Ngày bắt đầu nghỉ"
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-[13px] tabular-nums text-white focus:border-[#FF5500] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-[13px] tabular-nums text-foreground focus:border-primary focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[13px] font-medium text-zinc-300">
+                  <label className="mb-1 block text-[13px] font-medium text-secondary-foreground">
                     Số ngày (7–60 ngày)
                   </label>
                   <input
@@ -735,12 +739,12 @@ export default function StaffFreezesPage() {
                     value={freezeDays}
                     onChange={(e) => setFreezeDays(Number(e.target.value))}
                     aria-label="Số ngày bảo lưu"
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-[13px] tabular-nums text-white focus:border-[#FF5500] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-[13px] tabular-nums text-foreground focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-[13px] font-medium text-zinc-300">
+                <label className="mb-1 block text-[13px] font-medium text-secondary-foreground">
                   Lý do bảo lưu
                 </label>
                 <input
@@ -749,7 +753,7 @@ export default function StaffFreezesPage() {
                   value={freezeReason}
                   onChange={(e) => setFreezeReason(e.target.value)}
                   aria-label="Lý do bảo lưu"
-                  className="h-10 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
 
@@ -761,18 +765,18 @@ export default function StaffFreezesPage() {
                   (o) => o.subscriptionId === selectedSubId,
                 );
                 return (
-                  <div className="rounded-xl border border-white/[0.08] bg-[#18181C] p-3 text-[13px]">
-                    <div className="flex items-center justify-between text-zinc-400">
+                  <div className="rounded-xl border border-line-tint/[0.08] bg-muted p-3 text-[13px]">
+                    <div className="flex items-center justify-between text-muted-foreground">
                       <span>Kỳ hạn tạm khóa cổng</span>
-                      <span className="font-mono text-[13px] tabular-nums text-zinc-200">
+                      <span className="font-mono text-[13px] tabular-nums text-secondary-foreground">
                         {formatDateVi(sObj)} – {formatDateVi(eObj)}
                       </span>
                     </div>
-                    <div className="mt-2 flex items-center justify-between border-t border-white/[0.06] pt-2">
-                      <span className="text-zinc-400">
+                    <div className="mt-2 flex items-center justify-between border-t border-line-tint/[0.06] pt-2">
+                      <span className="text-muted-foreground">
                         Cộng bù hạn gói khi mở lại
                       </span>
-                      <span className="font-semibold tabular-nums text-[#FF5500]">
+                      <span className="font-semibold tabular-nums text-primary">
                         +{clamped} ngày
                         {selOpt ? ` • Lần ${selOpt.freezesUsed + 1}/2` : ''}
                       </span>
@@ -785,7 +789,7 @@ export default function StaffFreezesPage() {
                 <button
                   type="button"
                   onClick={() => setCreateFreezeOpen(false)}
-                  className="h-9 rounded-xl border border-white/10 px-4 text-[13px] font-semibold text-zinc-300"
+                  className="h-9 rounded-xl border border-line-tint/10 px-4 text-[13px] font-semibold text-secondary-foreground"
                 >
                   Đóng
                 </button>
@@ -798,7 +802,7 @@ export default function StaffFreezesPage() {
                       (o) => o.subscriptionId === selectedSubId,
                     )?.freezesUsed ?? 0) >= 2
                   }
-                  className="h-9 rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white hover:bg-[#E64D00] disabled:opacity-50"
+                  className="h-9 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
                 >
                   Xác nhận bảo lưu
                 </button>

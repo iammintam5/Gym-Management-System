@@ -55,6 +55,10 @@ test('proxy.ts normalizes legacy PT cookies to TRAINER, keeps URLs stable, and c
     Buffer,
     URL,
     require(name) {
+      if (name === '@/components/shared/loading-skeleton')
+        return { LoadingSkeleton: 'LoadingSkeleton' };
+      if (name === '@/components/shared/theme-select')
+        return { ThemeSelect: 'ThemeSelect' };
       if (name === 'next/server') return { NextResponse };
       if (name === '@gym/contracts') return contracts;
       if (name === './lib/auth-tokens')
@@ -139,6 +143,10 @@ test('auth-store.ts normalizes legacy persisted PT roles to TRAINER and clears i
       window: win,
       localStorage,
       require(name) {
+        if (name === '@/components/shared/loading-skeleton')
+          return { LoadingSkeleton: 'LoadingSkeleton' };
+        if (name === '@/components/shared/theme-select')
+          return { ThemeSelect: 'ThemeSelect' };
         if (name === 'zustand') return zustand;
         if (name === 'zustand/middleware') return zustandMiddleware;
         if (name === '@gym/contracts') return contracts;
@@ -206,6 +214,10 @@ test('login-form.tsx resolveRoleDashboardPath maps TRAINER and legacy PT to /das
     exports,
     process: { env: { NODE_ENV: 'test' } },
     require(name) {
+      if (name === '@/components/shared/loading-skeleton')
+        return { LoadingSkeleton: 'LoadingSkeleton' };
+      if (name === '@/components/shared/theme-select')
+        return { ThemeSelect: 'ThemeSelect' };
       if (name === 'react') return { useState: (v) => [v, () => {}] };
       if (name === 'react/jsx-runtime') {
         const el = (type, props) => ({ type, props });
@@ -276,6 +288,10 @@ test('dashboard-shell.tsx renames Admin personnel nav to Nhân sự while preser
     vm.runInNewContext(code, {
       exports,
       require(name) {
+        if (name === '@/components/shared/loading-skeleton')
+          return { LoadingSkeleton: 'LoadingSkeleton' };
+        if (name === '@/components/shared/theme-select')
+          return { ThemeSelect: 'ThemeSelect' };
         if (name === '@/components/shared/date-field')
           return { DateField: 'DateField' };
         if (name === 'react')

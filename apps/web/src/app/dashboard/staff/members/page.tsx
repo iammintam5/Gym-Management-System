@@ -1,4 +1,5 @@
 'use client';
+import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 
 import { MemberProfileDrawer } from '@/features/members/member-profile-drawer';
 
@@ -937,14 +938,14 @@ export default function StaffMembersDirectoryPage() {
       <div className="space-y-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-[28px]">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
               Quản lý Hồ sơ Hội viên
             </h1>
           </div>
           <button
             type="button"
             onClick={() => setIsRegisterOpen(true)}
-            className="inline-flex h-10 items-center gap-2 self-start rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-[#E64D00] sm:self-auto"
+            className="inline-flex h-10 items-center gap-2 self-start rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-primary-hover sm:self-auto"
           >
             <Plus className="h-4 w-4" />
             Đăng ký hội viên mới
@@ -984,7 +985,7 @@ export default function StaffMembersDirectoryPage() {
       {/* Header & Single Primary CTA */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-[28px]">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
             Quản lý Hồ sơ Hội viên
           </h1>
         </div>
@@ -992,7 +993,7 @@ export default function StaffMembersDirectoryPage() {
         <button
           type="button"
           onClick={() => setIsRegisterOpen(true)}
-          className="inline-flex h-10 items-center gap-2 self-start rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-[#E64D00] sm:self-auto"
+          className="inline-flex h-10 items-center gap-2 self-start rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-primary-hover sm:self-auto"
         >
           <Plus className="h-4 w-4" />
           Đăng ký hội viên mới
@@ -1000,12 +1001,12 @@ export default function StaffMembersDirectoryPage() {
       </div>
 
       {feedbackBanner && (
-        <div className="flex items-center justify-between rounded-xl border border-[#FF5500]/30 bg-[#FF5500]/10 px-4 py-3 text-[13px] text-white">
+        <div className="flex items-center justify-between rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-[13px] text-foreground">
           <span>{feedbackBanner}</span>
           <button
             type="button"
             onClick={() => setFeedbackBanner(null)}
-            className="text-zinc-400 hover:text-white"
+            className="text-muted-foreground hover:text-foreground"
             aria-label="Đóng"
           >
             <X className="h-4 w-4" />
@@ -1014,11 +1015,11 @@ export default function StaffMembersDirectoryPage() {
       )}
 
       {/* Main Member Directory Table Card */}
-      <div className="rounded-2xl border border-white/[0.06] bg-[#141418] p-6">
+      <div className="rounded-2xl border border-line-tint/[0.06] bg-surface p-6">
         {/* Search & Single Status Filter Toolbar */}
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="relative flex-1 max-w-xl">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle-foreground" />
             <input
               type="text"
               value={searchQuery}
@@ -1026,7 +1027,7 @@ export default function StaffMembersDirectoryPage() {
                 setSearchQuery(e.target.value);
               }}
               placeholder="Tìm họ tên không dấu, số điện thoại hoặc mã hội viên..."
-              className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#18181C] pl-10 pr-4 text-[13px] text-white placeholder-zinc-500 focus:border-[#FF5500] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-line-tint/[0.08] bg-muted pl-10 pr-4 text-[13px] text-foreground placeholder-subtle-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -1038,7 +1039,7 @@ export default function StaffMembersDirectoryPage() {
                 setCurrentPage(1);
               }}
               aria-label="Lọc hội viên theo trạng thái"
-              className="h-10 appearance-none rounded-xl border border-white/[0.08] bg-[#18181C] pl-4 pr-9 text-[13px] text-zinc-200 focus:border-[#FF5500] focus:outline-none"
+              className="h-10 appearance-none rounded-xl border border-line-tint/[0.08] bg-muted pl-4 pr-9 text-[13px] text-secondary-foreground focus:border-primary focus:outline-none"
             >
               <option value="All">Tất cả trạng thái</option>
               <option value="Active">Đang tập</option>
@@ -1047,7 +1048,7 @@ export default function StaffMembersDirectoryPage() {
               <option value="Expired">Đã hết hạn</option>
               <option value="None">Chưa có gói</option>
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle-foreground" />
           </div>
         </div>
 
@@ -1055,7 +1056,7 @@ export default function StaffMembersDirectoryPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/[0.06] text-[13px] font-semibold uppercase tracking-wider text-zinc-500">
+              <tr className="border-b border-line-tint/[0.06] text-[13px] font-semibold uppercase tracking-wider text-subtle-foreground">
                 <th className="pb-4">Hội viên</th>
                 <th className="pb-4">Gói tập &amp; Thời hạn</th>
                 <th className="pb-4">Hạn mức buổi tập</th>
@@ -1063,21 +1064,21 @@ export default function StaffMembersDirectoryPage() {
                 <th className="pb-4 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.05] text-[13px]">
+            <tbody className="divide-y divide-line-tint/[0.05] text-[13px]">
               {isLoading ? (
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-10 text-center text-[13px] text-zinc-500"
+                    className="py-10 text-center text-[13px] text-subtle-foreground"
                   >
-                    Đang tải danh sách hồ sơ hội viên...
+                    <LoadingSkeleton variant="inline" />
                   </td>
                 </tr>
               ) : paginatedMembers.length === 0 ? (
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-10 text-center text-[13px] text-zinc-500"
+                    className="py-10 text-center text-[13px] text-subtle-foreground"
                   >
                     Không tìm thấy hội viên nào khớp bộ lọc.
                   </td>
@@ -1087,9 +1088,9 @@ export default function StaffMembersDirectoryPage() {
                   <tr
                     key={member.code}
                     className={cn(
-                      'transition-colors hover:bg-white/[0.02]',
+                      'transition-colors hover:bg-foreground/[0.02]',
                       profileMember?.memberId === member.memberId &&
-                        'bg-[#FF5500]/5 [&>td:first-child]:border-l-2 [&>td:first-child]:border-[#FF5500]',
+                        'bg-primary/5 [&>td:first-child]:border-l-2 [&>td:first-child]:border-primary',
                     )}
                   >
                     {/* Column 1: Member Identity (Click avatar to edit profile/photo) */}
@@ -1109,11 +1110,11 @@ export default function StaffMembersDirectoryPage() {
                               className="h-full w-full object-cover"
                             />
                           ) : (
-                            <span className="flex h-full w-full items-center justify-center bg-[#FF5500]/15 text-[13px] font-bold text-[#FF5500]">
+                            <span className="flex h-full w-full items-center justify-center bg-primary/15 text-[13px] font-bold text-primary">
                               {getInitials(member.name)}
                             </span>
                           )}
-                          <span className="absolute inset-0 hidden items-center justify-center bg-black/60 text-white group-hover:flex">
+                          <span className="absolute inset-0 hidden items-center justify-center bg-black/60 text-foreground group-hover:flex">
                             <Camera className="h-3.5 w-3.5" />
                           </span>
                         </button>
@@ -1122,12 +1123,12 @@ export default function StaffMembersDirectoryPage() {
                             type="button"
                             onClick={() => setProfileMember(member)}
                             aria-label={`Xem hồ sơ ${member.name}`}
-                            className="text-left font-semibold text-white hover:text-[#FF5500] hover:underline focus-visible:outline-2 focus-visible:outline-[#FF5500]"
+                            className="text-left font-semibold text-foreground hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                           >
                             {member.name}
                           </button>
-                          <p className="text-[13px] text-zinc-500">
-                            <span className="font-mono text-zinc-400">
+                          <p className="text-[13px] text-subtle-foreground">
+                            <span className="font-mono text-muted-foreground">
                               {member.code}
                             </span>{' '}
                             •{' '}
@@ -1139,14 +1140,14 @@ export default function StaffMembersDirectoryPage() {
 
                     {/* Column 2: Plan Name & Validity Dates */}
                     <td className="py-4">
-                      <p className="font-semibold text-zinc-200">
+                      <p className="font-semibold text-secondary-foreground">
                         {member.plan}
                       </p>
-                      <p className="text-[13px] tabular-nums text-zinc-500">
+                      <p className="text-[13px] tabular-nums text-subtle-foreground">
                         {member.validWindow}
                       </p>
                       {member.hasQueuedRenewal && (
-                        <span className="mt-1 inline-block text-[13px] font-medium text-[#FF5500]">
+                        <span className="mt-1 inline-block text-[13px] font-medium text-primary">
                           + Đã nối tiếp gói gia hạn
                         </span>
                       )}
@@ -1161,12 +1162,12 @@ export default function StaffMembersDirectoryPage() {
                           title="Bấm để xem chi tiết hạn mức & lịch sử buổi tập"
                           className="group inline-flex flex-wrap items-center gap-1.5 text-left text-[13px] tabular-nums"
                         >
-                          <span className="inline-flex items-center rounded-lg border border-white/[0.08] bg-[#18181C] px-2.5 py-1 font-mono text-zinc-200 transition-colors group-hover:border-[#FF5500]/50 group-hover:text-white">
+                          <span className="inline-flex items-center rounded-lg border border-line-tint/[0.08] bg-muted px-2.5 py-1 font-mono text-secondary-foreground transition-colors group-hover:border-primary/50 group-hover:text-foreground">
                             {member.classQuotaShort}
                           </span>
                         </button>
                       ) : (
-                        <span className="text-zinc-600">—</span>
+                        <span className="text-subtle-foreground">—</span>
                       )}
                     </td>
 
@@ -1176,15 +1177,15 @@ export default function StaffMembersDirectoryPage() {
                         className={cn(
                           'inline-flex items-center rounded-full border px-3 py-0.5 text-[13px] font-medium',
                           member.status === 'Active' &&
-                            'border-emerald-500/40 bg-emerald-500/10 text-emerald-400',
+                            'border-emerald-500/40 bg-emerald-500/10 text-status-success',
                           member.status === 'Upcoming' &&
-                            'border-[#FF5500]/40 bg-[#FF5500]/10 text-[#FF5500]',
+                            'border-primary/40 bg-primary/10 text-primary',
                           member.status === 'Frozen' &&
-                            'border-amber-500/40 bg-amber-500/10 text-amber-400',
+                            'border-amber-500/40 bg-amber-500/10 text-status-warning',
                           member.status === 'Expired' &&
-                            'border-red-500/40 bg-red-500/10 text-red-400',
+                            'border-red-500/40 bg-red-500/10 text-status-danger',
                           member.status === 'None' &&
-                            'border-zinc-500/40 bg-zinc-500/10 text-zinc-400',
+                            'border-muted-foreground/40 bg-subtle-foreground/10 text-muted-foreground',
                         )}
                       >
                         {member.status === 'Active'
@@ -1206,9 +1207,9 @@ export default function StaffMembersDirectoryPage() {
                           type="button"
                           onClick={() => openEditMemberModal(member)}
                           title="Cập nhật họ tên, số điện thoại và ảnh nhận diện"
-                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/[0.08] bg-[#18181C] px-2.5 text-[13px] text-zinc-300 transition-colors hover:border-white/20 hover:text-white"
+                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-line-tint/[0.08] bg-muted px-2.5 text-[13px] text-secondary-foreground transition-colors hover:border-line-tint/20 hover:text-foreground"
                         >
-                          <SquarePen className="h-3 w-3 text-zinc-400" />
+                          <SquarePen className="h-3 w-3 text-muted-foreground" />
                           Sửa
                         </button>
 
@@ -1223,7 +1224,7 @@ export default function StaffMembersDirectoryPage() {
                               setFeedbackBanner(null);
                               setRenewTarget(member);
                             }}
-                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#FF5500] px-2.5 text-[13px] font-semibold text-white hover:bg-[#E64D00]"
+                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-primary px-2.5 text-[13px] font-semibold text-primary-foreground hover:bg-primary-hover"
                           >
                             <CreditCard className="h-3 w-3" />
                             Đăng ký gói
@@ -1234,7 +1235,7 @@ export default function StaffMembersDirectoryPage() {
                           <button
                             type="button"
                             onClick={() => void handleActivateNow(member)}
-                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#FF5500]/15 px-2.5 text-[13px] font-semibold text-[#FF5500] hover:bg-[#FF5500]/25"
+                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-primary/15 px-2.5 text-[13px] font-semibold text-primary hover:bg-primary/25"
                           >
                             <Play className="h-3 w-3" />
                             Kích hoạt
@@ -1255,7 +1256,7 @@ export default function StaffMembersDirectoryPage() {
                                 setFeedbackBanner(null);
                                 setRenewTarget(member);
                               }}
-                              className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/[0.08] bg-[#18181C] px-2.5 text-[13px] font-medium text-zinc-200 hover:border-[#FF5500] hover:text-[#FF5500]"
+                              className="inline-flex h-7 items-center gap-1 rounded-lg border border-line-tint/[0.08] bg-muted px-2.5 text-[13px] font-medium text-secondary-foreground hover:border-primary hover:text-primary"
                             >
                               <RefreshCw className="h-3 w-3" />
                               Gia hạn
@@ -1267,7 +1268,7 @@ export default function StaffMembersDirectoryPage() {
                             <button
                               type="button"
                               onClick={() => setCancelTarget(member)}
-                              className="inline-flex h-7 items-center gap-1 rounded-lg border border-red-500/25 bg-red-500/10 px-2 text-[13px] font-medium text-red-400 hover:bg-red-500/20"
+                              className="inline-flex h-7 items-center gap-1 rounded-lg border border-red-500/25 bg-red-500/10 px-2 text-[13px] font-medium text-status-danger hover:bg-red-500/20"
                             >
                               <Ban className="h-3 w-3" />
                               Huỷ gói
@@ -1412,14 +1413,14 @@ export default function StaffMembersDirectoryPage() {
                 type="button"
                 disabled={!canCloseStaffEdit(editDraft)}
                 onClick={closeEditMemberModal}
-                className="h-9 rounded-xl border border-white/10 px-4 text-[13px] font-semibold text-zinc-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-9 rounded-xl border border-line-tint/10 px-4 text-[13px] font-semibold text-secondary-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Hủy
               </button>
               <button
                 type="submit"
                 disabled={editDraft.isSubmitting || !editDraft.fullName.trim()}
-                className="h-9 rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white hover:bg-[#E64D00] disabled:opacity-50"
+                className="h-9 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
               >
                 {editDraft.isSubmitting ? 'Đang lưu...' : 'Lưu thay đổi'}
               </button>
@@ -1429,17 +1430,17 @@ export default function StaffMembersDirectoryPage() {
           {editDraft.submitError && (
             <div
               role="alert"
-              className="rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-[13px] leading-relaxed text-red-200"
+              className="rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-[13px] leading-relaxed text-status-danger"
             >
               {editDraft.submitError}
             </div>
           )}
 
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#141418] px-3 py-2">
-            <span className="text-[13px] font-medium text-zinc-300">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line-tint/[0.08] bg-surface px-3 py-2">
+            <span className="text-[13px] font-medium text-secondary-foreground">
               Cập nhật ảnh nhận diện
             </span>
-            <div className="inline-flex rounded-lg border border-white/10 bg-[#0D0D10] p-0.5">
+            <div className="inline-flex rounded-lg border border-line-tint/10 bg-input-surface p-0.5">
               <button
                 type="button"
                 disabled={editDraft.isSubmitting}
@@ -1447,8 +1448,8 @@ export default function StaffMembersDirectoryPage() {
                 className={cn(
                   'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50',
                   editPhotoChannel === 'WEBCAM'
-                    ? 'bg-[#FF5500] text-white'
-                    : 'text-zinc-400 hover:text-white',
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 Webcam tại quầy
@@ -1463,8 +1464,8 @@ export default function StaffMembersDirectoryPage() {
                 className={cn(
                   'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50',
                   editPhotoChannel === 'PHONE'
-                    ? 'bg-[#FF5500] text-white'
-                    : 'text-zinc-400 hover:text-white',
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 Điện thoại (3 góc)
@@ -1490,12 +1491,12 @@ export default function StaffMembersDirectoryPage() {
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-[140px_minmax(0,1fr)]">
             <div>
-              <p className="mb-2 text-[13px] font-medium text-zinc-300">
+              <p className="mb-2 text-[13px] font-medium text-secondary-foreground">
                 Ảnh nhận diện
               </p>{' '}
               <div className="space-y-3">
                 <div className="space-y-3">
-                  <div className="aspect-[3/4] w-[120px] shrink-0 overflow-hidden rounded-lg border border-white/15 bg-zinc-900">
+                  <div className="aspect-[3/4] w-[120px] shrink-0 overflow-hidden rounded-lg border border-line-tint/15 bg-background">
                     {cameraActive ? (
                       <video
                         ref={videoRef}
@@ -1515,7 +1516,7 @@ export default function StaffMembersDirectoryPage() {
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-zinc-900 text-zinc-500">
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-background text-subtle-foreground">
                         <UserRound
                           className="h-8 w-8"
                           strokeWidth={1.5}
@@ -1533,9 +1534,9 @@ export default function StaffMembersDirectoryPage() {
                           type="button"
                           disabled={editDraft.isSubmitting}
                           onClick={() => void startWebcam()}
-                          className="inline-flex h-9 w-[120px] items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-[#141418] px-2 text-xs font-semibold text-white hover:border-[#FF5500] disabled:opacity-50"
+                          className="inline-flex h-9 w-[120px] items-center justify-center gap-1.5 rounded-lg border border-line-tint/15 bg-surface px-2 text-xs font-semibold text-foreground hover:border-primary disabled:opacity-50"
                         >
-                          <Camera className="h-3.5 w-3.5 text-[#FF5500]" />
+                          <Camera className="h-3.5 w-3.5 text-primary" />
                           {hasStaffMemberPhotoChanged(editDraft) &&
                           editDraft.photoInput
                             ? 'Chụp lại'
@@ -1548,7 +1549,7 @@ export default function StaffMembersDirectoryPage() {
                           type="button"
                           disabled={!cameraFrameReady || editDraft.isSubmitting}
                           onClick={handleCaptureFrame}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#FF5500] px-3 text-[13px] font-semibold text-white hover:bg-[#E64D00] disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-[13px] font-semibold text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Camera className="h-3.5 w-3.5" />
                           {cameraFrameReady ? 'Chụp ảnh' : 'Đang mở cam...'}
@@ -1557,7 +1558,7 @@ export default function StaffMembersDirectoryPage() {
                           type="button"
                           disabled={editDraft.isSubmitting}
                           onClick={stopWebcam}
-                          className="inline-flex h-8 items-center rounded-lg border border-white/10 bg-[#141418] px-2.5 text-[13px] font-medium text-zinc-300 hover:text-white disabled:opacity-50"
+                          className="inline-flex h-8 items-center rounded-lg border border-line-tint/10 bg-surface px-2.5 text-[13px] font-medium text-secondary-foreground hover:text-foreground disabled:opacity-50"
                         >
                           Dừng camera
                         </button>
@@ -1568,7 +1569,7 @@ export default function StaffMembersDirectoryPage() {
 
                 <FaceConflicts conflicts={editDraft.conflicts} />
                 {cameraError && (
-                  <p className="mt-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[13px] leading-relaxed text-amber-300">
+                  <p className="mt-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[13px] leading-relaxed text-status-warning">
                     {cameraError}
                   </p>
                 )}
@@ -1578,10 +1579,10 @@ export default function StaffMembersDirectoryPage() {
                     className={cn(
                       'mt-2.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium',
                       editPhotoStatus === 'valid'
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-status-success'
                         : editPhotoStatus === 'checking'
-                          ? 'border-white/10 bg-[#141418] text-zinc-300'
-                          : 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+                          ? 'border-line-tint/10 bg-surface text-secondary-foreground'
+                          : 'border-amber-500/30 bg-amber-500/10 text-status-warning',
                     )}
                   >
                     {editPhotoFeedback}
@@ -1610,7 +1611,7 @@ export default function StaffMembersDirectoryPage() {
                                     : prev,
                                 );
                               }}
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-300 hover:text-white disabled:opacity-50"
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-secondary-foreground hover:text-foreground disabled:opacity-50"
                             >
                               <RotateCcw className="h-3 w-3" />
                               Dùng ảnh hiện tại
@@ -1632,7 +1633,7 @@ export default function StaffMembersDirectoryPage() {
                                   : prev,
                               );
                             }}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-red-300 hover:text-red-200 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-status-danger hover:text-status-danger disabled:opacity-50"
                           >
                             <Trash2 className="h-3 w-3" />
                             Xoá ảnh
@@ -1647,7 +1648,7 @@ export default function StaffMembersDirectoryPage() {
               <div>
                 <label
                   htmlFor="edit-member-name"
-                  className="mb-1 block text-[13px] font-medium text-zinc-300"
+                  className="mb-1 block text-[13px] font-medium text-secondary-foreground"
                 >
                   Họ và tên
                 </label>
@@ -1668,13 +1669,13 @@ export default function StaffMembersDirectoryPage() {
                         : prev,
                     )
                   }
-                  className="h-9 w-full rounded-lg border border-white/10 bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none disabled:opacity-60"
+                  className="h-9 w-full rounded-lg border border-line-tint/10 bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none disabled:opacity-60"
                 />
               </div>
               <div>
                 <label
                   htmlFor="edit-member-phone"
-                  className="mb-1 block text-[13px] font-medium text-zinc-300"
+                  className="mb-1 block text-[13px] font-medium text-secondary-foreground"
                 >
                   Số điện thoại
                 </label>
@@ -1695,7 +1696,7 @@ export default function StaffMembersDirectoryPage() {
                     )
                   }
                   placeholder="0901234567"
-                  className="h-9 w-full rounded-lg border border-white/10 bg-[#18181C] px-3 text-[13px] tabular-nums text-white focus:border-[#FF5500] focus:outline-none disabled:opacity-60"
+                  className="h-9 w-full rounded-lg border border-line-tint/10 bg-muted px-3 text-[13px] tabular-nums text-foreground focus:border-primary focus:outline-none disabled:opacity-60"
                 />
               </div>
             </div>
@@ -1717,7 +1718,7 @@ export default function StaffMembersDirectoryPage() {
                 type="button"
                 onClick={closeRenewModal}
                 disabled={isSubmitting}
-                className="h-9 rounded-xl border border-white/10 px-4 text-[13px] font-semibold text-zinc-300"
+                className="h-9 rounded-xl border border-line-tint/10 px-4 text-[13px] font-semibold text-secondary-foreground"
               >
                 Đóng
               </button>
@@ -1729,7 +1730,7 @@ export default function StaffMembersDirectoryPage() {
                   catalogLoading ||
                   Boolean(catalogError)
                 }
-                className="min-h-9 rounded-xl bg-[#FF5500] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#E64D00] disabled:opacity-50"
+                className="min-h-9 rounded-xl bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
               >
                 {isSubmitting
                   ? 'Đang xử lý…'
@@ -1738,13 +1739,9 @@ export default function StaffMembersDirectoryPage() {
             </>
           }
         >
-          {catalogLoading && (
-            <p role="status" className="text-sm text-zinc-400">
-              Đang tải gói tập…
-            </p>
-          )}
+          {catalogLoading && <LoadingSkeleton variant="inline" />}
           {catalogError && (
-            <p role="alert" className="text-sm text-amber-300">
+            <p role="alert" className="text-sm text-status-warning">
               {catalogError}{' '}
               <button
                 type="button"
@@ -1758,13 +1755,13 @@ export default function StaffMembersDirectoryPage() {
           {feedbackBanner && (
             <p
               role="alert"
-              className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200"
+              className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-status-warning"
             >
               {feedbackBanner}
             </p>
           )}
           <div>
-            <label className="mb-1 block text-[13px] font-medium text-zinc-300">
+            <label className="mb-1 block text-[13px] font-medium text-secondary-foreground">
               {renewTarget.subscriptionId
                 ? 'Chọn gói gia hạn'
                 : 'Chọn gói đăng ký'}
@@ -1773,7 +1770,7 @@ export default function StaffMembersDirectoryPage() {
               value={renewPlanId}
               onChange={(e) => setRenewPlanId(e.target.value)}
               aria-label="Chọn gói tập"
-              className="h-10 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
             >
               {renewTarget.subscriptionId && (
                 <option value="">Giữ nguyên theo gói hiện tại</option>
@@ -1787,34 +1784,36 @@ export default function StaffMembersDirectoryPage() {
             </select>
           </div>
           {renewTarget.subscriptionId && (
-            <div className="border-b border-white/10 pb-3 text-sm">
-              <p className="text-zinc-500">Gói hiện tại</p>
-              <p className="mt-1 text-white">{renewTarget.plan}</p>
-              <p className="mt-1 text-zinc-400">{renewTarget.validWindow}</p>
+            <div className="border-b border-line-tint/10 pb-3 text-sm">
+              <p className="text-subtle-foreground">Gói hiện tại</p>
+              <p className="mt-1 text-foreground">{renewTarget.plan}</p>
+              <p className="mt-1 text-muted-foreground">
+                {renewTarget.validWindow}
+              </p>
             </div>
           )}
           {renewalPlan ? (
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <div>
-                <dt className="text-zinc-500">Bắt đầu dự kiến</dt>
-                <dd className="mt-1 text-zinc-200">
+                <dt className="text-subtle-foreground">Bắt đầu dự kiến</dt>
+                <dd className="mt-1 text-secondary-foreground">
                   {formatRenewalDate(renewalStart)}
                 </dd>
               </div>
               <div>
-                <dt className="text-zinc-500">Kết thúc dự kiến</dt>
-                <dd className="mt-1 text-zinc-200">
+                <dt className="text-subtle-foreground">Kết thúc dự kiến</dt>
+                <dd className="mt-1 text-secondary-foreground">
                   {formatRenewalDate(renewalEnd)}
                 </dd>
               </div>
             </dl>
           ) : (
-            <p role="alert" className="text-sm text-amber-300">
+            <p role="alert" className="text-sm text-status-warning">
               Vui lòng chọn một gói đang bán để xem thời hạn và số tiền thu.
             </p>
           )}
           <div>
-            <label className="mb-1 block text-[13px] font-medium text-zinc-300">
+            <label className="mb-1 block text-[13px] font-medium text-secondary-foreground">
               Hình thức thanh toán
             </label>
             <select
@@ -1823,14 +1822,14 @@ export default function StaffMembersDirectoryPage() {
                 setRenewMethod(e.target.value as 'CASH' | 'TRANSFER')
               }
               aria-label="Hình thức thanh toán"
-              className="h-10 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
             >
               <option value="TRANSFER">Chuyển khoản ngân hàng</option>
               <option value="CASH">Tiền mặt tại quầy</option>
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[13px] font-medium text-zinc-300">
+            <label className="mb-1 block text-[13px] font-medium text-secondary-foreground">
               Ghi chú biên lai
             </label>
             <input
@@ -1838,7 +1837,7 @@ export default function StaffMembersDirectoryPage() {
               value={renewNote}
               onChange={(e) => setRenewNote(e.target.value)}
               aria-label="Ghi chú biên lai"
-              className="h-10 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
             />
           </div>
         </StaffFormModal>
@@ -1858,26 +1857,30 @@ export default function StaffMembersDirectoryPage() {
                 type="button"
                 onClick={closeCancelModal}
                 disabled={isSubmitting}
-                className="h-9 rounded-xl border border-white/10 px-4 text-[13px] font-semibold text-zinc-300"
+                className="h-9 rounded-xl border border-line-tint/10 px-4 text-[13px] font-semibold text-secondary-foreground"
               >
                 Quay lại
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="h-9 rounded-xl bg-red-500 px-4 text-[13px] font-semibold text-white hover:bg-red-600 disabled:opacity-50"
+                className="h-9 rounded-xl bg-red-700 px-4 text-[13px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"
               >
                 Xác nhận huỷ gói
               </button>
             </>
           }
         >
-          <div className="border-b border-white/10 pb-4 text-sm">
-            <p className="font-medium text-zinc-200">{cancelTarget.plan}</p>
-            <p className="mt-1 text-zinc-500">{cancelTarget.validWindow}</p>
+          <div className="border-b border-line-tint/10 pb-4 text-sm">
+            <p className="font-medium text-secondary-foreground">
+              {cancelTarget.plan}
+            </p>
+            <p className="mt-1 text-subtle-foreground">
+              {cancelTarget.validWindow}
+            </p>
             {cancelContext?.id === cancelTarget.subscriptionId ? (
               <>
-                <p className="mt-3 text-zinc-300">
+                <p className="mt-3 text-secondary-foreground">
                   Đã thu{' '}
                   {formatVnd(
                     (cancelContext.payments ?? [])
@@ -1887,18 +1890,18 @@ export default function StaffMembersDirectoryPage() {
                       .reduce((sum, payment) => sum + payment.amount, 0),
                   )}
                 </p>
-                <p className="mt-1 text-zinc-500">
+                <p className="mt-1 text-subtle-foreground">
                   Hoàn tiền được xử lý riêng bởi quản trị viên.
                 </p>
               </>
             ) : (
-              <p className="mt-3 text-zinc-500">
+              <p className="mt-3 text-subtle-foreground">
                 {cancelContextError || 'Đang tải thông tin thanh toán…'}
               </p>
             )}
             {cancelContext?.id === cancelTarget.subscriptionId &&
               cancelNextCount > 0 && (
-                <p className="mt-3 text-amber-300">
+                <p className="mt-3 text-status-warning">
                   Có {cancelNextCount} gói sắp tới. Sau khi hủy, cần kiểm tra
                   lịch nối tiếp.
                 </p>
@@ -1907,13 +1910,13 @@ export default function StaffMembersDirectoryPage() {
           {feedbackBanner && (
             <p
               role="alert"
-              className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200"
+              className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-status-warning"
             >
               {feedbackBanner}
             </p>
           )}
           <div>
-            <label className="mb-1 block text-[13px] font-medium text-zinc-300">
+            <label className="mb-1 block text-[13px] font-medium text-secondary-foreground">
               Lý do huỷ gói
             </label>
             <textarea
@@ -1923,7 +1926,7 @@ export default function StaffMembersDirectoryPage() {
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               aria-label="Lý do huỷ gói"
-              className="min-h-24 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+              className="min-h-24 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
             />
           </div>
         </StaffFormModal>
@@ -1936,18 +1939,21 @@ export default function StaffMembersDirectoryPage() {
           labelledBy="app-dashboard-staff-members-page-heading-9"
           maxWidthClassName="max-w-2xl"
         >
-          <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[#141418] px-5 pt-5 shadow-xl">
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.06] bg-[#141418] pb-4">
+          <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line-tint/10 bg-surface px-5 pt-5 shadow-xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line-tint/[0.06] bg-surface pb-4">
               <div>
                 <h3
-                  className="text-base font-bold text-white"
+                  className="text-base font-bold text-foreground"
                   id="app-dashboard-staff-members-page-heading-9"
                 >
                   Điều chỉnh số buổi
                 </h3>
-                <p className="mt-0.5 text-[13px] text-zinc-400">
-                  <strong className="text-white">{quotaTarget.name}</strong> (
-                  <span className="font-mono text-[#FF5500]">
+                <p className="mt-0.5 text-[13px] text-muted-foreground">
+                  <strong className="text-foreground">
+                    {quotaTarget.name}
+                  </strong>{' '}
+                  (
+                  <span className="font-mono text-primary">
                     {quotaTarget.code}
                   </span>
                   ) • {quotaTarget.plan}
@@ -1957,7 +1963,7 @@ export default function StaffMembersDirectoryPage() {
                 type="button"
                 onClick={closeQuotaAdjustmentModal}
                 disabled={isSubmitting}
-                className="rounded-lg p-1 text-zinc-400 hover:text-white"
+                className="rounded-lg p-1 text-muted-foreground hover:text-foreground"
                 aria-label="Đóng"
               >
                 <X className="h-4 w-4" />
@@ -1971,12 +1977,12 @@ export default function StaffMembersDirectoryPage() {
                 .map((q) => (
                   <div
                     key={q.id}
-                    className="flex items-baseline justify-between gap-4 border-b border-white/10 py-3 text-sm"
+                    className="flex items-baseline justify-between gap-4 border-b border-line-tint/10 py-3 text-sm"
                   >
-                    <span className="text-zinc-400">
+                    <span className="text-muted-foreground">
                       {formatServiceLabelVi(q.service, q.serviceName)}
                     </span>
-                    <span className="tabular-nums text-zinc-100">
+                    <span className="tabular-nums text-foreground">
                       {q.allocated === null
                         ? 'Không giới hạn'
                         : Math.max(0, q.allocated - q.used - q.reserved) +
@@ -1992,24 +1998,24 @@ export default function StaffMembersDirectoryPage() {
             {isAdmin &&
               quotaTarget.rawQuotas.some((q) => q.allocated !== null) && (
                 <details className="mt-4" open={isAdmin}>
-                  <summary className="cursor-pointer text-sm font-medium text-zinc-300">
+                  <summary className="cursor-pointer text-sm font-medium text-secondary-foreground">
                     Điều chỉnh số buổi
                   </summary>{' '}
                   <form
                     onSubmit={handleAdjustMemberQuota}
-                    className="mt-4 rounded-xl border border-[#FF5500]/25 bg-[#18181C] p-4"
+                    className="mt-4 rounded-xl border border-primary/25 bg-muted p-4"
                   >
                     <fieldset disabled={isSubmitting} className="min-w-0">
                       {feedbackBanner && (
                         <p
                           role="alert"
-                          className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200"
+                          className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-status-warning"
                         >
                           {feedbackBanner}
                         </p>
                       )}
-                      <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
-                        <Sliders className="h-3.5 w-3.5 text-[#FF5500]" />
+                      <div className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+                        <Sliders className="h-3.5 w-3.5 text-primary" />
                         <span>Điều chỉnh số buổi cấp phát (+/-)</span>
                       </div>
                       <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-12">
@@ -2018,7 +2024,7 @@ export default function StaffMembersDirectoryPage() {
                             value={adjustQuotaId}
                             onChange={(e) => setAdjustQuotaId(e.target.value)}
                             aria-label="Chọn dịch vụ cần điều chỉnh"
-                            className="h-9 w-full rounded-lg border border-white/10 bg-[#141418] px-2.5 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+                            className="h-9 w-full rounded-lg border border-line-tint/10 bg-surface px-2.5 text-[13px] text-foreground focus:border-primary focus:outline-none"
                           >
                             {quotaTarget.rawQuotas
                               .filter((q) => q.allocated !== null)
@@ -2043,7 +2049,7 @@ export default function StaffMembersDirectoryPage() {
                             }
                             placeholder="+2 / -1"
                             aria-label="Số buổi cộng hoặc trừ"
-                            className="h-9 w-full rounded-lg border border-white/10 bg-[#141418] px-2.5 font-mono text-[13px] tabular-nums text-white focus:border-[#FF5500] focus:outline-none"
+                            className="h-9 w-full rounded-lg border border-line-tint/10 bg-surface px-2.5 font-mono text-[13px] tabular-nums text-foreground focus:border-primary focus:outline-none"
                           />
                         </div>
                         <div className="sm:col-span-4">
@@ -2056,14 +2062,14 @@ export default function StaffMembersDirectoryPage() {
                             }
                             placeholder="Lý do điều chỉnh..."
                             aria-label="Lý do điều chỉnh"
-                            className="h-9 w-full rounded-lg border border-white/10 bg-[#141418] px-2.5 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+                            className="h-9 w-full rounded-lg border border-line-tint/10 bg-surface px-2.5 text-[13px] text-foreground focus:border-primary focus:outline-none"
                           />
                         </div>
                         <div className="sm:col-span-2">
                           <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="h-9 w-full rounded-lg bg-[#FF5500] px-3 text-[13px] font-semibold text-white hover:bg-[#E64D00] disabled:opacity-50"
+                            className="h-9 w-full rounded-lg bg-primary px-3 text-[13px] font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
                           >
                             Áp dụng
                           </button>
@@ -2079,7 +2085,7 @@ export default function StaffMembersDirectoryPage() {
                 type="button"
                 onClick={closeQuotaAdjustmentModal}
                 disabled={isSubmitting}
-                className="h-9 rounded-xl border border-white/10 bg-[#18181C] px-4 text-[13px] font-semibold text-zinc-200 hover:text-white"
+                className="h-9 rounded-xl border border-line-tint/10 bg-muted px-4 text-[13px] font-semibold text-secondary-foreground hover:text-foreground"
               >
                 Đóng
               </button>

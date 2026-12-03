@@ -114,7 +114,7 @@ test('Phase 4 - Member Management Integration Tests', async (t) => {
             body: JSON.stringify({
               email: testMemberEmail,
               fullName: 'Nguyen Thi Member',
-              phone: '0987654321',
+              phone: '0965317701',
               dateOfBirth: '1996-08-15',
               password: 'MemberSecret@123',
             }),
@@ -128,7 +128,7 @@ test('Phase 4 - Member Management Integration Tests', async (t) => {
           assert.ok(data.memberCode.startsWith('MEM-'));
           assert.equal(data.email, testMemberEmail);
           assert.equal(data.fullName, 'Nguyen Thi Member');
-          assert.equal(data.phone, '0987654321');
+          assert.equal(data.phone, '0965317701');
           assert.equal(data.dateOfBirth, '1996-08-15');
           assert.equal(data.isActive, true);
           assert.deepEqual(data.roles, ['MEMBER']);
@@ -400,13 +400,14 @@ test('Phase 4 - Member Management Integration Tests', async (t) => {
             method: 'PATCH',
             token: newMemberToken,
             body: JSON.stringify({
-              phone: '0977777777',
+              gender: 'OTHER',
             }),
           });
           assert.equal(res.status, 200);
           const data = await res.json();
           assert.equal(data.fullName, 'Nguyen Thi Member Updated');
-          assert.equal(data.phone, '0977777777');
+          assert.equal(data.phone, '0988888888');
+          assert.equal(data.gender, 'OTHER');
           assert.equal(data.isActive, true);
           assert.deepEqual(data.roles, ['MEMBER']);
           assert.equal(data.memberCode, createdMemberCode);

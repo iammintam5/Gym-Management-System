@@ -967,3 +967,12 @@ model EmployeeClassQualification {
   @@index([classId])
   @@map("employee_class_qualifications")
 }
+
+// A null owner reserves a pre-existing duplicate until reception corrects the profiles.
+// Database triggers keep reservations in sync across both profile tables.
+model AccountPhoneReservation {
+  phone  String  @id
+  userId String? @map("user_id") @db.Uuid
+
+  @@map("account_phone_reservations")
+}

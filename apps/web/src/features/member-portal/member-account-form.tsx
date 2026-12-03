@@ -29,8 +29,7 @@ export function MemberAccountForm({
     queryFn: ({ signal }) =>
       apiClient<MemberDetail>('/members/me', { signal, skipCache: true }),
   });
-  const [phone, setPhone] = useState<string | null>(null),
-    [gender, setGender] = useState<Gender | null>(null),
+  const [gender, setGender] = useState<Gender | null>(null),
     [currentPassword, setCurrent] = useState(''),
     [newPassword, setNew] = useState(''),
     [confirmPassword, setConfirm] = useState(''),
@@ -39,8 +38,7 @@ export function MemberAccountForm({
   const inFlight = useRef(false);
   const dirty = password
     ? !!(currentPassword || newPassword || confirmPassword)
-    : (phone !== null && phone !== (profile.data?.phone ?? '')) ||
-      (gender !== null && gender !== profile.data?.gender);
+    : gender !== null && gender !== profile.data?.gender;
   const allowLeave = useMemberFormGuard(dirty);
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
@@ -81,7 +79,6 @@ export function MemberAccountForm({
         setConfirm('');
       } else {
         const saved = await apiClient.patch<MemberDetail>('/members/me', {
-          phone: phone ?? profile.data?.phone ?? '',
           gender: gender ?? profile.data?.gender,
         });
         setUser({ ...user, phone: saved.phone });
@@ -161,6 +158,7 @@ export function MemberAccountForm({
                 {[
                   ['Họ và tên', profile.data?.fullName],
                   ['Email', profile.data?.email],
+                  ['Số điện thoại', profile.data?.phone || 'Chưa cập nhật'],
                   [
                     'Ngày sinh',
                     profile.data?.dateOfBirth
@@ -178,16 +176,6 @@ export function MemberAccountForm({
                   tại quầy.
                 </p>
               </div>
-              <label className="block space-y-2">
-                <span>Số điện thoại</span>
-                <input
-                  type="tel"
-                  autoComplete="tel"
-                  value={phone ?? profile.data?.phone ?? ''}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className={memberInput}
-                />
-              </label>
               <label className="block space-y-2">
                 <span>Giới tính</span>
                 <select

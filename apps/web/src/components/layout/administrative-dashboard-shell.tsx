@@ -758,7 +758,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           await apiClient('/members/me', {
             method: 'PATCH',
             body: JSON.stringify({
-              phone: profilePhone,
               gender: profileGender,
             }),
           });
@@ -1437,6 +1436,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     <input
                       type="text"
                       value={profilePhone}
+                      readOnly={isMember}
                       disabled={!profileReady}
                       onChange={(e) => setProfilePhone(e.target.value)}
                       className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-xs tabular-nums text-foreground focus:border-primary focus:outline-none"

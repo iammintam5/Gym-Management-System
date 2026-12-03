@@ -64,7 +64,6 @@ export interface UpdateMemberRequest {
 }
 
 export interface UpdateMemberSelfRequest {
-  phone?: string;
   gender?: Gender | null;
 }
 

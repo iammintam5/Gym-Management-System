@@ -191,7 +191,7 @@ export class MembersController {
   @ApiOperation({
     summary: 'Update current member profile (Member self-service)',
     description:
-      'Allows member to update only allowed profile fields (fullName, phone, dateOfBirth).',
+      'Allows member to update gender only. Contact reception to change identity or phone details.',
   })
   @ApiOkResponse({ description: 'Member profile successfully updated' })
   @ApiForbiddenResponse({ description: 'Forbidden (Member only)' })

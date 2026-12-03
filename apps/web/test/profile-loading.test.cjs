@@ -33,7 +33,11 @@ function setup(role) {
     if (url === '/members/me' || url === '/employees/me') return pending;
     throw Error('Unexpected request ' + url);
   };
-  const h = harness('src/components/layout/administrative-dashboard-shell.tsx', api, { auth });
+  const h = harness(
+    'src/components/layout/administrative-dashboard-shell.tsx',
+    api,
+    { auth },
+  );
   let tree;
   const render = () => (tree = h.render('DashboardShell', { children: null }));
   const settle = async () => {
@@ -98,7 +102,13 @@ test('refreshing the auth store does not cancel member details or allow an empty
   );
   h.save().props.onClick();
   await h.settle();
-  assert.deepEqual(h.writes, [{ phone: '0900000000', gender: 'MALE' }]);
+  assert.deepEqual(h.writes, [{ gender: 'MALE' }]);
+  assert.equal(
+    nodes(h.tree).find(
+      (n) => n.type === 'input' && n.props.value === '0900000000',
+    ).props.readOnly,
+    true,
+  );
 });
 
 test('profile load failures disable saving and can retry without replacing identity with defaults', async () => {

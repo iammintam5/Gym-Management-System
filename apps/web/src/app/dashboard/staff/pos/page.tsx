@@ -1,4 +1,6 @@
 'use client';
+import { useQuery } from '@tanstack/react-query';
+import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { DateField } from '@/components/shared/date-field';
 import { useToast } from '@/components/ui/toast';
 import { MemberCombobox } from '@/components/shared/member-combobox';
@@ -38,6 +40,7 @@ import {
 } from 'lucide-react';
 import {
   PaymentStatus,
+  SubscriptionStatus,
   UserRole,
   type MembershipPlanDetail,
   type PaginatedMembershipPlansResponse,
@@ -141,7 +144,57 @@ export default function StaffPosCashierPage() {
   );
   const [posModalOpen, setPosModalOpen] = useState(false);
   const [posMemberId, setPosMemberId] = useState('');
-  const [posPlanId, setPosPlanId] = useState('');
+  const [posPlanSelection, setPosPlanSelection] = useState<{
+    memberId: string;
+    planId: string;
+  } | null>(null);
+  const posMemberHistory = useQuery({
+    queryKey: ['pos-member-plan', posMemberId, posModalOpen],
+    enabled: posModalOpen && Boolean(posMemberId),
+    gcTime: 0,
+    retry: false,
+    queryFn: async ({ signal }) => ({
+      memberId: posMemberId,
+      subscriptions: await apiClient.get<SubscriptionDetail[]>(
+        '/members/' + posMemberId + '/subscriptions',
+        { signal, skipCache: true },
+      ),
+    }),
+  });
+  const previousSubscription =
+    posMemberHistory.data?.memberId === posMemberId
+      ? posMemberHistory.data.subscriptions
+          .filter(
+            (subscription) =>
+              subscription.effectiveStatus !== SubscriptionStatus.CANCELLED &&
+              subscription.paymentStatus !== PaymentStatus.REFUNDED,
+          )
+          .sort(
+            (a, b) =>
+              new Date(b.createdAt).getTime() -
+                new Date(a.createdAt).getTime() ||
+              new Date(b.startDate).getTime() -
+                new Date(a.startDate).getTime() ||
+              a.id.localeCompare(b.id),
+          )[0]
+      : undefined;
+  const previousPlanAvailable = planOptions.some(
+    (plan) => plan.id === previousSubscription?.planId,
+  );
+  const manuallySelectedPlan = posPlanSelection?.memberId === posMemberId;
+  const posPlanId = manuallySelectedPlan
+    ? planOptions.some((plan) => plan.id === posPlanSelection.planId)
+      ? posPlanSelection.planId
+      : ''
+    : previousPlanAvailable
+      ? previousSubscription!.planId
+      : '';
+  const posHistoryError = Boolean(posMemberId) && posMemberHistory.isError;
+  const posHistoryLoading =
+    Boolean(posMemberId) &&
+    !posHistoryError &&
+    (posMemberHistory.isPending ||
+      posMemberHistory.data?.memberId !== posMemberId);
   const [posActivationMode, setPosActivationMode] = useState<
     'TODAY' | 'SCHEDULED'
   >('TODAY');
@@ -198,11 +251,6 @@ export default function StaffPosCashierPage() {
               price: plan.price,
               durationDays: plan.durationDays,
             })),
-          );
-          setPosPlanId((previous) =>
-            activePlans.some((plan) => plan.id === previous)
-              ? previous
-              : (activePlans[0]?.id ?? ''),
           );
         })
         .catch(() => {
@@ -307,6 +355,8 @@ export default function StaffPosCashierPage() {
       !posPlanId ||
       posSubmitting ||
       catalogLoading ||
+      posHistoryLoading ||
+      posHistoryError ||
       catalogError
     )
       return;
@@ -400,7 +450,7 @@ export default function StaffPosCashierPage() {
       <div className="space-y-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-[28px]">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
               Thu ngân
             </h1>
           </div>
@@ -408,9 +458,9 @@ export default function StaffPosCashierPage() {
             <button
               type="button"
               onClick={() => setOnboardingModalOpen(true)}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/15 bg-[#18181C] px-4 text-[13px] font-semibold text-white transition-colors hover:border-[#FF5500] hover:bg-white/[0.04]"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-line-tint/15 bg-muted px-4 text-[13px] font-semibold text-foreground transition-colors hover:border-primary hover:bg-foreground/[0.04]"
             >
-              <UserPlus className="h-4 w-4 text-[#FF5500]" />
+              <UserPlus className="h-4 w-4 text-primary" />
               Đăng ký hội viên mới
             </button>
             <button
@@ -419,7 +469,7 @@ export default function StaffPosCashierPage() {
                 setFeedbackMsg('');
                 setPosModalOpen(true);
               }}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-[#E64D00]"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-primary-hover"
             >
               <Receipt className="h-4 w-4" />
               Bán gói / Gia hạn
@@ -440,7 +490,7 @@ export default function StaffPosCashierPage() {
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-[28px]">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
             Thu ngân
           </h1>
         </div>
@@ -449,9 +499,9 @@ export default function StaffPosCashierPage() {
           <button
             type="button"
             onClick={() => setOnboardingModalOpen(true)}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/15 bg-[#18181C] px-4 text-[13px] font-semibold text-white transition-colors hover:border-[#FF5500] hover:bg-white/[0.04]"
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-line-tint/15 bg-muted px-4 text-[13px] font-semibold text-foreground transition-colors hover:border-primary hover:bg-foreground/[0.04]"
           >
-            <UserPlus className="h-4 w-4 text-[#FF5500]" />
+            <UserPlus className="h-4 w-4 text-primary" />
             Đăng ký hội viên mới
           </button>
 
@@ -461,7 +511,7 @@ export default function StaffPosCashierPage() {
               setFeedbackMsg('');
               setPosModalOpen(true);
             }}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-[#E64D00]"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-primary-hover"
           >
             <Receipt className="h-4 w-4" />
             Bán gói / Gia hạn
@@ -470,17 +520,17 @@ export default function StaffPosCashierPage() {
       </div>
 
       {profileMemberId && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3 text-sm text-zinc-300">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-tint/10 px-4 py-3 text-sm text-secondary-foreground">
           <button
             type="button"
             onClick={() => setQuickViewMemberId(profileMemberId)}
-            className="hover:text-[#FF5500]"
+            className="hover:text-primary"
           >
             Đang lọc thanh toán theo hội viên · Xem hồ sơ
           </button>
           <button
             type="button"
-            className="text-zinc-400 hover:text-white"
+            className="text-muted-foreground hover:text-foreground"
             onClick={() => {
               setProfileMemberId('');
               setSearchQuery('');
@@ -495,11 +545,11 @@ export default function StaffPosCashierPage() {
       )}
 
       {/* Payment receipts */}
-      <div className="rounded-2xl border border-white/[0.06] bg-[#141418] p-6">
+      <div className="rounded-2xl border border-line-tint/[0.06] bg-surface p-6">
         {/* Search & Filters Toolbar */}
         <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="relative flex-1 max-w-xl">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle-foreground" />
             <input
               type="text"
               value={searchQuery}
@@ -507,7 +557,7 @@ export default function StaffPosCashierPage() {
                 setSearchQuery(e.target.value);
               }}
               placeholder="Tìm theo mã biên lai REC-..., tên hoặc mã hội viên..."
-              className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#18181C] pl-10 pr-4 text-[13px] text-white placeholder-zinc-500 focus:border-[#FF5500] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-line-tint/[0.08] bg-muted pl-10 pr-4 text-[13px] text-foreground placeholder-subtle-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -522,13 +572,13 @@ export default function StaffPosCashierPage() {
                   setCurrentPage(1);
                 }}
                 aria-label="Lọc theo hình thức thanh toán"
-                className="h-10 appearance-none rounded-xl border border-white/[0.08] bg-[#18181C] pl-4 pr-9 text-[13px] text-zinc-200 focus:border-[#FF5500] focus:outline-none"
+                className="h-10 appearance-none rounded-xl border border-line-tint/[0.08] bg-muted pl-4 pr-9 text-[13px] text-secondary-foreground focus:border-primary focus:outline-none"
               >
                 <option value="ALL">Tất cả hình thức</option>
                 <option value="CASH">Tiền mặt</option>
                 <option value="TRANSFER">Chuyển khoản</option>
               </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle-foreground" />
             </div>
 
             <div className="relative">
@@ -541,14 +591,14 @@ export default function StaffPosCashierPage() {
                   setCurrentPage(1);
                 }}
                 aria-label="Lọc theo trạng thái thanh toán"
-                className="h-10 appearance-none rounded-xl border border-white/[0.08] bg-[#18181C] pl-4 pr-9 text-[13px] text-zinc-200 focus:border-[#FF5500] focus:outline-none"
+                className="h-10 appearance-none rounded-xl border border-line-tint/[0.08] bg-muted pl-4 pr-9 text-[13px] text-secondary-foreground focus:border-primary focus:outline-none"
               >
                 <option value="ALL">Tất cả trạng thái</option>
                 <option value="Paid">Đã thu tiền</option>
                 <option value="Pending">Chờ xác nhận</option>
                 <option value="Refunded">Đã hoàn tiền</option>
               </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle-foreground" />
             </div>
           </div>
         </div>
@@ -556,7 +606,7 @@ export default function StaffPosCashierPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/[0.06] text-[13px] font-semibold uppercase tracking-wider text-zinc-500">
+              <tr className="border-b border-line-tint/[0.06] text-[13px] font-semibold uppercase tracking-wider text-subtle-foreground">
                 <th className="pb-3.5">Mã biên lai</th>
                 <th className="pb-3.5">Hội viên</th>
                 <th className="pb-3.5">Gói đăng ký</th>
@@ -567,12 +617,12 @@ export default function StaffPosCashierPage() {
                 <th className="pb-3.5 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.05] text-[13px]">
+            <tbody className="divide-y divide-line-tint/[0.05] text-[13px]">
               {paginatedReceipts.length === 0 ? (
                 <tr>
                   <td
                     colSpan={8}
-                    className="py-8 text-center text-[13px] text-zinc-500"
+                    className="py-8 text-center text-[13px] text-subtle-foreground"
                   >
                     Không tìm thấy biên lai nào khớp bộ lọc.
                   </td>
@@ -581,33 +631,35 @@ export default function StaffPosCashierPage() {
                 paginatedReceipts.map((rec) => (
                   <tr
                     key={rec.id}
-                    className="transition-colors hover:bg-white/[0.02]"
+                    className="transition-colors hover:bg-foreground/[0.02]"
                   >
-                    <td className="py-3.5 font-mono font-semibold text-white">
+                    <td className="py-3.5 font-mono font-semibold text-foreground">
                       {rec.receiptNo}
                     </td>
                     <td className="py-3.5">
-                      <p className="font-semibold text-white">
+                      <p className="font-semibold text-foreground">
                         <button
                           type="button"
                           onClick={() => setQuickViewMemberId(rec.memberId)}
                           aria-label={`Xem nhanh hội viên ${rec.memberName}`}
-                          className="text-left hover:text-[#FF5500] hover:underline focus-visible:outline-2 focus-visible:outline-[#FF5500]"
+                          className="text-left hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                         >
                           {rec.memberName}
                         </button>
                       </p>
-                      <p className="font-mono text-[13px] text-zinc-500">
+                      <p className="font-mono text-[13px] text-subtle-foreground">
                         {rec.memberCode}
                       </p>
                     </td>
-                    <td className="py-3.5 text-zinc-300">{rec.planName}</td>
+                    <td className="py-3.5 text-secondary-foreground">
+                      {rec.planName}
+                    </td>
                     <td className="py-3.5">
-                      <span className="rounded bg-white/[0.06] px-2.5 py-0.5 text-[13px] text-zinc-300">
+                      <span className="rounded bg-foreground/[0.06] px-2.5 py-0.5 text-[13px] text-secondary-foreground">
                         {rec.methodLabel}
                       </span>
                     </td>
-                    <td className="py-3.5 font-semibold tabular-nums text-[#FF5500]">
+                    <td className="py-3.5 font-semibold tabular-nums text-primary">
                       {rec.amount}
                     </td>
                     <td className="py-3.5">
@@ -621,7 +673,7 @@ export default function StaffPosCashierPage() {
                         }
                       />
                     </td>
-                    <td className="py-3.5 tabular-nums text-zinc-400">
+                    <td className="py-3.5 tabular-nums text-muted-foreground">
                       {rec.createdAt}
                     </td>
                     <td className="py-3.5 text-right">
@@ -630,7 +682,7 @@ export default function StaffPosCashierPage() {
                           <button
                             type="button"
                             onClick={() => void handleConfirmPaid(rec)}
-                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 text-[13px] font-semibold text-emerald-400 hover:bg-emerald-500/25"
+                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 text-[13px] font-semibold text-status-success hover:bg-emerald-500/25"
                           >
                             <Check className="h-3 w-3" />
                             Xác nhận thu
@@ -642,7 +694,7 @@ export default function StaffPosCashierPage() {
                             <button
                               type="button"
                               onClick={() => setRefundTarget(rec)}
-                              className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 text-[13px] font-semibold text-amber-400 hover:bg-amber-500/20"
+                              className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 text-[13px] font-semibold text-status-warning hover:bg-amber-500/20"
                             >
                               <RotateCcw className="h-3 w-3" />
                               Hoàn tiền
@@ -651,7 +703,7 @@ export default function StaffPosCashierPage() {
                         <button
                           type="button"
                           onClick={() => void handleOpenReceiptModal(rec)}
-                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/[0.08] bg-[#18181C] px-2.5 text-[13px] text-zinc-300 hover:border-white/20 hover:text-white"
+                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-line-tint/[0.08] bg-muted px-2.5 text-[13px] text-secondary-foreground hover:border-line-tint/20 hover:text-foreground"
                         >
                           <Eye className="h-3 w-3" />
                           Biên lai
@@ -681,23 +733,23 @@ export default function StaffPosCashierPage() {
           labelledBy="app-dashboard-staff-pos-page-heading-0"
           maxWidthClassName="max-w-md"
         >
-          <div className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#141418] p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
+          <div className="w-full max-w-md rounded-2xl border border-line-tint/[0.08] bg-surface p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-line-tint/[0.06] pb-4">
               <div>
                 <h2
-                  className="text-base font-bold text-white"
+                  className="text-base font-bold text-foreground"
                   id="app-dashboard-staff-pos-page-heading-0"
                 >
                   Bán gói tập &amp; Xuất biên lai
                 </h2>
-                <p className="text-[13px] text-zinc-400">
+                <p className="text-[13px] text-muted-foreground">
                   Đăng ký gói mới hoặc gia hạn nối tiếp trực tiếp tại quầy
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPosModalOpen(false)}
-                className="rounded-lg p-1 text-zinc-400 hover:text-white"
+                className="rounded-lg p-1 text-muted-foreground hover:text-foreground"
                 aria-label="Đóng"
               >
                 <X className="h-4 w-4" />
@@ -705,13 +757,9 @@ export default function StaffPosCashierPage() {
             </div>
 
             <div className="mt-4 space-y-3.5">
-              {catalogLoading && (
-                <p role="status" className="text-sm text-zinc-400">
-                  Đang tải gói tập…
-                </p>
-              )}
+              {catalogLoading && <LoadingSkeleton variant="inline" />}
               {catalogError && (
-                <p role="alert" className="text-sm text-amber-300">
+                <p role="alert" className="text-sm text-status-warning">
                   {catalogError}{' '}
                   <button
                     type="button"
@@ -740,6 +788,7 @@ export default function StaffPosCashierPage() {
                 }
                 disabled={posSubmitting}
                 onChange={(member) => {
+                  setPosPlanSelection(null);
                   setPosMemberId(member?.id ?? '');
                   setMemberOptions(
                     member
@@ -756,26 +805,66 @@ export default function StaffPosCashierPage() {
                 }}
               />
               <div>
-                <label className="block text-[13px] font-medium text-zinc-400">
+                <label className="block text-[13px] font-medium text-muted-foreground">
                   Gói tập đăng ký
                 </label>
                 <select
                   value={posPlanId}
-                  onChange={(e) => setPosPlanId(e.target.value)}
+                  onChange={(e) =>
+                    setPosPlanSelection({
+                      memberId: posMemberId,
+                      planId: e.target.value,
+                    })
+                  }
+                  disabled={
+                    !posMemberId ||
+                    catalogLoading ||
+                    posHistoryLoading ||
+                    posHistoryError ||
+                    posSubmitting
+                  }
+                  aria-busy={posHistoryLoading}
                   aria-label="Gói tập đăng ký"
-                  className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
                 >
+                  <option value="" disabled>
+                    {posHistoryLoading
+                      ? 'Đang tải gói đã đăng ký…'
+                      : 'Chọn gói tập'}
+                  </option>
                   {planOptions.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name} — {formatVnd(p.price)}
                     </option>
                   ))}
                 </select>
+                {posHistoryError && (
+                  <p role="alert" className="mt-2 text-xs text-status-danger">
+                    Không thể tải gói trước của hội viên.{' '}
+                    <button
+                      type="button"
+                      onClick={() => void posMemberHistory.refetch()}
+                      className="underline"
+                    >
+                      Thử lại
+                    </button>
+                  </p>
+                )}
+                {!catalogLoading &&
+                  !posHistoryLoading &&
+                  !posHistoryError &&
+                  previousSubscription &&
+                  !previousPlanAvailable &&
+                  !manuallySelectedPlan && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Gói trước đã ngừng bán. Vui lòng chọn gói khác.
+                    </p>
+                  )}
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-[13px] font-medium text-zinc-400">
+                  <label className="block text-[13px] font-medium text-muted-foreground">
                     Chế độ kích hoạt gói
                   </label>
                   <select
@@ -786,7 +875,7 @@ export default function StaffPosCashierPage() {
                       )
                     }
                     aria-label="Chế độ kích hoạt gói"
-                    className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+                    className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
                   >
                     <option value="TODAY">Tập ngay hôm nay</option>
                     <option value="SCHEDULED">Hẹn ngày bắt đầu</option>
@@ -794,7 +883,7 @@ export default function StaffPosCashierPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[13px] font-medium text-zinc-400">
+                  <label className="block text-[13px] font-medium text-muted-foreground">
                     Hình thức thanh toán
                   </label>
                   <select
@@ -803,7 +892,7 @@ export default function StaffPosCashierPage() {
                       setPosMethod(e.target.value as 'CASH' | 'TRANSFER')
                     }
                     aria-label="Hình thức thanh toán"
-                    className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+                    className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
                   >
                     <option value="TRANSFER">Chuyển khoản ngân hàng</option>
                     <option value="CASH">Tiền mặt tại quầy</option>
@@ -813,20 +902,20 @@ export default function StaffPosCashierPage() {
 
               {posActivationMode === 'SCHEDULED' && (
                 <div>
-                  <label className="block text-[13px] font-medium text-zinc-400">
+                  <label className="block text-[13px] font-medium text-muted-foreground">
                     Ngày bắt đầu gói tập
                   </label>
                   <DateField
                     value={posStartDate}
                     onChange={(e) => setPosStartDate(e.target.value)}
                     aria-label="Ngày bắt đầu gói tập"
-                    className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] tabular-nums text-white focus:border-[#FF5500] focus:outline-none"
+                    className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] tabular-nums text-foreground focus:border-primary focus:outline-none"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-[13px] font-medium text-zinc-400">
+                <label className="block text-[13px] font-medium text-muted-foreground">
                   Ghi chú thu ngân
                 </label>
                 <input
@@ -834,7 +923,7 @@ export default function StaffPosCashierPage() {
                   value={posNote}
                   onChange={(e) => setPosNote(e.target.value)}
                   placeholder="Ghi chú biên lai (không bắt buộc)..."
-                  className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
 
@@ -853,21 +942,21 @@ export default function StaffPosCashierPage() {
                 const endStr = formatDateVi(endObj);
 
                 return (
-                  <div className="rounded-xl border border-white/[0.08] bg-[#18181C] p-3.5 text-[13px]">
-                    <div className="flex items-center justify-between text-zinc-400">
+                  <div className="rounded-xl border border-line-tint/[0.08] bg-muted p-3.5 text-[13px]">
+                    <div className="flex items-center justify-between text-muted-foreground">
                       <span>
                         Thời hạn dự kiến (
                         {formatDurationVi(selPlan.durationDays)})
                       </span>
-                      <span className="font-mono text-[13px] tabular-nums text-zinc-200">
+                      <span className="font-mono text-[13px] tabular-nums text-secondary-foreground">
                         {startStr} – {endStr}
                       </span>
                     </div>
-                    <div className="mt-2.5 flex items-center justify-between border-t border-white/[0.06] pt-2.5">
-                      <span className="font-semibold text-zinc-200">
+                    <div className="mt-2.5 flex items-center justify-between border-t border-line-tint/[0.06] pt-2.5">
+                      <span className="font-semibold text-secondary-foreground">
                         Tổng tiền thu tại quầy
                       </span>
-                      <span className="font-display text-lg font-bold tabular-nums text-[#FF5500]">
+                      <span className="font-display text-lg font-bold tabular-nums text-primary">
                         {formatVnd(selPlan.price)}
                       </span>
                     </div>
@@ -880,7 +969,7 @@ export default function StaffPosCashierPage() {
               <button
                 type="button"
                 onClick={() => setPosModalOpen(false)}
-                className="h-9 rounded-xl border border-white/[0.08] bg-[#18181C] px-4 text-[13px] font-medium text-zinc-300"
+                className="h-9 rounded-xl border border-line-tint/[0.08] bg-muted px-4 text-[13px] font-medium text-secondary-foreground"
               >
                 Huỷ
               </button>
@@ -892,10 +981,11 @@ export default function StaffPosCashierPage() {
                   !posPlanId ||
                   catalogLoading ||
                   Boolean(catalogError) ||
-                  false
+                  posHistoryLoading ||
+                  posHistoryError
                 }
                 onClick={() => void handleCreatePosSubscription()}
-                className="h-9 rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white hover:bg-[#E64D00] disabled:opacity-50"
+                className="h-9 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
               >
                 {posSubmitting
                   ? 'Đang xuất biên lai...'
@@ -913,14 +1003,14 @@ export default function StaffPosCashierPage() {
           labelledBy="app-dashboard-staff-pos-page-heading-3"
           maxWidthClassName="max-w-md"
         >
-          <div className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#141418] p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
+          <div className="w-full max-w-md rounded-2xl border border-line-tint/[0.08] bg-surface p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-line-tint/[0.06] pb-4">
               <div>
-                <span className="font-mono text-[13px] font-bold text-[#FF5500]">
+                <span className="font-mono text-[13px] font-bold text-primary">
                   {viewingReceipt.receiptNumber}
                 </span>
                 <h2
-                  className="text-base font-bold text-white"
+                  className="text-base font-bold text-foreground"
                   id="app-dashboard-staff-pos-page-heading-3"
                 >
                   Biên lai thu tiền chính thức
@@ -929,17 +1019,17 @@ export default function StaffPosCashierPage() {
               <button
                 type="button"
                 onClick={() => setViewingReceipt(null)}
-                className="rounded-lg p-1 text-zinc-400 hover:text-white"
+                className="rounded-lg p-1 text-muted-foreground hover:text-foreground"
                 aria-label="Đóng"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-4 space-y-2.5 rounded-xl border border-white/[0.06] bg-[#18181C] p-4 text-[13px]">
+            <div className="mt-4 space-y-2.5 rounded-xl border border-line-tint/[0.06] bg-muted p-4 text-[13px]">
               <div className="flex justify-between">
-                <span className="text-zinc-400">Hội viên</span>
-                <span className="font-semibold text-white">
+                <span className="text-muted-foreground">Hội viên</span>
+                <span className="font-semibold text-foreground">
                   {viewingReceipt.member.fullName} (
                   <span className="font-mono">
                     {viewingReceipt.member.memberCode}
@@ -948,56 +1038,60 @@ export default function StaffPosCashierPage() {
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-zinc-400">Gói tập đăng ký</span>
-                <span className="font-semibold text-white">
+                <span className="text-muted-foreground">Gói tập đăng ký</span>
+                <span className="font-semibold text-foreground">
                   {viewingReceipt.ptPurchase?.packageName ??
                     viewingReceipt.subscription.planName}
                 </span>
               </div>
               {viewingReceipt.ptPurchase && (
                 <div className="flex justify-between">
-                  <span className="text-zinc-400">Buổi PT</span>
-                  <span className="text-zinc-200">
+                  <span className="text-muted-foreground">Buổi PT</span>
+                  <span className="text-secondary-foreground">
                     {viewingReceipt.ptPurchase.sessionCount} buổi ·{' '}
                     {viewingReceipt.ptPurchase.sessionMinutes} phút/buổi
                   </span>
                 </div>
               )}
               <div className="flex justify-between">
-                <span className="text-zinc-400">Thời điểm thu</span>
-                <span className="text-zinc-200">
+                <span className="text-muted-foreground">Thời điểm thu</span>
+                <span className="text-secondary-foreground">
                   {formatDateTimeVi(viewingReceipt.confirmedAt)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-zinc-400">Hình thức thanh toán</span>
-                <span className="text-zinc-200">
+                <span className="text-muted-foreground">
+                  Hình thức thanh toán
+                </span>
+                <span className="text-secondary-foreground">
                   {mapMethodLabel(viewingReceipt.method)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-zinc-400">Thu ngân xác nhận</span>
-                <span className="text-zinc-200">
+                <span className="text-muted-foreground">Thu ngân xác nhận</span>
+                <span className="text-secondary-foreground">
                   {viewingReceipt.cashier.fullName}
                 </span>
               </div>
-              <div className="flex justify-between border-t border-white/[0.06] pt-2.5">
-                <span className="font-semibold text-zinc-300">
+              <div className="flex justify-between border-t border-line-tint/[0.06] pt-2.5">
+                <span className="font-semibold text-secondary-foreground">
                   Tổng thanh toán
                 </span>
-                <span className="font-display text-base font-bold tabular-nums text-[#FF5500]">
+                <span className="font-display text-base font-bold tabular-nums text-primary">
                   {formatVnd(viewingReceipt.amount)}
                 </span>
               </div>
             </div>
 
             {viewingReceipt.status === PaymentStatus.REFUNDED && (
-              <div className="mt-4 border-t border-white/10 pt-4 text-sm text-zinc-300">
-                <p className="font-semibold text-amber-300">Đã hoàn tiền</p>
+              <div className="mt-4 border-t border-line-tint/10 pt-4 text-sm text-secondary-foreground">
+                <p className="font-semibold text-status-warning">
+                  Đã hoàn tiền
+                </p>
                 {viewingReceipt.refund ? (
                   <dl className="mt-2 space-y-1">
                     <div>
-                      <dt className="inline text-zinc-400">
+                      <dt className="inline text-muted-foreground">
                         Tổng hoàn cho gói:{' '}
                       </dt>
                       <dd className="inline">
@@ -1005,34 +1099,40 @@ export default function StaffPosCashierPage() {
                       </dd>
                     </div>
                     <div>
-                      <dt className="inline text-zinc-400">Trả qua: </dt>
+                      <dt className="inline text-muted-foreground">
+                        Trả qua:{' '}
+                      </dt>
                       <dd className="inline">
                         {mapMethodLabel(viewingReceipt.refund.method)}
                       </dd>
                     </div>
                     {viewingReceipt.refund.reference && (
                       <div>
-                        <dt className="inline text-zinc-400">Mã giao dịch: </dt>
+                        <dt className="inline text-muted-foreground">
+                          Mã giao dịch:{' '}
+                        </dt>
                         <dd className="inline break-all">
                           {viewingReceipt.refund.reference}
                         </dd>
                       </div>
                     )}
                     <div>
-                      <dt className="inline text-zinc-400">Thời điểm: </dt>
+                      <dt className="inline text-muted-foreground">
+                        Thời điểm:{' '}
+                      </dt>
                       <dd className="inline">
                         {formatDateTimeVi(viewingReceipt.refund.refundedAt)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="inline text-zinc-400">Lý do: </dt>
+                      <dt className="inline text-muted-foreground">Lý do: </dt>
                       <dd className="inline break-words">
                         {viewingReceipt.refund.reason}
                       </dd>
                     </div>
                   </dl>
                 ) : (
-                  <p className="mt-1 text-zinc-400">
+                  <p className="mt-1 text-muted-foreground">
                     Giao dịch cũ chưa có thông tin xác nhận chi hoàn.
                   </p>
                 )}
@@ -1043,15 +1143,15 @@ export default function StaffPosCashierPage() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#18181C] px-4 text-[13px] font-medium text-zinc-200 hover:border-white/20"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line-tint/[0.08] bg-muted px-4 text-[13px] font-medium text-secondary-foreground hover:border-line-tint/20"
               >
-                <Printer className="h-3.5 w-3.5 text-[#FF5500]" />
+                <Printer className="h-3.5 w-3.5 text-primary" />
                 In Bill / Biên lai
               </button>
               <button
                 type="button"
                 onClick={() => setViewingReceipt(null)}
-                className="h-9 rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white"
+                className="h-9 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground"
               >
                 Đóng
               </button>

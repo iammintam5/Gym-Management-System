@@ -22,7 +22,9 @@ export function PageHeader({
   return (
     <header className="mb-8">
       <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-      {children && <div className="mt-3 text-slate-600">{children}</div>}
+      {children && (
+        <div className="mt-3 text-subtle-foreground">{children}</div>
+      )}
     </header>
   );
 }

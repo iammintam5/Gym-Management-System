@@ -3,7 +3,7 @@ import { SiteHeader } from '@/components/layout/site-header';
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="dark min-h-screen bg-[#09090B] text-zinc-50 selection:bg-[#FF5500] selection:text-white">
+    <div className="min-h-screen bg-background text-foreground selection:bg-primary/25 selection:text-foreground">
       <SiteHeader />
       <main>{children}</main>
     </div>

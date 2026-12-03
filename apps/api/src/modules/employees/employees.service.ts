@@ -1,3 +1,4 @@
+import { rethrowPhoneConflict } from '../common/phone-conflict';
 import {
   BadRequestException,
   ConflictException,
@@ -139,6 +140,7 @@ export class EmployeesService {
   }
 
   private handlePrismaError(error: unknown): never {
+    rethrowPhoneConflict(error);
     if (typeof error === 'object' && error !== null && 'code' in error) {
       const code = (error as { code: string }).code;
       if (code === 'P2002') {

@@ -1534,7 +1534,7 @@ test('B2 Audit Governance, Class Cancellation/History, Notifications & Desk Walk
       });
       assert.equal(wrongSubjectRes.status, 400);
 
-      // Member self-profile rejects fullName, allows phone + gender
+      // Member self-profile rejects fullName and phone; allows gender
       assert.equal(
         (
           await request('members/me', {
@@ -1550,7 +1550,7 @@ test('B2 Audit Governance, Class Cancellation/History, Notifications & Desk Walk
           await request('members/me', {
             method: 'PATCH',
             token: memberFinite.token,
-            body: { phone: '0908112233', gender: 'FEMALE' },
+            body: { gender: 'FEMALE' },
           })
         ).status,
         200,

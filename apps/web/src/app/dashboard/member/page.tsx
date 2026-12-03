@@ -47,8 +47,9 @@ export default function MemberOverviewPage() {
         action={<MemberBell />}
       />
       <DataState
-        variant="inline"
+        variant="list"
         loading={query.isPending}
+        refreshing={query.isFetching && !query.isPending}
         error={query.isError ? 'Không thể tải thông tin hội viên.' : ''}
         onRetry={() => void query.refetch()}
       />
@@ -56,12 +57,12 @@ export default function MemberOverviewPage() {
         <>
           <section className="mb-7">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-base font-medium text-zinc-400">
+              <h2 className="text-base font-medium text-muted-foreground">
                 Buổi tập sắp tới
               </h2>
               <Link
                 href="/dashboard/member/schedule?tab=booked"
-                className="flex min-h-11 items-center text-sm text-[#FF5500]"
+                className="flex min-h-11 items-center text-sm text-primary"
               >
                 Xem lịch →
               </Link>
@@ -71,18 +72,20 @@ export default function MemberOverviewPage() {
                 href={'/dashboard/member/schedule/' + next.scheduleId}
                 className={memberPanel + ' block p-5'}
               >
-                <p className="text-sm text-zinc-400">
+                <p className="text-sm text-muted-foreground">
                   {formatDateVi(next.startsAt)}
                 </p>
                 <p className="mt-2 text-2xl font-semibold tabular-nums">
                   {formatTimeVi(next.startsAt)} – {formatTimeVi(next.endsAt)}
                 </p>
                 <h3 className="mt-4 text-lg font-semibold">{next.className}</h3>
-                <p className="mt-1 text-sm text-zinc-400">{next.trainerName}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {next.trainerName}
+                </p>
               </Link>
             ) : (
-              <div className="border-y border-white/10 py-6">
-                <p className="mb-4 text-base text-zinc-300">
+              <div className="border-y border-line-tint/10 py-6">
+                <p className="mb-4 text-base text-secondary-foreground">
                   Chưa có lớp sắp tới.
                 </p>
                 <Link
@@ -95,7 +98,7 @@ export default function MemberOverviewPage() {
             )}
           </section>
           <section>
-            <h2 className="mb-3 text-base font-medium text-zinc-400">
+            <h2 className="mb-3 text-base font-medium text-muted-foreground">
               Gói đang sử dụng
             </h2>
             {active ? (
@@ -104,19 +107,21 @@ export default function MemberOverviewPage() {
                   <p className="text-lg font-semibold">{active.plan.name}</p>
                   <SubscriptionStatusBadge status={active.effectiveStatus} />
                 </div>
-                <p className="mt-3 text-sm text-zinc-400">
+                <p className="mt-3 text-sm text-muted-foreground">
                   Hết hạn {formatDateVi(active.endDate)}
                 </p>
                 {active.paymentStatus !== PaymentStatus.PAID && (
-                  <p className="mt-3 text-sm leading-6 text-amber-200">
+                  <p className="mt-3 text-sm leading-6 text-status-warning">
                     Gói chưa thanh toán đủ. Liên hệ lễ tân trước khi vào tập
                     hoặc đặt lớp.
                   </p>
                 )}
                 {quota && (
-                  <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-white/10 pt-4">
+                  <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-line-tint/10 pt-4">
                     <div>
-                      <p className="text-sm text-zinc-400">Lượt lớp khả dụng</p>
+                      <p className="text-sm text-muted-foreground">
+                        Lượt lớp khả dụng
+                      </p>
                       <p className="mt-1 text-2xl font-semibold">
                         {quota.allocated === null
                           ? 'Không giới hạn'
@@ -125,13 +130,13 @@ export default function MemberOverviewPage() {
                               quota.allocated - quota.used - quota.reserved,
                             )}
                       </p>
-                      <p className="mt-1 text-sm text-zinc-400">
+                      <p className="mt-1 text-sm text-muted-foreground">
                         Đang giữ {quota.reserved} lượt
                       </p>
                     </div>
                     <Link
                       href="/dashboard/member/billing"
-                      className="flex min-h-11 items-center text-sm text-[#FF5500]"
+                      className="flex min-h-11 items-center text-sm text-primary"
                     >
                       Chi tiết gói →
                     </Link>
@@ -139,7 +144,7 @@ export default function MemberOverviewPage() {
                 )}
               </div>
             ) : (
-              <p className="border-y border-white/10 py-6 text-base leading-6 text-zinc-400">
+              <p className="border-y border-line-tint/10 py-6 text-base leading-6 text-muted-foreground">
                 Chưa có gói đang hoạt động. Liên hệ lễ tân để đăng ký hoặc gia
                 hạn.
               </p>

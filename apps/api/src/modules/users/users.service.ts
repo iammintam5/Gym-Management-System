@@ -1,3 +1,4 @@
+import { rethrowPhoneConflict } from '../common/phone-conflict';
 import {
   BadRequestException,
   ConflictException,
@@ -202,71 +203,80 @@ export class UsersService {
       }
     }
 
-    await this.db.client.$transaction(async (tx) => {
-      if (dto.email) {
-        await tx.user.update({
-          where: { id },
-          data: { email: dto.email.trim().toLowerCase() },
-        });
-      }
+    await this.db.client
+      .$transaction(async (tx) => {
+        if (dto.email) {
+          await tx.user.update({
+            where: { id },
+            data: { email: dto.email.trim().toLowerCase() },
+          });
+        }
 
-      if (dto.fullName !== undefined || dto.phone !== undefined) {
-        if (user.employeeProfile) {
-          await tx.employeeProfile.update({
-            where: { userId: id },
-            data: {
-              ...(dto.fullName !== undefined ? { fullName: dto.fullName } : {}),
-              ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
-            },
-          });
-        } else if (user.memberProfile) {
-          await tx.memberProfile.update({
-            where: { userId: id },
-            data: {
-              ...(dto.fullName !== undefined ? { fullName: dto.fullName } : {}),
-              ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
-            },
-          });
-        } else {
-          const roleCodes = normalizePersistedUserRoles(
-            user.roles.map((r) => r.role.code),
-          );
-          const isEmployee = roleCodes.some((code) =>
-            [UserRole.ADMIN, UserRole.STAFF, UserRole.TRAINER].includes(code),
-          );
-          if (isEmployee) {
-            await tx.employeeProfile.create({
+        if (dto.fullName !== undefined || dto.phone !== undefined) {
+          if (user.employeeProfile) {
+            await tx.employeeProfile.update({
+              where: { userId: id },
               data: {
-                userId: id,
-                fullName: dto.fullName || 'Employee User',
-                phone: dto.phone || null,
-                ...defaultEmployeeCapabilitiesForRole(roleCodes),
+                ...(dto.fullName !== undefined
+                  ? { fullName: dto.fullName }
+                  : {}),
+                ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
+              },
+            });
+          } else if (user.memberProfile) {
+            await tx.memberProfile.update({
+              where: { userId: id },
+              data: {
+                ...(dto.fullName !== undefined
+                  ? { fullName: dto.fullName }
+                  : {}),
+                ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
               },
             });
           } else {
-            await tx.memberProfile.create({
-              data: {
-                userId: id,
-                fullName: dto.fullName || 'Member User',
-                phone: dto.phone || null,
-              },
-            });
+            const roleCodes = normalizePersistedUserRoles(
+              user.roles.map((r) => r.role.code),
+            );
+            const isEmployee = roleCodes.some((code) =>
+              [UserRole.ADMIN, UserRole.STAFF, UserRole.TRAINER].includes(code),
+            );
+            if (isEmployee) {
+              await tx.employeeProfile.create({
+                data: {
+                  userId: id,
+                  fullName: dto.fullName || 'Employee User',
+                  phone: dto.phone || null,
+                  ...defaultEmployeeCapabilitiesForRole(roleCodes),
+                },
+              });
+            } else {
+              await tx.memberProfile.create({
+                data: {
+                  userId: id,
+                  fullName: dto.fullName || 'Member User',
+                  phone: dto.phone || null,
+                },
+              });
+            }
           }
         }
-      }
 
-      await this.auditLogs.recordInTx(tx, {
-        actorId: actorId ?? null,
-        action: AuditAction.UPDATE_USER_ACCOUNT,
-        entityType: AuditEntityType.USER,
-        entityId: id,
-        metadata: {
-          updatedFields: Object.keys(dto).filter(
-            (k) => (dto as Record<string, unknown>)[k] !== undefined,
-          ),
-        },
+        await this.auditLogs.recordInTx(tx, {
+          actorId: actorId ?? null,
+          action: AuditAction.UPDATE_USER_ACCOUNT,
+          entityType: AuditEntityType.USER,
+          entityId: id,
+          metadata: {
+            updatedFields: Object.keys(dto).filter(
+              (k) => (dto as Record<string, unknown>)[k] !== undefined,
+            ),
+          },
+        });
+      })
+      .catch((error: unknown) => {
+        rethrowPhoneConflict(error);
+        throw error;
       });
-    });
 
     return this.findById(id);
   }

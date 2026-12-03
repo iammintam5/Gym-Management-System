@@ -320,6 +320,8 @@ function harness(file, apiClient, options = {}) {
           },
           window,
         );
+      if (name === '@/components/shared/theme-select')
+        return { ThemeSelect: 'ThemeSelect' };
       if (name === 'react') return react;
       if (name === '@/components/ui/dialog')
         return { ConfirmDialog: 'ConfirmDialog', Dialog: 'Dialog' };
@@ -419,6 +421,8 @@ function harness(file, apiClient, options = {}) {
           FreezeStatusBadge: 'FreezeStatusBadge',
           PaymentStatusBadge: 'PaymentStatusBadge',
         };
+      if (name === '@/components/shared/loading-skeleton')
+        return { LoadingSkeleton: 'LoadingSkeleton' };
       if (name === '@/components/shared/data-state')
         return {
           DataState: 'DataState',

@@ -21,6 +21,8 @@ function loadTsModule(relPath, extraGlobals = {}, customRequire = null) {
   const moduleDir = path.dirname(fullPath);
 
   const sandboxRequire = (specifier) => {
+    if (specifier === '@/components/shared/theme-select')
+      return { ThemeSelect: 'ThemeSelect' };
     if (customRequire) {
       const resolved = customRequire(specifier);
       if (resolved !== undefined) return resolved;

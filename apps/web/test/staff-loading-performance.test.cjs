@@ -69,7 +69,12 @@ test('POS renders receipts without loading member options or waiting for catalog
   button(tree, 'Bán gói / Gia hạn').props.onClick();
   tree = await settle(h);
   assert.match(text(tree), /Receipt Member/);
-  assert.match(text(tree), /Đang tải gói tập/);
+  assert.ok(
+    nodes(tree).some(
+      (node) =>
+        node.type === 'LoadingSkeleton' && node.props.variant === 'inline',
+    ),
+  );
   assert.equal(calls.filter((url) => url.startsWith('/members?')).length, 0);
   await h.flush(250);
   resolvePlans({ data: [plan] });

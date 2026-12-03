@@ -25,6 +25,10 @@ function loadWebModule(relativePath, bindings = {}, jsx = false) {
     URL,
     ...bindings,
     require(name) {
+      if (name === '@/components/shared/loading-skeleton')
+        return { LoadingSkeleton: 'LoadingSkeleton' };
+      if (name === '@/components/shared/theme-select')
+        return { ThemeSelect: 'ThemeSelect' };
       if (name === '@gym/contracts') return contracts;
       if (bindings.__require) return bindings.__require(name);
       throw new Error(`Unexpected require in ${relativePath}: ${name}`);
@@ -213,6 +217,10 @@ test('dashboard-shell.tsx shows read-only service scope to TRAINER and omits cap
     {
       setTimeout: () => 0,
       __require(name) {
+        if (name === '@/components/shared/loading-skeleton')
+          return { LoadingSkeleton: 'LoadingSkeleton' };
+        if (name === '@/components/shared/theme-select')
+          return { ThemeSelect: 'ThemeSelect' };
         if (name === '@/components/shared/date-field')
           return { DateField: 'DateField' };
         if (name === 'react') {

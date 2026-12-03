@@ -8,10 +8,10 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: 'border-border bg-secondary text-secondary-foreground',
-        primary: 'border-[#FF5500]/30 bg-[#FF5500]/10 text-[#FF5500]',
-        success: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-500',
-        warning: 'border-amber-500/25 bg-amber-500/10 text-amber-500',
-        destructive: 'border-red-500/25 bg-red-500/10 text-red-500',
+        primary: 'border-primary/30 bg-primary/10 text-primary',
+        success: 'border-emerald-500/25 bg-emerald-500/10 text-status-success',
+        warning: 'border-amber-500/25 bg-amber-500/10 text-status-warning',
+        destructive: 'border-red-500/25 bg-red-500/10 text-status-danger',
         outline: 'border-border bg-transparent text-foreground',
         mono: 'rounded-md border-border bg-muted/60 px-2 py-0.5 font-mono text-[11px] font-medium text-foreground',
       },
@@ -43,7 +43,7 @@ export function Badge({
             variant === 'success' && 'bg-emerald-500',
             variant === 'warning' && 'bg-amber-500',
             variant === 'destructive' && 'bg-red-500',
-            variant === 'primary' && 'bg-[#FF5500]',
+            variant === 'primary' && 'bg-primary',
             (!variant ||
               variant === 'default' ||
               variant === 'outline' ||

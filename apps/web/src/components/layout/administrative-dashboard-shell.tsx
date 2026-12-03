@@ -1,4 +1,6 @@
 'use client';
+import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
+import { ThemeSelect } from '@/components/shared/theme-select';
 import { DateField } from '@/components/shared/date-field';
 
 import { ModalFrame } from '@/components/ui/modal-frame';
@@ -33,8 +35,8 @@ import {
   Lock,
   Snowflake,
   ShieldCheck,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChevronLeft,
+  ChevronRight,
   RefreshCw,
 } from 'lucide-react';
 import {
@@ -251,10 +253,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!accountMenuOpen) return;
-    const items =
-      accountMenuRef.current?.querySelectorAll<HTMLButtonElement>(
-        '[role="menuitem"]',
-      );
+    const items = accountMenuRef.current?.querySelectorAll<HTMLButtonElement>(
+      '[role="menuitem"], [role="menuitemradio"]',
+    );
     const index = menuInitialFocus.current < 0 ? (items?.length ?? 1) - 1 : 0;
     items?.[index]?.focus();
     const dismissOutside = (event: PointerEvent) => {
@@ -311,7 +312,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
     const items = Array.from(
       event.currentTarget.querySelectorAll<HTMLButtonElement>(
-        '[role="menuitem"]',
+        '[role="menuitem"], [role="menuitemradio"]',
       ),
     );
     if (!items.length) return;
@@ -757,7 +758,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           await apiClient('/members/me', {
             method: 'PATCH',
             body: JSON.stringify({
-              phone: profilePhone,
               gender: profileGender,
             }),
           });
@@ -833,10 +833,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0B0E] text-[#FAFAFA] flex">
+    <div className="min-h-screen bg-input-surface text-foreground flex">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:p-3 focus:text-black"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-foreground focus:p-3 focus:text-background"
       >
         Đến nội dung chính
       </a>
@@ -844,7 +844,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <aside
         id="desktop-sidebar"
         className={cn(
-          'hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/[0.06] bg-[#111114] z-30 transition-[width] duration-200',
+          'hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 border-r border-line-tint/[0.06] bg-sidebar z-30 transition-[width] duration-200',
           sidebarCollapsed ? 'lg:w-20' : 'lg:w-[240px]',
         )}
       >
@@ -856,12 +856,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           )}
         >
           <Link href="/" className="group flex flex-col items-center gap-2.5">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF5500] text-white shadow-[0_8px_24px_rgba(255,85,0,0.35)] transition-transform group-hover:scale-105">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand text-white dark:shadow-[0_8px_24px_rgba(255,85,0,0.35)] transition-transform group-hover:scale-105">
               <Flame className="h-6 w-6 fill-current" />
             </span>
             <span
               className={cn(
-                'font-display text-lg font-bold uppercase tracking-[0.14em] text-white',
+                'font-display text-lg font-bold uppercase tracking-[0.14em] text-foreground',
                 sidebarCollapsed && 'sr-only',
               )}
             >
@@ -885,13 +885,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               ? 'Mở rộng thanh điều hướng'
               : 'Thu gọn thanh điều hướng'
           }
-          className="hidden size-8 self-end mr-3 mb-3 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-white/5 hover:text-white lg:inline-flex"
+          className="group absolute -right-5 top-8 z-10 hidden size-10 items-center justify-center rounded-full lg:inline-flex"
         >
-          {sidebarCollapsed ? (
-            <PanelLeftOpen aria-hidden="true" className="size-[18px]" />
-          ) : (
-            <PanelLeftClose aria-hidden="true" className="size-[18px]" />
-          )}
+          <span className="flex size-6 items-center justify-center rounded-full border border-border bg-sidebar text-muted-foreground shadow-sm transition-colors group-hover:border-primary/40 group-hover:text-primary">
+            {sidebarCollapsed ? (
+              <ChevronRight aria-hidden="true" className="size-3.5" />
+            ) : (
+              <ChevronLeft aria-hidden="true" className="size-3.5" />
+            )}
+          </span>
         </button>
         {/* Navigation Links */}
         <nav className="flex-1 px-4 space-y-1.5 overflow-y-auto">
@@ -911,8 +913,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   'flex h-11 items-center rounded-xl text-sm font-medium transition-colors',
                   sidebarCollapsed ? 'justify-center' : 'gap-3.5 px-4',
                   isActive
-                    ? 'bg-[#FF5500] text-white shadow-[0_6px_20px_rgba(255,85,0,0.3)]'
-                    : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200',
+                    ? 'sidebar-active'
+                    : 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-secondary-foreground',
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -925,12 +927,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </nav>
 
         {/* Bottom Utility Links */}
-        <div className="p-4 space-y-1 border-t border-white/[0.06]">
+        <div className="p-4 space-y-1 border-t border-line-tint/[0.06]">
           <Link
             href="/"
             title={sidebarCollapsed ? 'Trang chủ' : undefined}
             className={cn(
-              'flex h-10 items-center rounded-xl text-sm font-medium text-zinc-400 transition-colors hover:bg-white/[0.04] hover:text-zinc-200',
+              'flex h-10 items-center rounded-xl text-sm font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-secondary-foreground',
               sidebarCollapsed ? 'justify-center' : 'gap-3.5 px-4',
             )}
           >
@@ -953,13 +955,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             className="fixed inset-0 bg-black/75 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="fixed inset-y-0 left-0 w-[240px] bg-[#111114] border-r border-white/[0.06] flex flex-col z-10">
+          <aside className="fixed inset-y-0 left-0 w-[240px] bg-sidebar border-r border-line-tint/[0.06] flex flex-col z-10">
             <div className="flex items-center justify-between px-5 pt-6 pb-5">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF5500] text-white">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white">
                   <Flame className="h-5 w-5 fill-current" />
                 </span>
-                <span className="font-display text-base font-bold uppercase tracking-wider text-white">
+                <span className="font-display text-base font-bold uppercase tracking-wider text-foreground">
                   AURA GYM
                 </span>
               </div>
@@ -967,7 +969,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Đóng menu điều hướng"
-                className="text-zinc-400 hover:text-white"
+                className="text-muted-foreground hover:text-foreground"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -989,8 +991,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     className={cn(
                       'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all',
                       isActive
-                        ? 'bg-[#FF5500] text-white'
-                        : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200',
+                        ? 'sidebar-active'
+                        : 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-secondary-foreground',
                     )}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
@@ -999,10 +1001,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 );
               })}
             </nav>
-            <div className="p-3 border-t border-white/[0.06] space-y-1">
+            <div className="p-3 border-t border-line-tint/[0.06] space-y-1">
               <Link
                 href="/"
-                className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-zinc-400 hover:text-white"
+                className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground"
               >
                 <Globe className="h-4 w-4" />
                 <span>Trang chủ</span>
@@ -1022,7 +1024,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         {/* Seamless IronGym Top Utility Header */}
         <header
           className={cn(
-            'sticky top-0 z-20 flex h-16 items-center justify-between border-b border-white/[0.05] px-6 lg:px-8 bg-[#0B0B0E]/90 backdrop-blur-md',
+            'sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line-tint/[0.05] px-6 lg:px-8 bg-input-surface/90 backdrop-blur-md',
             isMemberPortal && 'hidden lg:flex',
           )}
         >
@@ -1032,7 +1034,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Mở menu điều hướng"
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden rounded-xl border border-white/10 bg-[#141418] p-2.5 text-zinc-300 hover:text-white"
+              className="lg:hidden rounded-xl border border-line-tint/10 bg-surface p-2.5 text-secondary-foreground hover:text-foreground"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -1040,9 +1042,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             {isStaffOnly && pathname !== '/dashboard/staff' && (
               <Link
                 href="/dashboard/staff"
-                className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#141418] px-3 text-xs font-medium text-zinc-300 transition-colors hover:border-[#FF5500]/50 hover:text-white"
+                className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-tint/[0.08] bg-surface px-3 text-xs font-medium text-secondary-foreground transition-colors hover:border-primary/50 hover:text-foreground"
               >
-                <QrCode className="h-3.5 w-3.5 text-[#FF5500]" />
+                <QrCode className="h-3.5 w-3.5 text-primary" />
                 <span>Mở cổng Check-in</span>
               </Link>
             )}
@@ -1066,23 +1068,23 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     });
                   }
                 }}
-                className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.07] bg-[#141418] text-zinc-400 transition-colors hover:border-white/15 hover:text-white"
+                className="relative flex h-10 w-10 items-center justify-center rounded-full border border-line-tint/[0.07] bg-surface text-muted-foreground transition-colors hover:border-line-tint/15 hover:text-foreground"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#FF5500]" />
+                  <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-primary" />
                 )}
               </button>
 
               {notifOpen && (
-                <div className="fixed inset-x-4 top-16 max-h-[calc(100dvh-6rem)] overflow-y-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-96 rounded-2xl border border-white/[0.08] bg-[#141418] p-4 shadow-2xl z-50">
-                  <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+                <div className="fixed inset-x-4 top-16 max-h-[calc(100dvh-6rem)] overflow-y-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-96 rounded-2xl border border-line-tint/[0.08] bg-surface p-4 shadow-2xl z-50">
+                  <div className="flex items-center justify-between border-b border-line-tint/[0.06] pb-3">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-white">
+                      <span className="text-xs font-bold text-foreground">
                         Thông báo
                       </span>
                       {unreadCount > 0 && (
-                        <span className="rounded-full bg-[#FF5500]/15 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-[#FF5500]">
+                        <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-primary">
                           {unreadCount} mới
                         </span>
                       )}
@@ -1096,7 +1098,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                             silent: false,
                           })
                         }
-                        className="inline-flex items-center justify-center rounded-md p-1 text-zinc-400 hover:text-white"
+                        className="inline-flex items-center justify-center rounded-md p-1 text-muted-foreground hover:text-foreground"
                       >
                         <RefreshCw
                           className={cn(
@@ -1109,9 +1111,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                         <button
                           type="button"
                           onClick={() => void handleMarkAllRead()}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-400 hover:text-white"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
                         >
-                          <CheckCheck className="h-3.5 w-3.5 text-[#FF5500]" />
+                          <CheckCheck className="h-3.5 w-3.5 text-primary" />
                           Đánh dấu đã đọc
                         </button>
                       )}
@@ -1121,7 +1123,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   {notifError && notifications.length > 0 && (
                     <div
                       role="alert"
-                      className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-300"
+                      className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-status-danger"
                     >
                       <span>{notifError}</span>
                       <button
@@ -1131,7 +1133,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                             silent: false,
                           })
                         }
-                        className="shrink-0 font-semibold text-[#FF5500] hover:underline"
+                        className="shrink-0 font-semibold text-primary hover:underline"
                       >
                         Thử lại
                       </button>
@@ -1140,18 +1142,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
                   <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
                     {notifLoading && notifications.length === 0 ? (
-                      <p
-                        role="status"
-                        className="py-6 text-center text-xs text-zinc-400"
-                      >
-                        Đang tải thông báo...
-                      </p>
+                      <LoadingSkeleton variant="inline" />
                     ) : notifError && notifications.length === 0 ? (
                       <div
                         role="alert"
                         className="space-y-2 py-5 text-center text-xs"
                       >
-                        <p className="text-red-300">{notifError}</p>
+                        <p className="text-status-danger">{notifError}</p>
                         <button
                           type="button"
                           onClick={() =>
@@ -1159,13 +1156,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                               silent: false,
                             })
                           }
-                          className="rounded-lg border border-white/10 bg-[#18181C] px-3 py-1.5 text-[11px] font-semibold text-[#FF5500] hover:text-white"
+                          className="rounded-lg border border-line-tint/10 bg-muted px-3 py-1.5 text-[11px] font-semibold text-primary hover:text-foreground"
                         >
                           Thử lại
                         </button>
                       </div>
                     ) : notifications.length === 0 ? (
-                      <p className="py-6 text-center text-xs text-zinc-500">
+                      <p className="py-6 text-center text-xs text-subtle-foreground">
                         Chưa có thông báo mới.
                       </p>
                     ) : (
@@ -1178,19 +1175,19 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                             className={cn(
                               'flex w-full flex-col rounded-xl border p-3 text-left transition-colors',
                               item.unread
-                                ? 'border-[#FF5500]/30 bg-[#18181C]'
-                                : 'border-white/[0.04] bg-[#18181C]/50 opacity-75',
+                                ? 'border-primary/30 bg-muted'
+                                : 'border-line-tint/[0.04] bg-muted/50 opacity-75',
                             )}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-semibold text-white">
+                              <span className="text-xs font-semibold text-foreground">
                                 {item.title}
                               </span>
-                              <span className="text-[10px] tabular-nums text-zinc-500">
+                              <span className="text-[10px] tabular-nums text-subtle-foreground">
                                 {item.time}
                               </span>
                             </div>
-                            <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
+                            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
                               {item.body}
                             </p>
                           </button>
@@ -1204,7 +1201,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                                 append: true,
                               })
                             }
-                            className="w-full rounded-xl border border-white/[0.08] bg-[#18181C] py-2 text-center text-[11px] font-semibold text-zinc-300 hover:border-[#FF5500]/40 hover:text-white disabled:opacity-50"
+                            className="w-full rounded-xl border border-line-tint/[0.08] bg-muted py-2 text-center text-[11px] font-semibold text-secondary-foreground hover:border-primary/40 hover:text-foreground disabled:opacity-50"
                           >
                             {notifLoadingMore
                               ? 'Đang tải thêm...'
@@ -1247,18 +1244,18 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     setAccountMenuOpen(true);
                   }
                 }}
-                className="flex items-center gap-2.5 rounded-full border border-white/[0.07] bg-[#141418] py-1.5 pl-1.5 pr-3.5 transition-colors hover:border-white/20"
+                className="flex items-center gap-2.5 rounded-full border border-line-tint/[0.07] bg-surface py-1.5 pl-1.5 pr-3.5 transition-colors hover:border-line-tint/20"
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FF5500] text-xs font-bold uppercase text-white">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold uppercase text-primary-foreground">
                   {displayName.charAt(0)}
                 </span>
-                <span className="hidden max-w-[160px] truncate text-xs font-medium text-zinc-200 sm:inline-block">
+                <span className="hidden max-w-[160px] truncate text-xs font-medium text-secondary-foreground sm:inline-block">
                   {displayName}
                 </span>
                 <ChevronDown
                   aria-hidden="true"
                   className={cn(
-                    'size-3.5 shrink-0 text-zinc-500 transition-transform',
+                    'size-3.5 shrink-0 text-subtle-foreground transition-transform',
                     accountMenuOpen && 'rotate-180',
                   )}
                 />
@@ -1270,16 +1267,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   aria-labelledby="account-menu-trigger"
                   onKeyDown={handleAccountMenuKeyDown}
 
-                  className="absolute right-0 z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-white/10 bg-[#18181b] p-1.5 shadow-xl"
+                  className="absolute right-0 z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-line-tint/10 bg-muted p-1.5 shadow-xl"
                 >
-                  <div className="border-b border-white/[0.07] px-3 py-2.5">
-                    <p className="truncate text-sm font-medium text-zinc-100">
+                  <div className="border-b border-line-tint/[0.07] px-3 py-2.5">
+                    <p className="truncate text-sm font-medium text-foreground">
                       {displayName}
                     </p>
-                    <p className="mt-0.5 break-all text-xs text-zinc-500">
+                    <p className="mt-0.5 break-all text-xs text-subtle-foreground">
                       {user?.email}
                     </p>
-                    <p className="mt-1 text-xs text-zinc-400">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       {isAdmin
                         ? 'Quản trị viên'
                         : isStaffOnly
@@ -1294,11 +1291,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     role="menuitem"
                     tabIndex={-1}
                     onClick={() => openAccountSettings('profile')}
-                    className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] text-zinc-300 hover:bg-white/5 focus-visible:bg-white/5"
+                    className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] text-secondary-foreground hover:bg-foreground/5 focus-visible:bg-foreground/5"
                   >
                     <UserCog
                       aria-hidden="true"
-                      className="size-4 text-zinc-500"
+                      className="size-4 text-subtle-foreground"
                     />
                     Hồ sơ cá nhân
                   </button>
@@ -1307,21 +1304,22 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     role="menuitem"
                     tabIndex={-1}
                     onClick={() => openAccountSettings('password')}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] text-zinc-300 hover:bg-white/5 focus-visible:bg-white/5"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] text-secondary-foreground hover:bg-foreground/5 focus-visible:bg-foreground/5"
                   >
                     <KeyRound
                       aria-hidden="true"
-                      className="size-4 text-zinc-500"
+                      className="size-4 text-subtle-foreground"
                     />
                     Đổi mật khẩu
                   </button>
-                  <div className="my-1 border-t border-white/[0.07]" />
+                  <ThemeSelect menu />
+                  <div className="my-1 border-t border-line-tint/[0.07]" />
                   <button
                     type="button"
                     role="menuitem"
                     tabIndex={-1}
                     onClick={() => void handleLogout()}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] text-zinc-300 hover:bg-red-500/10 hover:text-red-400 focus-visible:bg-red-500/10"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] text-secondary-foreground hover:bg-red-500/10 hover:text-status-danger focus-visible:bg-red-500/10"
                   >
                     <LogOut aria-hidden="true" className="size-4" />
                     Đăng xuất
@@ -1339,23 +1337,23 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             labelledBy="components-layout-dashboard-shell-heading-0"
             maxWidthClassName="max-w-md"
           >
-            <div className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#141418] p-6 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
+            <div className="w-full max-w-md rounded-2xl border border-line-tint/[0.08] bg-surface p-6 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-line-tint/[0.06] pb-4">
                 <div>
                   <h2
-                    className="text-base font-bold text-white"
+                    className="text-base font-bold text-foreground"
                     id="components-layout-dashboard-shell-heading-0"
                   >
                     Tài khoản &amp; Bảo mật
                   </h2>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-muted-foreground">
                     {user?.email ?? 'Quản lý thông tin cá nhân và mật khẩu'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setAccountModalOpen(false)}
-                  className="rounded-lg p-1 text-zinc-400 hover:text-white"
+                  className="rounded-lg p-1 text-muted-foreground hover:text-foreground"
                   aria-label="Đóng"
                 >
                   <X className="h-4 w-4" />
@@ -1363,7 +1361,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </div>
 
               {/* Modal Tabs */}
-              <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-white/[0.06] bg-[#18181C] p-1">
+              <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-line-tint/[0.06] bg-muted p-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -1374,8 +1372,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   className={cn(
                     'inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all',
                     accountTab === 'profile'
-                      ? 'bg-[#FF5500] text-white'
-                      : 'text-zinc-400 hover:text-white',
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   <UserCog className="h-3.5 w-3.5" />
@@ -1391,8 +1389,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   className={cn(
                     'inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all',
                     accountTab === 'password'
-                      ? 'bg-[#FF5500] text-white'
-                      : 'text-zinc-400 hover:text-white',
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   <KeyRound className="h-3.5 w-3.5" />
@@ -1403,7 +1401,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               {accountTab === 'profile' ? (
                 <div className="mt-4 space-y-3.5">
                   {!profileReady && (
-                    <p role="status" className="text-xs text-zinc-400">
+                    <p role="status" className="text-xs text-muted-foreground">
                       {profileLoadError || 'Đang tải hồ sơ...'}
                     </p>
                   )}
@@ -1414,13 +1412,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                         loadedUserIdRef.current = null;
                         setProfileRetry((value) => value + 1);
                       }}
-                      className="text-xs text-[#FF5500]"
+                      className="text-xs text-primary"
                     >
                       Thử lại
                     </button>
                   )}
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-400">
+                    <label className="block text-[11px] font-medium text-muted-foreground">
                       Họ và tên
                     </label>
                     <input
@@ -1430,23 +1428,24 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                       aria-readonly={isMember || isTrainerOrStaff}
                       value={profileFullName}
                       onChange={(e) => setProfileFullName(e.target.value)}
-                      className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-xs text-white focus:border-[#FF5500] focus:outline-none"
+                      className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-xs text-foreground focus:border-primary focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-400">
+                    <label className="block text-[11px] font-medium text-muted-foreground">
                       Số điện thoại
                     </label>
                     <input
                       type="text"
                       value={profilePhone}
+                      readOnly={isMember}
                       disabled={!profileReady}
                       onChange={(e) => setProfilePhone(e.target.value)}
-                      className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-xs tabular-nums text-white focus:border-[#FF5500] focus:outline-none"
+                      className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-xs tabular-nums text-foreground focus:border-primary focus:outline-none"
                     />
                   </div>
                   {(isMember || isTrainerOrStaff) && (
-                    <p className="text-xs text-zinc-400">
+                    <p className="text-xs text-muted-foreground">
                       Thông tin định danh do phòng tập quản lý. Vui lòng liên hệ
                       quầy khi cần thay đổi.
                     </p>
@@ -1454,20 +1453,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   {isMember && (
                     <>
                       <div>
-                        <label className="block text-[11px] font-medium text-zinc-400">
+                        <label className="block text-[11px] font-medium text-muted-foreground">
                           Ngày sinh
                         </label>
                         <DateField
                           readOnly
                           value={profileDob}
                           onChange={(e) => setProfileDob(e.target.value)}
-                          className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-xs tabular-nums text-white focus:border-[#FF5500] focus:outline-none"
+                          className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-xs tabular-nums text-foreground focus:border-primary focus:outline-none"
                         />
                       </div>
                       <div>
                         <label
                           htmlFor="account-gender"
-                          className="block text-[11px] font-medium text-zinc-400"
+                          className="block text-[11px] font-medium text-muted-foreground"
                         >
                           Giới tính
                         </label>
@@ -1480,7 +1479,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                               (e.target.value || null) as Gender | null,
                             )
                           }
-                          className="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-xs text-white"
+                          className="mt-1 h-9 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-xs text-foreground"
                         >
                           <option value="">Chưa cung cấp</option>
                           <option value={Gender.MALE}>Nam</option>
@@ -1488,8 +1487,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                           <option value={Gender.OTHER}>Khác</option>
                         </select>
                       </div>
-                      <div className="flex items-center gap-2 rounded-xl border border-white/[0.06] bg-[#18181C] p-3 text-[11px] text-zinc-400">
-                        <Lock className="h-3.5 w-3.5 shrink-0 text-[#FF5500]" />
+                      <div className="flex items-center gap-2 rounded-xl border border-line-tint/[0.06] bg-muted p-3 text-[11px] text-muted-foreground">
+                        <Lock className="h-3.5 w-3.5 shrink-0 text-primary" />
                         <span>
                           Ảnh nhận diện do lễ tân quản lý. Vui lòng đến quầy khi
                           cần chụp lại.
@@ -1500,7 +1499,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   {isTrainerOrStaff && (
                     <>
                       <div>
-                        <label className="block text-[11px] font-medium text-zinc-400">
+                        <label className="block text-[11px] font-medium text-muted-foreground">
                           {userRoles.includes(UserRole.TRAINER)
                             ? 'Chuyên môn huấn luyện'
                             : 'Ca trực / Phụ trách quầy'}
@@ -1517,15 +1516,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                               ? 'VD: Strength & Conditioning, HIIT...'
                               : 'VD: Lễ tân ca sáng, Thu ngân POS...'
                           }
-                          className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-xs text-white placeholder-zinc-500 focus:border-[#FF5500] focus:outline-none"
+                          className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-xs text-foreground placeholder-subtle-foreground focus:border-primary focus:outline-none"
                         />
                       </div>
                       {userRoles.includes(UserRole.TRAINER) && (
-                        <div className="flex items-center gap-2 rounded-xl border border-white/[0.06] bg-[#18181C] p-3 text-[11px] text-zinc-400">
-                          <Lock className="h-3.5 w-3.5 shrink-0 text-[#FF5500]" />
+                        <div className="flex items-center gap-2 rounded-xl border border-line-tint/[0.06] bg-muted p-3 text-[11px] text-muted-foreground">
+                          <Lock className="h-3.5 w-3.5 shrink-0 text-primary" />
                           <span>
                             Dịch vụ phụ trách:{' '}
-                            <strong className="text-zinc-200">
+                            <strong className="text-secondary-foreground">
                               {profileCanTeachClasses
                                 ? 'Lớp nhóm'
                                 : 'Chưa nhận lớp mới'}
@@ -1540,7 +1539,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               ) : (
                 <div className="mt-4 space-y-3.5">
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-400">
+                    <label className="block text-[11px] font-medium text-muted-foreground">
                       Mật khẩu hiện tại
                     </label>
                     <input
@@ -1548,11 +1547,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-xs text-white focus:border-[#FF5500] focus:outline-none"
+                      className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-xs text-foreground focus:border-primary focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-400">
+                    <label className="block text-[11px] font-medium text-muted-foreground">
                       Mật khẩu mới
                     </label>
                     <input
@@ -1560,11 +1559,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="Tối thiểu 8 ký tự"
-                      className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-xs text-white focus:border-[#FF5500] focus:outline-none"
+                      className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-xs text-foreground focus:border-primary focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-zinc-400">
+                    <label className="block text-[11px] font-medium text-muted-foreground">
                       Xác nhận mật khẩu mới
                     </label>
                     <input
@@ -1572,20 +1571,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Nhập lại mật khẩu mới"
-                      className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-xs text-white focus:border-[#FF5500] focus:outline-none"
+                      className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-xs text-foreground focus:border-primary focus:outline-none"
                     />
                   </div>
                 </div>
               )}
 
               {profileErrorMsg && (
-                <p className="mt-3 text-xs font-medium text-red-400">
+                <p className="mt-3 text-xs font-medium text-status-danger">
                   {profileErrorMsg}
                 </p>
               )}
 
               {profileSavedMsg && (
-                <p className="mt-3 text-xs font-medium text-emerald-400">
+                <p className="mt-3 text-xs font-medium text-status-success">
                   {profileSavedMsg}
                 </p>
               )}
@@ -1594,7 +1593,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setAccountModalOpen(false)}
-                  className="h-9 rounded-xl border border-white/[0.08] bg-[#18181C] px-4 text-xs font-medium text-zinc-300 hover:text-white"
+                  className="h-9 rounded-xl border border-line-tint/[0.08] bg-muted px-4 text-xs font-medium text-secondary-foreground hover:text-foreground"
                 >
                   Hủy
                 </button>
@@ -1604,7 +1603,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     savingAccount || (accountTab === 'profile' && !profileReady)
                   }
                   onClick={() => void handleSaveAccountForm()}
-                  className="h-9 rounded-xl bg-[#FF5500] px-4 text-xs font-semibold text-white hover:bg-[#E64D00] disabled:opacity-50"
+                  className="h-9 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
                 >
                   {savingAccount ? 'Đang lưu...' : 'Lưu thay đổi'}
                 </button>
@@ -1619,7 +1618,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             onClose={() => setMobileNotificationsOpen(false)}
             maxWidthClassName="max-w-md"
           >
-            <div className="rounded-2xl border border-white/10 bg-[#141418] p-5">
+            <div className="rounded-2xl border border-line-tint/10 bg-surface p-5">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-lg font-semibold">Thông báo</h2>
                 <button
@@ -1635,22 +1634,22 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   onClick={() => void handleMarkAllRead()}
-                  className="mb-3 text-xs text-[#FF5500]"
+                  className="mb-3 text-xs text-primary"
                 >
                   Đánh dấu đã đọc
                 </button>
               )}
               {notifError && (
-                <p role="alert" className="mb-3 text-sm text-rose-400">
+                <p role="alert" className="mb-3 text-sm text-status-danger">
                   {notifError}
                 </p>
               )}
               {!notifications.length && (
-                <p className="py-8 text-center text-sm text-zinc-500">
+                <p className="py-8 text-center text-sm text-subtle-foreground">
                   {notifLoading ? 'Đang tải…' : 'Chưa có thông báo.'}
                 </p>
               )}
-              <div className="divide-y divide-white/5">
+              <div className="divide-y divide-line-tint/5">
                 {notifications.map((item) => (
                   <button
                     key={item.id}
@@ -1662,16 +1661,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                       className={
                         'text-sm ' +
                         (item.unread
-                          ? 'font-semibold text-white'
-                          : 'text-zinc-400')
+                          ? 'font-semibold text-foreground'
+                          : 'text-muted-foreground')
                       }
                     >
                       {item.title}
                     </p>
-                    <p className="mt-1 text-xs leading-5 text-zinc-500">
+                    <p className="mt-1 text-xs leading-5 text-subtle-foreground">
                       {item.body}
                     </p>
-                    <p className="mt-1 text-[10px] text-zinc-600">
+                    <p className="mt-1 text-[10px] text-subtle-foreground">
                       {item.time}
                     </p>
                   </button>
@@ -1684,7 +1683,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   onClick={() =>
                     void loadNotifications(notifPage + 1, { append: true })
                   }
-                  className="mt-3 min-h-10 w-full text-sm text-zinc-400"
+                  className="mt-3 min-h-10 w-full text-sm text-muted-foreground"
                 >
                   {notifLoadingMore ? 'Đang tải…' : 'Tải thêm thông báo'}
                 </button>
@@ -1706,7 +1705,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         {isMember && !isAdmin && !isStaffOnly && !isPtOnly && (
           <nav
             aria-label="Điều hướng hội viên"
-            className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-white/10 bg-[#111114]/95 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line-tint/10 bg-sidebar/95 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
           >
             {[
               ['/dashboard/member', 'Tổng quan', LayoutGrid],
@@ -1723,7 +1722,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg text-[11px]',
-                    active ? 'text-[#FF5500]' : 'text-zinc-400',
+                    active ? 'text-primary' : 'text-muted-foreground',
                   )}
                 >
                   <NavIcon className="size-5" />

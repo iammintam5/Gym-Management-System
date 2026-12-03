@@ -500,26 +500,26 @@ export function DeskPhoneFaceEnrollmentPanel({
         activeCapture.status === EnrollmentCaptureSessionStatus.CAPTURED));
 
   return (
-    <div className="rounded-xl border border-white/10 bg-[#121216] p-3.5 space-y-3">
+    <div className="rounded-xl border border-line-tint/10 bg-card p-3.5 space-y-3">
       {/* Dòng trạng thái hiện tại của hội viên (chế độ Sửa hội viên) */}
       {mode === 'EXISTING_MEMBER' && memberEnrollmentStatus && (
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.08] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line-tint/[0.08] pb-3">
           <div className="flex items-center gap-3">
             {memberEnrollmentStatus.previewSignedUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={memberEnrollmentStatus.previewSignedUrl}
                 alt={memberName || 'Ảnh khuôn mặt'}
-                className="h-12 w-9 rounded-md border border-white/15 object-cover"
+                className="h-12 w-9 rounded-md border border-line-tint/15 object-cover"
               />
             ) : null}
             <div>
-              <p className="text-xs font-semibold text-white">
+              <p className="text-xs font-semibold text-foreground">
                 {memberEnrollmentStatus.hasActiveV2Enrollment
                   ? `Đang có dữ liệu khuôn mặt (${memberEnrollmentStatus.activeEnrollment?.sampleCount ?? 3} mẫu)`
                   : 'Chưa có dữ liệu khuôn mặt 3 góc'}
               </p>
-              <p className="font-mono text-[11px] text-zinc-400 tabular-nums">
+              <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
                 {memberEnrollmentStatus.activeEnrollment?.activatedAt
                   ? `Cập nhật: ${formatDateTimeShort(memberEnrollmentStatus.activeEnrollment.activatedAt)}`
                   : memberEnrollmentStatus.latestRevokedAt
@@ -534,7 +534,7 @@ export function DeskPhoneFaceEnrollmentPanel({
               type="button"
               disabled={disabled || Boolean(busyAction)}
               onClick={() => void handleRevokeExistingEnrollment()}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 text-xs font-medium text-red-300 hover:bg-red-500/20 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 text-xs font-medium text-status-danger hover:bg-red-500/20 disabled:opacity-50"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Thu hồi khuôn mặt
@@ -553,10 +553,10 @@ export function DeskPhoneFaceEnrollmentPanel({
                 ? deskState?.online
                   ? 'bg-emerald-400'
                   : 'bg-amber-400'
-                : 'bg-zinc-600',
+                : 'bg-subtle-foreground',
             )}
           />
-          <span className="text-xs font-medium text-zinc-200">
+          <span className="text-xs font-medium text-secondary-foreground">
             {pairedForEnroll
               ? deskState?.online
                 ? 'Điện thoại quầy đang trực tuyến'
@@ -572,15 +572,15 @@ export function DeskPhoneFaceEnrollmentPanel({
             disabled={disabled || Boolean(busyAction)}
             onChange={(e) => setStationId(e.target.value)}
             aria-label="Mã trạm điện thoại"
-            className="h-7 w-28 rounded-lg border border-white/10 bg-[#18181C] px-2 font-mono text-[11px] text-zinc-200 focus:border-[#FF5500] focus:outline-none"
+            className="h-7 w-28 rounded-lg border border-line-tint/10 bg-muted px-2 font-mono text-[11px] text-secondary-foreground focus:border-primary focus:outline-none"
           />
           <button
             type="button"
             disabled={disabled || Boolean(busyAction)}
             onClick={() => void handleIssuePairingCode()}
-            className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/15 bg-[#18181C] px-2.5 text-[11px] font-semibold text-white hover:border-[#FF5500] disabled:opacity-50"
+            className="inline-flex h-7 items-center gap-1 rounded-lg border border-line-tint/15 bg-muted px-2.5 text-[11px] font-semibold text-foreground hover:border-primary disabled:opacity-50"
           >
-            <KeyRound className="h-3 w-3 text-[#FF5500]" />
+            <KeyRound className="h-3 w-3 text-primary" />
             {pairedForEnroll ? 'Đổi điện thoại' : 'Lấy mã ghép nối'}
           </button>
           {(pairedForEnroll || issuedPairing) && (
@@ -589,7 +589,7 @@ export function DeskPhoneFaceEnrollmentPanel({
               disabled={disabled || Boolean(busyAction)}
               onClick={() => void handleRevokeStation()}
               title="Thu hồi kết nối điện thoại"
-              className="inline-flex h-7 items-center rounded-lg border border-white/10 bg-[#18181C] px-2 text-[11px] text-zinc-400 hover:text-white disabled:opacity-50"
+              className="inline-flex h-7 items-center rounded-lg border border-line-tint/10 bg-muted px-2 text-[11px] text-muted-foreground hover:text-foreground disabled:opacity-50"
             >
               <Link2Off className="h-3 w-3" />
             </button>
@@ -598,24 +598,24 @@ export function DeskPhoneFaceEnrollmentPanel({
       </div>
 
       {issuedPairing && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FF5500]/40 bg-[#FF5500]/10 px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2">
           <div>
-            <p className="text-[11px] text-zinc-300">
-              Mở <span className="font-mono text-white">/camera/scan</span> trên
-              iPhone và nhập mã:
+            <p className="text-[11px] text-secondary-foreground">
+              Mở <span className="font-mono text-foreground">/camera/scan</span>{' '}
+              trên iPhone và nhập mã:
             </p>
-            <p className="font-mono text-base font-bold tracking-[0.2em] text-[#FF5500] tabular-nums">
+            <p className="font-mono text-base font-bold tracking-[0.2em] text-primary tabular-nums">
               {issuedPairing.pairingCode}
             </p>
           </div>
-          <span className="font-mono text-[11px] text-zinc-400 tabular-nums">
+          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
             Hết hạn lúc {formatDateTimeShort(issuedPairing.expiresAt)}
           </span>
         </div>
       )}
 
       {/* Ô tích xác nhận đồng ý bắt buộc */}
-      <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-white/[0.08] bg-[#18181C] p-2.5">
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line-tint/[0.08] bg-muted p-2.5">
         <input
           type="checkbox"
           checked={consentConfirmed}
@@ -624,9 +624,9 @@ export function DeskPhoneFaceEnrollmentPanel({
             setConsentConfirmed(e.target.checked);
             if (e.target.checked) setErrorMessage(null);
           }}
-          className="mt-0.5 h-4 w-4 rounded border-white/20 accent-[#FF5500]"
+          className="mt-0.5 h-4 w-4 rounded border-line-tint/20 accent-primary"
         />
-        <span className="text-[11px] leading-relaxed text-zinc-300">
+        <span className="text-[11px] leading-relaxed text-secondary-foreground">
           Đã đối chiếu giấy tờ tùy thân và hội viên đồng ý lưu dữ liệu khuôn mặt
           để đối chiếu ra vào tại cổng.
         </span>
@@ -643,7 +643,7 @@ export function DeskPhoneFaceEnrollmentPanel({
             !consentConfirmed
           }
           onClick={() => void handleStartCaptureSession()}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#FF5500] px-3 text-xs font-semibold text-white hover:bg-[#E64D00] disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-45"
         >
           <Smartphone className="h-3.5 w-3.5" />
           {activeCapture?.status === EnrollmentCaptureSessionStatus.OPEN
@@ -658,9 +658,9 @@ export function DeskPhoneFaceEnrollmentPanel({
             type="button"
             disabled={disabled || Boolean(busyAction)}
             onClick={() => void handleCancelCaptureSession()}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-[#18181C] px-2.5 text-xs font-medium text-zinc-300 hover:text-white disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line-tint/10 bg-muted px-2.5 text-xs font-medium text-secondary-foreground hover:text-foreground disabled:opacity-50"
           >
-            <XCircle className="h-3.5 w-3.5 text-zinc-400" />
+            <XCircle className="h-3.5 w-3.5 text-muted-foreground" />
             Hủy phiên chụp
           </button>
         )}
@@ -670,15 +670,15 @@ export function DeskPhoneFaceEnrollmentPanel({
           disabled={disabled || Boolean(busyAction)}
           onClick={() => void pollDeskStation()}
           aria-label="Làm mới trạng thái trạm"
-          className="inline-flex h-8 items-center rounded-lg border border-white/10 bg-[#18181C] px-2 text-xs text-zinc-400 hover:text-white disabled:opacity-50"
+          className="inline-flex h-8 items-center rounded-lg border border-line-tint/10 bg-muted px-2 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
         >
           <RefreshCw className="h-3.5 w-3.5" />
         </button>
       </div>
 
       {isDraftReady && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300">
-          <Check className="h-4 w-4 shrink-0 text-emerald-400" />
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-status-success">
+          <Check className="h-4 w-4 shrink-0 text-status-success" />
           <span>
             Đã thu nhận và kiểm tra 3 góc khuôn mặt. Sẵn sàng kích hoạt cùng hồ
             sơ mới.
@@ -687,7 +687,7 @@ export function DeskPhoneFaceEnrollmentPanel({
       )}
 
       {statusMessage && !isDraftReady && (
-        <p className="rounded-lg border border-white/10 bg-[#18181C] px-3 py-1.5 text-[11px] leading-relaxed text-zinc-300">
+        <p className="rounded-lg border border-line-tint/10 bg-muted px-3 py-1.5 text-[11px] leading-relaxed text-secondary-foreground">
           {statusMessage}
         </p>
       )}
@@ -695,7 +695,7 @@ export function DeskPhoneFaceEnrollmentPanel({
       {errorMessage && (
         <div
           role="alert"
-          className="rounded-lg border border-red-500/35 bg-red-500/10 px-3 py-1.5 text-[11px] leading-relaxed text-red-200"
+          className="rounded-lg border border-red-500/35 bg-red-500/10 px-3 py-1.5 text-[11px] leading-relaxed text-status-danger"
         >
           <p>{errorMessage}</p>
           <FaceConflicts conflicts={conflicts} />

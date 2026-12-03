@@ -93,7 +93,7 @@ export function MemberNotifications() {
               type="button"
               disabled={busy !== null}
               onClick={() => void mark('all')}
-              className="min-h-11 px-2 text-sm text-[#FF5500] disabled:opacity-40"
+              className="min-h-11 px-2 text-sm text-primary disabled:opacity-40"
             >
               Đọc tất cả
             </button>
@@ -104,7 +104,7 @@ export function MemberNotifications() {
         <div
           role="tablist"
           aria-label="Lọc thông báo"
-          className="flex flex-1 rounded-xl bg-white/5 p-1"
+          className="flex flex-1 rounded-xl bg-foreground/5 p-1"
         >
           {[
             ['all', 'Tất cả'],
@@ -121,7 +121,7 @@ export function MemberNotifications() {
                   { scroll: false },
                 )
               }
-              className="min-h-11 flex-1 rounded-lg px-2 text-sm aria-selected:bg-[#252529]"
+              className="min-h-11 flex-1 rounded-lg px-2 text-sm text-muted-foreground transition-colors aria-selected:selection-active"
             >
               {label}
             </button>
@@ -130,14 +130,15 @@ export function MemberNotifications() {
         <button
           type="button"
           onClick={() => void list.refetch()}
-          className="min-h-11 px-2 text-sm text-zinc-400"
+          className="min-h-11 px-2 text-sm text-muted-foreground"
         >
           Làm mới
         </button>
       </div>
       <DataState
-        variant="inline"
+        variant="list"
         loading={list.isPending}
+        refreshing={list.isFetching && !list.isPending}
         error={
           list.isError ? 'Không thể tải thông báo. Vui lòng thử lại.' : error
         }
@@ -160,7 +161,7 @@ export function MemberNotifications() {
           return (
             <div key={item.id}>
               {day !== previous && (
-                <h2 className="mb-2 mt-6 text-sm font-medium text-zinc-400">
+                <h2 className="mb-2 mt-6 text-sm font-medium text-muted-foreground">
                   {day}
                 </h2>
               )}
@@ -169,43 +170,45 @@ export function MemberNotifications() {
                   if (event.currentTarget.open && !item.isRead)
                     void mark(item.id);
                 }}
-                className="rounded-xl border border-white/[0.08] bg-[#141418] px-4"
+                className="rounded-xl border border-line-tint/[0.08] bg-surface px-4"
               >
                 <summary className="cursor-pointer list-none py-4">
                   <div className="flex items-start gap-3">
                     {!item.isRead && (
                       <span
                         aria-label="Chưa đọc"
-                        className="mt-2 size-2 shrink-0 rounded-full bg-[#FF5500]"
+                        className="mt-2 size-2 shrink-0 rounded-full bg-primary"
                       />
                     )}
                     <div className="min-w-0 flex-1">
                       <h3
                         className={
                           'text-base leading-6 ' +
-                          (!item.isRead ? 'font-semibold' : 'text-zinc-300')
+                          (!item.isRead
+                            ? 'font-semibold'
+                            : 'text-secondary-foreground')
                         }
                       >
                         {item.title}
                       </h3>
-                      <p className="mt-1 line-clamp-2 text-sm leading-5 text-zinc-400">
+                      <p className="mt-1 line-clamp-2 text-sm leading-5 text-muted-foreground">
                         {item.body}
                       </p>
-                      <p className="mt-2 text-xs text-zinc-500">
+                      <p className="mt-2 text-xs text-subtle-foreground">
                         {formatDateTimeVi(item.createdAt)}
                         {busy === item.id ? ' — Đang cập nhật…' : ''}
                       </p>
                     </div>
                   </div>
                 </summary>
-                <div className="space-y-3 border-t border-white/5 py-4">
-                  <p className="whitespace-pre-wrap break-words text-base leading-6 text-zinc-300">
+                <div className="space-y-3 border-t border-line-tint/5 py-4">
+                  <p className="whitespace-pre-wrap break-words text-base leading-6 text-secondary-foreground">
                     {item.body}
                   </p>
                   {target && (
                     <Link
                       href={target.href}
-                      className="inline-flex min-h-11 items-center text-sm font-medium text-[#FF5500]"
+                      className="inline-flex min-h-11 items-center text-sm font-medium text-primary"
                     >
                       {target.label} →
                     </Link>
@@ -215,7 +218,7 @@ export function MemberNotifications() {
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void mark(item.id)}
-                      className="min-h-11 text-sm text-zinc-400"
+                      className="min-h-11 text-sm text-muted-foreground"
                     >
                       Đánh dấu đã đọc
                     </button>

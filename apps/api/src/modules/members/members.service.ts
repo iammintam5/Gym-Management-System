@@ -1,3 +1,4 @@
+import { rethrowPhoneConflict } from '../common/phone-conflict';
 import { resolveEffectiveStatus } from '../subscriptions/helpers/subscription-status.helper';
 import {
   BadRequestException,
@@ -148,6 +149,7 @@ export class MembersService {
   }
 
   private handlePrismaError(error: unknown): never {
+    rethrowPhoneConflict(error);
     if (typeof error === 'object' && error !== null && 'code' in error) {
       const code = (error as { code: string }).code;
       if (
@@ -982,7 +984,7 @@ export class MembersService {
     userId: string,
     dto: UpdateMemberSelfDto,
   ): Promise<MemberDetail> {
-    if (Object.keys(dto).some((key) => !['phone', 'gender'].includes(key))) {
+    if (Object.keys(dto).some((key) => !['gender'].includes(key))) {
       throw new ForbiddenException(
         'Vui lòng liên hệ lễ tân để sửa thông tin định danh.',
       );
@@ -1000,12 +1002,6 @@ export class MembersService {
         const profile = await tx.memberProfile.update({
           where: { userId },
           data: {
-            phone:
-              dto.phone !== undefined
-                ? dto.phone
-                  ? dto.phone.trim()
-                  : null
-                : undefined,
             gender:
               dto.gender !== undefined
                 ? dto.gender

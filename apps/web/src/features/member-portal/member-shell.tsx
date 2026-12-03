@@ -150,7 +150,7 @@ export function MemberPortalShell({ children }: { children: ReactNode }) {
     return (
       <div className="mx-auto max-w-xl p-6">
         <DataState
-          variant="inline"
+          variant="list"
           loading={!error}
           error={error}
           onRetry={() => setRetry((n) => n + 1)}
@@ -173,12 +173,12 @@ export function MemberPortalShell({ children }: { children: ReactNode }) {
     >
       <div
         onClickCapture={navigation.captureClick}
-        className="min-h-dvh bg-[#09090B] text-zinc-100"
+        className="min-h-dvh bg-background text-foreground"
       >
         <a href="#main-content" className="sr-only focus:not-sr-only">
           Đến nội dung chính
         </a>
-        <aside className="fixed inset-y-0 left-0 hidden w-56 border-r border-white/10 bg-[#111114] px-5 py-8 lg:block">
+        <aside className="fixed inset-y-0 left-0 hidden w-56 border-r border-line-tint/10 bg-sidebar px-5 py-8 lg:block">
           <Link
             href="/dashboard/member"
             className="font-display text-2xl tracking-widest"
@@ -202,14 +202,14 @@ export function MemberPortalShell({ children }: { children: ReactNode }) {
                     ? 'page'
                     : undefined
                 }
-                className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-base aria-[current=page]:bg-[#FF5500]"
+                className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-base aria-[current=page]:sidebar-active"
               >
                 <Icon className="size-5" />
                 {label}
               </Link>
             ))}
           </nav>
-          <Link href="/" className="mt-12 block py-3 text-zinc-400">
+          <Link href="/" className="mt-12 block py-3 text-muted-foreground">
             Trang chủ Aura Gym
           </Link>
         </aside>
@@ -224,7 +224,7 @@ export function MemberPortalShell({ children }: { children: ReactNode }) {
         {!formPage && (
           <nav
             aria-label="Điều hướng hội viên"
-            className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-white/10 bg-[#111114]/95 px-1 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line-tint/10 bg-sidebar/95 px-1 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
           >
             {nav.map(([href, label, Icon]) => {
               const active =
@@ -236,7 +236,7 @@ export function MemberPortalShell({ children }: { children: ReactNode }) {
                   key={href}
                   href={href}
                   aria-current={active ? 'page' : undefined}
-                  className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[12px] text-zinc-400 aria-[current=page]:text-[#FF5500]"
+                  className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[12px] text-muted-foreground aria-[current=page]:text-primary"
                 >
                   <Icon className="size-5" />
                   <span>{label}</span>

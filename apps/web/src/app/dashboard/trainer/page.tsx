@@ -96,12 +96,12 @@ function formatPhoneDisplay(raw?: string | null): string {
 
 function getServiceBadgeClass(tone: TrainerServiceBadge['tone']): string {
   if (tone === 'orange') {
-    return 'border-[#FF5500]/35 bg-[#FF5500]/12 text-[#FF5500]';
+    return 'border-primary/35 bg-primary/12 text-primary';
   }
   if (tone === 'amber') {
-    return 'border-amber-500/35 bg-amber-500/12 text-amber-400';
+    return 'border-amber-500/35 bg-amber-500/12 text-status-warning';
   }
-  return 'border-white/[0.08] bg-[#18181C] text-zinc-400';
+  return 'border-line-tint/[0.08] bg-muted text-muted-foreground';
 }
 
 export default function TrainerManagementPage() {
@@ -391,7 +391,7 @@ export default function TrainerManagementPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-[28px]">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
             Nhân sự
           </h1>
         </div>
@@ -399,7 +399,7 @@ export default function TrainerManagementPage() {
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex h-10 items-center gap-2 self-start rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-[#E64D00] sm:self-auto"
+          className="inline-flex h-10 items-center gap-2 self-start rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-primary-hover sm:self-auto"
         >
           <Plus className="h-4 w-4" />
           {directoryTab === 'trainers'
@@ -410,10 +410,10 @@ export default function TrainerManagementPage() {
 
       <Toast notification={notification} onDismiss={dismissToast} />
 
-      <div className="rounded-2xl border border-white/[0.06] bg-[#141418] p-6">
+      <div className="rounded-2xl border border-line-tint/[0.06] bg-surface p-6">
         <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="flex flex-1 flex-wrap items-center gap-3">
-            <div className="inline-flex h-10 items-center rounded-xl border border-white/[0.08] bg-[#18181C] p-1">
+            <div className="inline-flex h-10 items-center rounded-xl border border-line-tint/[0.08] bg-muted p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -423,8 +423,8 @@ export default function TrainerManagementPage() {
                 className={cn(
                   'rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition-all',
                   directoryTab === 'trainers'
-                    ? 'bg-[#FF5500] text-white'
-                    : 'text-zinc-400 hover:text-white',
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 Huấn luyện viên
@@ -438,8 +438,8 @@ export default function TrainerManagementPage() {
                 className={cn(
                   'rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition-all',
                   directoryTab === 'staff'
-                    ? 'bg-[#FF5500] text-white'
-                    : 'text-zinc-400 hover:text-white',
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 Lễ tân &amp; Quản trị
@@ -447,7 +447,7 @@ export default function TrainerManagementPage() {
             </div>
 
             <div className="relative min-w-[220px] max-w-md flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle-foreground" />
               <input
                 type="text"
                 value={searchQuery}
@@ -460,14 +460,16 @@ export default function TrainerManagementPage() {
                     ? 'Tìm HLV theo tên, chuyên môn hoặc mã EMP...'
                     : 'Tìm nhân viên theo tên, email hoặc mã EMP...'
                 }
-                className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#18181C] pl-10 pr-4 text-[13px] text-white placeholder-zinc-500 focus:border-[#FF5500] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-line-tint/[0.08] bg-muted pl-10 pr-4 text-[13px] text-foreground placeholder-subtle-foreground focus:border-primary focus:outline-none"
               />
             </div>
           </div>
 
           {directoryTab === 'trainers' && (
             <div className="flex items-center gap-3">
-              <span className="text-[13px] text-zinc-500">Chuyên môn:</span>
+              <span className="text-[13px] text-subtle-foreground">
+                Chuyên môn:
+              </span>
               <div className="relative">
                 <select
                   value={selectedSpecialty}
@@ -476,7 +478,7 @@ export default function TrainerManagementPage() {
                     setCurrentPage(1);
                   }}
                   aria-label="Lọc theo chuyên môn"
-                  className="h-10 appearance-none rounded-xl border border-white/[0.08] bg-[#18181C] pl-4 pr-9 text-[13px] text-zinc-200 focus:border-[#FF5500] focus:outline-none"
+                  className="h-10 appearance-none rounded-xl border border-line-tint/[0.08] bg-muted pl-4 pr-9 text-[13px] text-secondary-foreground focus:border-primary focus:outline-none"
                 >
                   <option value="All">Tất cả chuyên môn</option>
                   {specialtyOptions.map((spec) => (
@@ -485,7 +487,7 @@ export default function TrainerManagementPage() {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle-foreground" />
               </div>
             </div>
           )}
@@ -498,7 +500,7 @@ export default function TrainerManagementPage() {
               className="w-full min-w-[1400px] border-collapse text-left [&_th]:pr-5 [&_td]:pr-5 [&_th:last-child]:pr-0 [&_td:last-child]:pr-0"
             >
               <thead>
-                <tr className="border-b border-white/[0.06] text-[13px] font-semibold uppercase tracking-wider text-zinc-500">
+                <tr className="border-b border-line-tint/[0.06] text-[13px] font-semibold uppercase tracking-wider text-subtle-foreground">
                   <th className="min-w-[210px] pb-4">Huấn luyện viên</th>
                   <th className="min-w-[200px] pb-4">Chuyên môn</th>
                   <th className="min-w-[108px] pb-4">Dịch vụ</th>
@@ -510,22 +512,22 @@ export default function TrainerManagementPage() {
                   <th className="pb-4 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05] text-[13px]">
+              <tbody className="divide-y divide-line-tint/[0.05] text-[13px]">
                 {paginatedTrainers.map((trainer) => (
                   <tr
                     key={trainer.code}
-                    className="transition-colors hover:bg-white/[0.02]"
+                    className="transition-colors hover:bg-foreground/[0.02]"
                   >
                     <td className="py-4">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181C] text-[13px] font-bold uppercase text-[#FF5500]">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line-tint/[0.08] bg-muted text-[13px] font-bold uppercase text-primary">
                           {trainer.name.charAt(0)}
                         </div>
                         <div>
-                          <p className="font-semibold text-white">
+                          <p className="font-semibold text-foreground">
                             {trainer.name}
                           </p>
-                          <p className="font-mono text-[13px] text-zinc-500">
+                          <p className="font-mono text-[13px] text-subtle-foreground">
                             {trainer.code}
                           </p>
                         </div>
@@ -534,7 +536,7 @@ export default function TrainerManagementPage() {
 
                     <td className="py-4">
                       {trainer.specialties.length === 0 ? (
-                        <span className="text-[12px] text-zinc-500">
+                        <span className="text-[12px] text-subtle-foreground">
                           Chưa cập nhật
                         </span>
                       ) : (
@@ -542,13 +544,13 @@ export default function TrainerManagementPage() {
                           {trainer.specialties.slice(0, 2).map((spec) => (
                             <span
                               key={spec}
-                              className="inline-flex rounded-full border border-white/[0.08] bg-[#18181C] px-2.5 py-0.5 text-[12px] text-zinc-300"
+                              className="inline-flex rounded-full border border-line-tint/[0.08] bg-muted px-2.5 py-0.5 text-[12px] text-secondary-foreground"
                             >
                               {spec}
                             </span>
                           ))}
                           {trainer.specialties.length > 2 && (
-                            <span className="inline-flex rounded-full border border-white/[0.08] bg-[#18181C] px-2 py-0.5 text-[12px] text-zinc-400">
+                            <span className="inline-flex rounded-full border border-line-tint/[0.08] bg-muted px-2 py-0.5 text-[12px] text-muted-foreground">
                               +{trainer.specialties.length - 2}
                             </span>
                           )}
@@ -572,24 +574,24 @@ export default function TrainerManagementPage() {
                       </div>
                     </td>
 
-                    <td className="min-w-[116px] whitespace-nowrap py-4 tabular-nums text-zinc-300">
+                    <td className="min-w-[116px] whitespace-nowrap py-4 tabular-nums text-secondary-foreground">
                       {trainer.hiredDate}
                     </td>
 
                     <td className="py-4">
-                      <p className="tabular-nums text-zinc-200">
+                      <p className="tabular-nums text-secondary-foreground">
                         {trainer.phone}
                       </p>
-                      <p className="text-[13px] text-zinc-500">
+                      <p className="text-[13px] text-subtle-foreground">
                         {trainer.email}
                       </p>
                     </td>
 
-                    <td className="whitespace-nowrap py-4 font-semibold tabular-nums text-white">
+                    <td className="whitespace-nowrap py-4 font-semibold tabular-nums text-foreground">
                       {trainer.completedSessions} buổi
                     </td>
 
-                    <td className="whitespace-nowrap py-4 font-semibold tabular-nums text-[#FF5500]">
+                    <td className="whitespace-nowrap py-4 font-semibold tabular-nums text-primary">
                       {trainer.trainingHours}
                     </td>
 
@@ -598,8 +600,8 @@ export default function TrainerManagementPage() {
                         className={cn(
                           'inline-flex items-center whitespace-nowrap rounded-full border px-3 py-0.5 text-[13px] font-medium',
                           trainer.status === 'Active'
-                            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-                            : 'border-red-500/40 bg-red-500/10 text-red-400',
+                            ? 'border-emerald-500/40 bg-emerald-500/10 text-status-success'
+                            : 'border-red-500/40 bg-red-500/10 text-status-danger',
                         )}
                       >
                         {trainer.status === 'Active'
@@ -614,7 +616,7 @@ export default function TrainerManagementPage() {
                           type="button"
                           onClick={() => openEditEmployeeModal(trainer.detail)}
                           title="Chỉnh sửa hồ sơ"
-                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/[0.08] bg-[#18181C] px-2.5 text-[13px] text-zinc-300 transition-colors hover:border-white/20 hover:text-white"
+                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-line-tint/[0.08] bg-muted px-2.5 text-[13px] text-secondary-foreground transition-colors hover:border-line-tint/20 hover:text-foreground"
                         >
                           <SquarePen className="h-3 w-3" />
                           Sửa
@@ -645,7 +647,7 @@ export default function TrainerManagementPage() {
                               ? 'Khóa tài khoản'
                               : 'Mở khóa tài khoản'
                           }
-                          className="inline-flex h-8 min-w-[88px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 text-[13px] font-medium text-amber-400 transition-colors hover:bg-amber-500/20 disabled:cursor-wait disabled:opacity-50"
+                          className="inline-flex h-8 min-w-[88px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 text-[13px] font-medium text-status-warning transition-colors hover:bg-amber-500/20 disabled:cursor-wait disabled:opacity-50"
                         >
                           {trainer.status === 'Active' ? (
                             <>
@@ -677,7 +679,7 @@ export default function TrainerManagementPage() {
               className="w-full min-w-[1120px] border-collapse text-left [&_th]:pr-5 [&_td]:pr-5 [&_th:last-child]:pr-0 [&_td:last-child]:pr-0"
             >
               <thead>
-                <tr className="border-b border-white/[0.06] text-[13px] font-semibold uppercase tracking-wider text-zinc-500">
+                <tr className="border-b border-line-tint/[0.06] text-[13px] font-semibold uppercase tracking-wider text-subtle-foreground">
                   <th className="pb-4">Nhân viên</th>
                   <th className="pb-4">Chức danh</th>
                   <th className="pb-4">Phụ trách / Ghi chú</th>
@@ -687,20 +689,22 @@ export default function TrainerManagementPage() {
                   <th className="pb-4 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05] text-[13px]">
+              <tbody className="divide-y divide-line-tint/[0.05] text-[13px]">
                 {paginatedStaff.map((emp) => (
                   <tr
                     key={emp.code}
-                    className="transition-colors hover:bg-white/[0.02]"
+                    className="transition-colors hover:bg-foreground/[0.02]"
                   >
                     <td className="py-4">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181C] text-[13px] font-bold uppercase text-[#FF5500]">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line-tint/[0.08] bg-muted text-[13px] font-bold uppercase text-primary">
                           {emp.name.charAt(0)}
                         </div>
                         <div>
-                          <p className="font-semibold text-white">{emp.name}</p>
-                          <p className="font-mono text-[13px] text-zinc-500">
+                          <p className="font-semibold text-foreground">
+                            {emp.name}
+                          </p>
+                          <p className="font-mono text-[13px] text-subtle-foreground">
                             {emp.code}
                           </p>
                         </div>
@@ -708,22 +712,26 @@ export default function TrainerManagementPage() {
                     </td>
 
                     <td className="py-4">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#18181C] px-3 py-1 text-[13px] text-zinc-300">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-line-tint/[0.08] bg-muted px-3 py-1 text-[13px] text-secondary-foreground">
                         {emp.roleTitle}
                       </span>
                     </td>
 
-                    <td className="py-4 text-zinc-300">
+                    <td className="py-4 text-secondary-foreground">
                       {emp.specializationNote}
                     </td>
 
-                    <td className="min-w-[116px] whitespace-nowrap py-4 tabular-nums text-zinc-300">
+                    <td className="min-w-[116px] whitespace-nowrap py-4 tabular-nums text-secondary-foreground">
                       {emp.hiredDate}
                     </td>
 
                     <td className="py-4">
-                      <p className="tabular-nums text-zinc-200">{emp.phone}</p>
-                      <p className="text-[13px] text-zinc-500">{emp.email}</p>
+                      <p className="tabular-nums text-secondary-foreground">
+                        {emp.phone}
+                      </p>
+                      <p className="text-[13px] text-subtle-foreground">
+                        {emp.email}
+                      </p>
                     </td>
 
                     <td className="py-4">
@@ -731,8 +739,8 @@ export default function TrainerManagementPage() {
                         className={cn(
                           'inline-flex items-center whitespace-nowrap rounded-full border px-3 py-0.5 text-[13px] font-medium',
                           emp.status === 'Active'
-                            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-                            : 'border-red-500/40 bg-red-500/10 text-red-400',
+                            ? 'border-emerald-500/40 bg-emerald-500/10 text-status-success'
+                            : 'border-red-500/40 bg-red-500/10 text-status-danger',
                         )}
                       >
                         {emp.status === 'Active'
@@ -746,7 +754,7 @@ export default function TrainerManagementPage() {
                         <button
                           type="button"
                           onClick={() => openEditEmployeeModal(emp.detail)}
-                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-white/[0.08] bg-[#18181C] px-2.5 text-[13px] text-zinc-300 hover:border-white/20 hover:text-white"
+                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-line-tint/[0.08] bg-muted px-2.5 text-[13px] text-secondary-foreground hover:border-line-tint/20 hover:text-foreground"
                         >
                           <SquarePen className="h-3 w-3" />
                           Sửa
@@ -772,7 +780,7 @@ export default function TrainerManagementPage() {
                               );
                             }
                           }}
-                          className="inline-flex h-8 min-w-[88px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 text-[13px] font-medium text-amber-400 transition-colors hover:bg-amber-500/20 disabled:cursor-wait disabled:opacity-50"
+                          className="inline-flex h-8 min-w-[88px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 text-[13px] font-medium text-status-warning transition-colors hover:bg-amber-500/20 disabled:cursor-wait disabled:opacity-50"
                         >
                           {emp.status === 'Active' ? (
                             <>
@@ -852,14 +860,14 @@ export default function TrainerManagementPage() {
                 type="button"
                 disabled={saving}
                 onClick={() => setModalOpen(false)}
-                className="h-9 rounded-xl border border-white/[0.08] bg-[#18181C] px-4 text-[13px] font-medium text-zinc-300 hover:text-white disabled:opacity-50"
+                className="h-9 rounded-xl border border-line-tint/[0.08] bg-muted px-4 text-[13px] font-medium text-secondary-foreground hover:text-foreground disabled:opacity-50"
               >
                 Hủy
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="h-9 rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white hover:bg-[#E64D00] disabled:opacity-50"
+                className="h-9 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
               >
                 {saving
                   ? 'Đang lưu...'
@@ -871,7 +879,7 @@ export default function TrainerManagementPage() {
           }
         >
           <div>
-            <label className="block text-[13px] font-medium text-zinc-400">
+            <label className="block text-[13px] font-medium text-muted-foreground">
               Họ và tên
             </label>
             <input
@@ -881,13 +889,13 @@ export default function TrainerManagementPage() {
                 setFormState((prev) => ({ ...prev, fullName: e.target.value }))
               }
               placeholder="VD: Trần Quốc Bảo"
-              className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+              className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[13px] font-medium text-zinc-400">
+              <label className="block text-[13px] font-medium text-muted-foreground">
                 Địa chỉ Email
               </label>
               <input
@@ -897,11 +905,11 @@ export default function TrainerManagementPage() {
                   setFormState((prev) => ({ ...prev, email: e.target.value }))
                 }
                 placeholder="trainer@gym.local"
-                className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+                className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[13px] font-medium text-zinc-400">
+              <label className="block text-[13px] font-medium text-muted-foreground">
                 Số điện thoại
               </label>
               <input
@@ -911,14 +919,14 @@ export default function TrainerManagementPage() {
                   setFormState((prev) => ({ ...prev, phone: e.target.value }))
                 }
                 placeholder="0903 451 882"
-                className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] tabular-nums text-white focus:border-[#FF5500] focus:outline-none"
+                className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] tabular-nums text-foreground focus:border-primary focus:outline-none"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[13px] font-medium text-zinc-400">
+              <label className="block text-[13px] font-medium text-muted-foreground">
                 Vai trò công việc
               </label>
               <select
@@ -932,7 +940,7 @@ export default function TrainerManagementPage() {
                   )
                 }
                 aria-label="Vai trò công việc"
-                className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+                className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
               >
                 <option value={UserRole.TRAINER}>Huấn luyện viên</option>
                 <option value={UserRole.STAFF}>Lễ tân</option>
@@ -942,7 +950,7 @@ export default function TrainerManagementPage() {
               </select>
             </div>
             <div>
-              <label className="block text-[13px] font-medium text-zinc-400">
+              <label className="block text-[13px] font-medium text-muted-foreground">
                 Ngày vào làm
               </label>
               <DateField
@@ -950,7 +958,7 @@ export default function TrainerManagementPage() {
                 onChange={(e) =>
                   setFormState((prev) => ({ ...prev, hiredAt: e.target.value }))
                 }
-                className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] tabular-nums text-white focus:border-[#FF5500] focus:outline-none"
+                className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] tabular-nums text-foreground focus:border-primary focus:outline-none"
               />
             </div>
           </div>
@@ -958,11 +966,11 @@ export default function TrainerManagementPage() {
           {formState.role === UserRole.TRAINER ? (
             <>
               <div>
-                <span className="block text-[13px] font-medium text-zinc-400">
+                <span className="block text-[13px] font-medium text-muted-foreground">
                   Dịch vụ phụ trách
                 </span>
                 <div className="mt-1.5 grid grid-cols-2 gap-2.5">
-                  <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-white/[0.08] bg-[#18181C] px-3 py-2 text-[13px] text-zinc-200 transition-colors hover:border-white/20">
+                  <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-line-tint/[0.08] bg-muted px-3 py-2 text-[13px] text-secondary-foreground transition-colors hover:border-line-tint/20">
                     <input
                       type="checkbox"
                       checked={formState.canTeachClasses}
@@ -972,7 +980,7 @@ export default function TrainerManagementPage() {
                           canTeachClasses: e.target.checked,
                         }))
                       }
-                      className="h-4 w-4 accent-[#FF5500]"
+                      className="h-4 w-4 accent-primary"
                     />
                     <span>Lớp nhóm</span>
                   </label>
@@ -982,7 +990,7 @@ export default function TrainerManagementPage() {
               <div>
                 <label
                   htmlFor="trainer-subject"
-                  className="block text-[13px] font-medium text-zinc-400"
+                  className="block text-[13px] font-medium text-muted-foreground"
                 >
                   Bộ môn phụ trách
                 </label>
@@ -1001,7 +1009,7 @@ export default function TrainerManagementPage() {
                             ),
                           }))
                         }
-                        className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1 text-xs text-zinc-200"
+                        className="inline-flex items-center gap-1 rounded-lg border border-line-tint/10 px-2 py-1 text-xs text-secondary-foreground"
                         aria-label={`Bỏ bộ môn ${subject?.name ?? id}`}
                       >
                         {subject?.name ?? 'Bộ môn không còn khả dụng'}
@@ -1022,7 +1030,7 @@ export default function TrainerManagementPage() {
                         classIds: [...prev.classIds, id],
                       }));
                   }}
-                  className="mt-2 h-10 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-[13px] text-white"
+                  className="mt-2 h-10 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-[13px] text-foreground"
                 >
                   <option value="">Chọn bộ môn</option>
                   {classOptions
@@ -1036,7 +1044,7 @@ export default function TrainerManagementPage() {
                     ))}
                 </select>
                 {!classOptions.some((c) => c.isActive) && (
-                  <p className="mt-2 text-xs text-zinc-400">
+                  <p className="mt-2 text-xs text-muted-foreground">
                     Chưa có bộ môn đang hoạt động. Vui lòng tạo bộ môn trong
                     Lịch lớp.
                   </p>
@@ -1044,7 +1052,7 @@ export default function TrainerManagementPage() {
                 {!formState.classIds.length &&
                   formState.editingId &&
                   formState.specialties.length > 0 && (
-                    <p className="mt-2 text-xs text-amber-400">
+                    <p className="mt-2 text-xs text-status-warning">
                       Chuyên môn cũ: {formState.specialties.join(', ')}. Cần
                       chọn bộ môn phụ trách.
                     </p>
@@ -1053,7 +1061,7 @@ export default function TrainerManagementPage() {
             </>
           ) : (
             <div>
-              <label className="block text-[13px] font-medium text-zinc-400">
+              <label className="block text-[13px] font-medium text-muted-foreground">
                 Phụ trách / Ghi chú công việc
               </label>
               <input
@@ -1066,14 +1074,14 @@ export default function TrainerManagementPage() {
                   }))
                 }
                 placeholder="Lễ tân ca sáng, Thu ngân quầy chính..."
-                className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+                className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
               />
             </div>
           )}
 
           {!formState.editingId && (
             <div>
-              <label className="block text-[13px] font-medium text-zinc-400">
+              <label className="block text-[13px] font-medium text-muted-foreground">
                 Mật khẩu khởi tạo
               </label>
               <input
@@ -1086,13 +1094,15 @@ export default function TrainerManagementPage() {
                   }))
                 }
                 placeholder="Để trống để dùng mật khẩu mặc định"
-                className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white placeholder-zinc-500 focus:border-[#FF5500] focus:outline-none"
+                className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground placeholder-subtle-foreground focus:border-primary focus:outline-none"
               />
             </div>
           )}
 
           {errorMsg && (
-            <p className="text-[13px] font-medium text-red-400">{errorMsg}</p>
+            <p className="text-[13px] font-medium text-status-danger">
+              {errorMsg}
+            </p>
           )}
         </StaffFormModal>
       )}

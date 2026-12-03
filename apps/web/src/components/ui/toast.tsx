@@ -178,7 +178,7 @@ function ToastContent({
   return (
     <div className="pointer-events-auto">
       <div
-        className="pointer-events-auto flex animate-[toast-enter_180ms_ease-out] items-start gap-3 rounded-xl border border-white/10 bg-[#18181b] py-3 pl-4 pr-2 text-zinc-100 shadow-[0_8px_32px_rgba(0,0,0,0.28)]"
+        className="pointer-events-auto flex animate-[toast-enter_180ms_ease-out] items-start gap-3 rounded-xl border border-line-tint/10 bg-muted py-3 pl-4 pr-2 text-foreground shadow-xl"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         onFocusCapture={() => setFocused(true)}
@@ -189,7 +189,7 @@ function ToastContent({
       >
         <Icon
           aria-hidden="true"
-          className={`mt-0.5 size-[18px] shrink-0 ${notification.tone === 'error' ? 'text-rose-400' : 'text-emerald-400'}`}
+          className={`mt-0.5 size-[18px] shrink-0 ${notification.tone === 'error' ? 'text-status-danger' : 'text-status-success'}`}
         />
         <p
           role={notification.tone === 'error' ? 'alert' : 'status'}
@@ -202,7 +202,7 @@ function ToastContent({
           type="button"
           onClick={onDismiss}
           aria-label="Đóng thông báo"
-          className="-my-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-white/5 hover:text-zinc-200"
+          className="-my-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-subtle-foreground transition-colors hover:bg-foreground/5 hover:text-secondary-foreground"
         >
           <X aria-hidden="true" className="size-3.5" />
         </button>

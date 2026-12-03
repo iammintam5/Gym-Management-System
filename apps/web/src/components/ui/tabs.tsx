@@ -43,7 +43,7 @@ export function PillTabs<T extends string = string>({
             className={cn(
               'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all',
               active
-                ? 'bg-[#FF5500] text-white shadow-xs'
+                ? 'bg-primary text-primary-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -54,7 +54,7 @@ export function PillTabs<T extends string = string>({
                 className={cn(
                   'rounded-full px-1.5 py-0.2 text-[10px]',
                   active
-                    ? 'bg-white/20 text-white'
+                    ? 'bg-primary-foreground/15 text-primary-foreground'
                     : 'bg-muted text-muted-foreground',
                 )}
               >

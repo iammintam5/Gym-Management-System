@@ -55,7 +55,7 @@ export function SubscriptionFreezeHistory({
 
   if (error)
     return (
-      <div role="alert" className="text-xs text-amber-300">
+      <div role="alert" className="text-xs text-status-warning">
         <p>{error}</p>
         <button
           type="button"
@@ -72,7 +72,7 @@ export function SubscriptionFreezeHistory({
     );
   if (history === null)
     return (
-      <p role="status" className="text-xs text-zinc-500">
+      <p role="status" className="text-xs text-subtle-foreground">
         Đang tải lịch sử bảo lưu…
       </p>
     );
@@ -81,26 +81,28 @@ export function SubscriptionFreezeHistory({
   return (
     <section
       aria-label="Lịch sử bảo lưu"
-      className="border-t border-white/[0.08] pt-4 text-xs"
+      className="border-t border-line-tint/[0.08] pt-4 text-xs"
     >
-      <h4 className="font-medium text-zinc-300">Lịch sử bảo lưu</h4>
-      <ul className="mt-2 divide-y divide-white/[0.06]">
+      <h4 className="font-medium text-secondary-foreground">Lịch sử bảo lưu</h4>
+      <ul className="mt-2 divide-y divide-line-tint/[0.06]">
         {history.map((freeze) => (
           <li key={freeze.id} className="py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="tabular-nums text-zinc-200">
+              <span className="tabular-nums text-secondary-foreground">
                 {dateFormat.format(new Date(freeze.startsAt))} —{' '}
                 {dateFormat.format(new Date(freeze.endsAt))}
               </span>
-              <span className="text-zinc-500">
+              <span className="text-subtle-foreground">
                 {statusLabels[freeze.status]}
               </span>
             </div>
             {freeze.reason && (
-              <p className="mt-1 break-words text-zinc-400">{freeze.reason}</p>
+              <p className="mt-1 break-words text-muted-foreground">
+                {freeze.reason}
+              </p>
             )}
             {freeze.restoredAt && (
-              <p className="mt-1 text-zinc-500">
+              <p className="mt-1 text-subtle-foreground">
                 Khôi phục ngày {dateFormat.format(new Date(freeze.restoredAt))}
               </p>
             )}
@@ -112,7 +114,7 @@ export function SubscriptionFreezeHistory({
           freeze.status === FreezeStatus.APPROVED ||
           freeze.status === FreezeStatus.COMPLETED,
       ) && (
-        <p className="mt-2 text-zinc-400">
+        <p className="mt-2 text-muted-foreground">
           Hạn gói hiện tại {dateFormat.format(new Date(endDate))}
         </p>
       )}

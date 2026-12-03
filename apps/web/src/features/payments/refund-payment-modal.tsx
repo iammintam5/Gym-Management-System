@@ -116,25 +116,25 @@ export function RefundPaymentModal({
       maxWidthClassName="max-w-lg"
     >
       <div
-        className="rounded-2xl border border-white/[0.08] bg-[#141418] p-6 shadow-2xl"
+        className="rounded-2xl border border-line-tint/[0.08] bg-surface p-6 shadow-2xl"
         aria-busy={submitting}
       >
         <h2
           id="refund-payment-heading"
-          className="text-lg font-semibold text-white"
+          className="text-lg font-semibold text-foreground"
         >
           Ghi nhận hoàn tiền gói tập
         </h2>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-muted-foreground">
           {memberName} · {memberCode}
         </p>
         {loading && (
-          <p role="status" className="mt-5 text-sm text-zinc-400">
+          <p role="status" className="mt-5 text-sm text-muted-foreground">
             Đang kiểm tra điều kiện hoàn tiền…
           </p>
         )}
         {error && (
-          <div role="alert" className="mt-4 text-sm text-red-400">
+          <div role="alert" className="mt-4 text-sm text-status-danger">
             {error}
           </div>
         )}
@@ -142,49 +142,51 @@ export function RefundPaymentModal({
           <button
             type="button"
             onClick={retryPreview}
-            className="mt-3 text-sm text-white underline"
+            className="mt-3 text-sm text-foreground underline"
           >
             Kiểm tra lại
           </button>
         )}
         {preview && (
           <>
-            <dl className="mt-5 space-y-2 border-y border-white/[0.08] py-4 text-sm">
+            <dl className="mt-5 space-y-2 border-y border-line-tint/[0.08] py-4 text-sm">
               <div className="flex justify-between gap-4">
-                <dt className="text-zinc-400">Gói tập</dt>
-                <dd className="text-right text-white">
+                <dt className="text-muted-foreground">Gói tập</dt>
+                <dd className="text-right text-foreground">
                   {preview.planName || '—'}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-zinc-400">Số tiền hoàn</dt>
-                <dd className="font-semibold tabular-nums text-white">
+                <dt className="text-muted-foreground">Số tiền hoàn</dt>
+                <dd className="font-semibold tabular-nums text-foreground">
                   {formatVnd(preview.amount)}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-zinc-400">Biên lai được hoàn</dt>
-                <dd className="text-white">{preview.receiptCount}</dd>
+                <dt className="text-muted-foreground">Biên lai được hoàn</dt>
+                <dd className="text-foreground">{preview.receiptCount}</dd>
               </div>
               {preview.deadline && (
                 <div className="flex justify-between gap-4">
-                  <dt className="text-zinc-400">Hạn hoàn tiền</dt>
-                  <dd className="text-right text-white">
+                  <dt className="text-muted-foreground">Hạn hoàn tiền</dt>
+                  <dd className="text-right text-foreground">
                     {formatDateTimeVi(preview.deadline)}
                   </dd>
                 </div>
               )}
               {preview.futureBookingCount > 0 && (
                 <div className="flex justify-between gap-4">
-                  <dt className="text-zinc-400">Lịch lớp sẽ hủy</dt>
-                  <dd className="text-white">{preview.futureBookingCount}</dd>
+                  <dt className="text-muted-foreground">Lịch lớp sẽ hủy</dt>
+                  <dd className="text-foreground">
+                    {preview.futureBookingCount}
+                  </dd>
                 </div>
               )}
             </dl>
             {!preview.eligible ? (
               <ul
                 role="alert"
-                className="mt-4 list-disc space-y-2 pl-4 text-sm text-amber-300"
+                className="mt-4 list-disc space-y-2 pl-4 text-sm text-status-warning"
               >
                 {preview.reasons.map((item) => (
                   <li key={item}>{item}</li>
@@ -192,11 +194,11 @@ export function RefundPaymentModal({
               </ul>
             ) : (
               <fieldset disabled={submitting} className="mt-4 space-y-4">
-                <p className="text-sm text-zinc-400">
+                <p className="text-sm text-muted-foreground">
                   Hoàn toàn bộ tiền đã thu và hủy gói. Chỉ xác nhận sau khi đã
                   trả tiền cho khách.
                 </p>
-                <label className="block text-sm text-zinc-300">
+                <label className="block text-sm text-secondary-foreground">
                   Lý do hoàn tiền
                   <textarea
                     aria-label="Lý do hoàn tiền"
@@ -204,10 +206,10 @@ export function RefundPaymentModal({
                     rows={2}
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#18181C] p-3 text-white"
+                    className="mt-1.5 w-full rounded-lg border border-line-tint/10 bg-muted p-3 text-foreground"
                   />
                 </label>
-                <label className="block text-sm text-zinc-300">
+                <label className="block text-sm text-secondary-foreground">
                   Phương thức trả tiền
                   <select
                     aria-label="Phương thức trả tiền"
@@ -216,30 +218,30 @@ export function RefundPaymentModal({
                       setMethod(event.target.value as PaymentMethod);
                       setConfirmed(false);
                     }}
-                    className="mt-1.5 h-10 w-full rounded-lg border border-white/10 bg-[#18181C] px-3 text-white"
+                    className="mt-1.5 h-10 w-full rounded-lg border border-line-tint/10 bg-muted px-3 text-foreground"
                   >
                     <option value="CASH">Tiền mặt</option>
                     <option value="TRANSFER">Chuyển khoản</option>
                   </select>
                 </label>
                 {method === 'TRANSFER' && (
-                  <label className="block text-sm text-zinc-300">
+                  <label className="block text-sm text-secondary-foreground">
                     Mã giao dịch chuyển khoản
                     <input
                       aria-label="Mã giao dịch chuyển khoản"
                       maxLength={100}
                       value={reference}
                       onChange={(event) => setReference(event.target.value)}
-                      className="mt-1.5 h-10 w-full rounded-lg border border-white/10 bg-[#18181C] px-3 text-white"
+                      className="mt-1.5 h-10 w-full rounded-lg border border-line-tint/10 bg-muted px-3 text-foreground"
                     />
                   </label>
                 )}
-                <label className="flex items-start gap-2 text-sm text-zinc-300">
+                <label className="flex items-start gap-2 text-sm text-secondary-foreground">
                   <input
                     type="checkbox"
                     checked={confirmed}
                     onChange={(event) => setConfirmed(event.target.checked)}
-                    className="mt-1 accent-[#FF5500]"
+                    className="mt-1 accent-primary"
                   />
                   <span>
                     Tôi xác nhận đã trả đủ {formatVnd(preview.amount)} cho
@@ -255,7 +257,7 @@ export function RefundPaymentModal({
             type="button"
             disabled={submitting}
             onClick={close}
-            className="h-10 rounded-lg border border-white/10 px-4 text-sm text-zinc-300 disabled:opacity-50"
+            className="h-10 rounded-lg border border-line-tint/10 px-4 text-sm text-secondary-foreground disabled:opacity-50"
           >
             Đóng
           </button>
@@ -264,7 +266,7 @@ export function RefundPaymentModal({
               type="button"
               disabled={submitting || !canSubmit}
               onClick={() => void submit()}
-              className="h-10 rounded-lg bg-[#FF5500] px-4 text-sm font-semibold text-white disabled:opacity-50"
+              className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
               {submitting ? 'Đang ghi nhận…' : 'Xác nhận đã hoàn tiền'}
             </button>

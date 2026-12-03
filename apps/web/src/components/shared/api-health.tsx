@@ -11,12 +11,13 @@ export function ApiHealth() {
     retry: 1,
   });
 
-  const isOnline = !query.isPending && !query.isError && query.data?.status === 'ok';
+  const isOnline =
+    !query.isPending && !query.isError && query.data?.status === 'ok';
 
   return (
     <div
       role="status"
-      className="inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-[#121214] px-3.5 py-1.5 text-xs text-zinc-300"
+      className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs text-secondary-foreground"
     >
       <span
         className={`h-2 w-2 rounded-full ${
@@ -24,7 +25,7 @@ export function ApiHealth() {
             ? 'animate-pulse bg-amber-400'
             : isOnline
               ? 'bg-emerald-400'
-              : 'bg-zinc-500'
+              : 'bg-subtle-foreground'
         }`}
       />
       <span className="font-mono">

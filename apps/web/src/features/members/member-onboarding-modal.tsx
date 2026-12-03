@@ -1,4 +1,5 @@
 'use client';
+import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { DateField } from '@/components/shared/date-field';
 
 import { FaceConflicts } from './face-conflicts';
@@ -714,18 +715,18 @@ export function MemberOnboardingModal({
         maxWidthClassName="max-w-[1080px]"
       >
         {/* KHUNG MODAL CỐ ĐỊNH KÍCH THƯỚC: 1080px x 600px */}
-        <div className="relative flex w-full max-w-[1080px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#121216] shadow-2xl lg:h-[600px]">
+        <div className="relative flex w-full max-w-[1080px] flex-col overflow-hidden rounded-2xl border border-line-tint/10 bg-card shadow-2xl lg:h-[600px]">
           {/* Header cố định 64px */}
-          <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/[0.07] bg-[#0D0D10] px-6">
+          <div className="flex h-16 shrink-0 items-center justify-between border-b border-line-tint/[0.07] bg-input-surface px-6">
             <div className="flex items-center gap-3">
               <div>
                 <h2
-                  className="text-lg font-semibold text-white"
+                  className="text-lg font-semibold text-foreground"
                   id="features-members-member-onboarding-modal-heading-0"
                 >
                   {completedResult ? 'Đăng ký hoàn tất' : 'Đăng ký hội viên'}
                 </h2>
-                <p className="text-[11px] text-zinc-400">
+                <p className="text-[11px] text-muted-foreground">
                   {completedResult
                     ? completedResult.subscription
                       ? 'Hồ sơ, tài khoản và gói tập đã được tạo.'
@@ -740,7 +741,7 @@ export function MemberOnboardingModal({
               onClick={handleClose}
               disabled={isSubmitting}
               aria-label="Đóng cửa sổ đăng ký hội viên"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-zinc-400 transition-colors hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line-tint/10 text-muted-foreground transition-colors hover:border-line-tint/20 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               <X className="h-4 w-4" />
             </button>
@@ -749,20 +750,20 @@ export function MemberOnboardingModal({
           {/* Thân Modal 2 cột cố định 536px */}
           <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-1">
             {/* CỘT TRÁI (7 cột): Khung thao tác 3 bước */}
-            <div className="flex flex-col justify-between border-b border-white/[0.07] px-6 py-5 lg:h-[536px] lg:border-b-0">
+            <div className="flex flex-col justify-between border-b border-line-tint/[0.07] px-6 py-5 lg:h-[536px] lg:border-b-0">
               {completedResult ? (
                 <div className="flex h-full flex-col justify-between">
                   <div className="space-y-4">
                     <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-status-success">
                           <Check className="h-5 w-5" />
                         </div>
                         <div>
-                          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-status-success">
                             Hoàn tất đăng ký
                           </p>
-                          <h3 className="text-base font-bold text-white tabular-nums">
+                          <h3 className="text-base font-bold text-foreground tabular-nums">
                             {completedResult.member.fullName} •{' '}
                             {completedResult.member.memberCode}
                           </h3>
@@ -771,24 +772,24 @@ export function MemberOnboardingModal({
                     </div>
 
                     {/* Thông tin bàn giao tài khoản */}
-                    <div className="rounded-xl border border-white/10 bg-[#18181C] p-4 space-y-3">
+                    <div className="rounded-xl border border-line-tint/10 bg-muted p-4 space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Thông tin tài khoản bàn giao
                         </span>
                         <button
                           type="button"
                           onClick={() => void handleCopyCredentialsSummary()}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-zinc-200 hover:border-[#FF5500] hover:text-white"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-line-tint/10 bg-foreground/[0.04] px-2.5 py-1 text-xs font-medium text-secondary-foreground hover:border-primary hover:text-foreground"
                         >
                           {copiedSummary ? (
                             <>
-                              <Check className="h-3.5 w-3.5 text-emerald-400" />
+                              <Check className="h-3.5 w-3.5 text-status-success" />
                               <span>Đã sao chép</span>
                             </>
                           ) : (
                             <>
-                              <Copy className="h-3.5 w-3.5 text-[#FF5500]" />
+                              <Copy className="h-3.5 w-3.5 text-primary" />
                               <span>Sao chép tài khoản</span>
                             </>
                           )}
@@ -796,37 +797,37 @@ export function MemberOnboardingModal({
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5 text-xs">
-                        <div className="rounded-lg border border-white/[0.06] bg-[#121216] p-2.5">
-                          <p className="text-[10px] text-zinc-500">
+                        <div className="rounded-lg border border-line-tint/[0.06] bg-card p-2.5">
+                          <p className="text-[10px] text-subtle-foreground">
                             Mã hội viên
                           </p>
-                          <p className="mt-0.5 text-sm font-bold text-[#FF5500] tabular-nums">
+                          <p className="mt-0.5 text-sm font-bold text-primary tabular-nums">
                             {completedResult.member.memberCode}
                           </p>
                         </div>
-                        <div className="rounded-lg border border-white/[0.06] bg-[#121216] p-2.5">
-                          <p className="text-[10px] text-zinc-500">
+                        <div className="rounded-lg border border-line-tint/[0.06] bg-card p-2.5">
+                          <p className="text-[10px] text-subtle-foreground">
                             Ảnh nhận diện
                           </p>
-                          <p className="mt-0.5 font-semibold text-white">
+                          <p className="mt-0.5 font-semibold text-foreground">
                             {completedResult.member.idPhotoUrl || faceDraftReady
                               ? 'Đã xác thực tại quầy'
                               : 'Chụp bổ sung sau'}
                           </p>
                         </div>
-                        <div className="rounded-lg border border-white/[0.06] bg-[#121216] p-2.5">
-                          <p className="text-[10px] text-zinc-500">
+                        <div className="rounded-lg border border-line-tint/[0.06] bg-card p-2.5">
+                          <p className="text-[10px] text-subtle-foreground">
                             Email đăng nhập
                           </p>
-                          <p className="mt-0.5 truncate font-medium text-zinc-200">
+                          <p className="mt-0.5 truncate font-medium text-secondary-foreground">
                             {completedResult.member.email}
                           </p>
                         </div>
-                        <div className="rounded-lg border border-white/[0.06] bg-[#121216] p-2.5">
-                          <p className="text-[10px] text-zinc-500">
+                        <div className="rounded-lg border border-line-tint/[0.06] bg-card p-2.5">
+                          <p className="text-[10px] text-subtle-foreground">
                             Mật khẩu khởi tạo
                           </p>
-                          <p className="mt-0.5 font-medium text-zinc-200 tabular-nums">
+                          <p className="mt-0.5 font-medium text-secondary-foreground tabular-nums">
                             {password}
                           </p>
                         </div>
@@ -834,13 +835,13 @@ export function MemberOnboardingModal({
                     </div>
 
                     {/* Trạng thái gói tập */}
-                    <div className="rounded-xl border border-white/10 bg-[#18181C] p-3.5">
+                    <div className="rounded-xl border border-line-tint/10 bg-muted p-3.5">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-subtle-foreground">
                             Trạng thái gói tập
                           </p>
-                          <p className="mt-0.5 text-sm font-bold text-white">
+                          <p className="mt-0.5 text-sm font-bold text-foreground">
                             {completedResult.subscription
                               ? completedResult.subscription.plan.name
                               : 'Chỉ tạo hồ sơ (Chưa gắn gói tập)'}
@@ -852,8 +853,8 @@ export function MemberOnboardingModal({
                               'rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
                               completedResult.subscription.effectiveStatus ===
                                 SubscriptionStatus.ACTIVE
-                                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
-                                : 'border-amber-500/40 bg-amber-500/15 text-amber-400',
+                                ? 'border-emerald-500/40 bg-emerald-500/15 text-status-success'
+                                : 'border-amber-500/40 bg-amber-500/15 text-status-warning',
                             )}
                           >
                             {completedResult.subscription.effectiveStatus ===
@@ -866,11 +867,11 @@ export function MemberOnboardingModal({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-3 border-t border-white/[0.07] pt-3.5">
+                  <div className="flex items-center justify-end gap-3 border-t border-line-tint/[0.07] pt-3.5">
                     <button
                       type="button"
                       onClick={resetForm}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-[#18181C] px-4 text-xs font-semibold text-zinc-200 hover:border-white/25 hover:text-white"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line-tint/10 bg-muted px-4 text-xs font-semibold text-secondary-foreground hover:border-line-tint/25 hover:text-foreground"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       Đăng ký hội viên tiếp theo
@@ -878,7 +879,7 @@ export function MemberOnboardingModal({
                     <button
                       type="button"
                       onClick={handleClose}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#FF5500] px-5 text-xs font-semibold text-white hover:bg-[#E64D00]"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
                     >
                       <Check className="h-4 w-4" />
                       Hoàn tất
@@ -893,7 +894,7 @@ export function MemberOnboardingModal({
                   noValidate
                 >
                   {/* Thanh chuyển bước */}
-                  <div className="grid shrink-0 grid-cols-3 gap-2 rounded-xl border border-white/[0.07] bg-[#0D0D10] p-1">
+                  <div className="grid shrink-0 grid-cols-3 gap-2 rounded-xl border border-line-tint/[0.07] bg-input-surface p-1">
                     {[
                       { step: 1 as const, label: '1. Hồ sơ' },
                       { step: 2 as const, label: '2. Gói & thanh toán' },
@@ -914,10 +915,10 @@ export function MemberOnboardingModal({
                           className={cn(
                             'flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all',
                             isCurrent
-                              ? 'bg-[#FF5500] text-white shadow'
+                              ? 'bg-primary text-primary-foreground shadow'
                               : isDone
-                                ? 'bg-white/[0.05] text-emerald-400 hover:bg-white/[0.08]'
-                                : 'text-zinc-400 hover:text-zinc-200',
+                                ? 'bg-foreground/[0.05] text-status-success hover:bg-foreground/[0.08]'
+                                : 'text-muted-foreground hover:text-secondary-foreground',
                           )}
                         >
                           {isDone && <Check className="h-3.5 w-3.5" />}
@@ -932,15 +933,15 @@ export function MemberOnboardingModal({
                     {createdMemberCache && (
                       <div
                         role="status"
-                        className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-200"
+                        className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs text-status-warning"
                       >
                         <span className="leading-relaxed">
                           Hồ sơ{' '}
-                          <strong className="text-white">
+                          <strong className="text-foreground">
                             {createdMemberCache.fullName}
                           </strong>{' '}
                           (
-                          <span className="font-mono text-[#FF5500] tabular-nums">
+                          <span className="font-mono text-primary tabular-nums">
                             {createdMemberCache.memberCode}
                           </span>
                           ) đã được lưu. Thông tin cá nhân và ảnh nhận diện đã
@@ -951,7 +952,7 @@ export function MemberOnboardingModal({
                           type="button"
                           disabled={isSubmitting}
                           onClick={resetForm}
-                          className="shrink-0 rounded-lg border border-white/15 bg-[#18181C] px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                          className="shrink-0 rounded-lg border border-line-tint/15 bg-muted px-2.5 py-1 text-[11px] font-semibold text-secondary-foreground hover:border-line-tint/30 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           Tạo hồ sơ người mới
                         </button>
@@ -961,7 +962,7 @@ export function MemberOnboardingModal({
                     {fieldErrors.general && (
                       <div
                         role="alert"
-                        className="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-300"
+                        className="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs text-status-danger"
                       >
                         {fieldErrors.general}
                         <FaceConflicts conflicts={fieldErrors.conflicts} />
@@ -974,9 +975,8 @@ export function MemberOnboardingModal({
                         {/* Hàng 1: Họ tên + Số điện thoại */}
                         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-12">
                           <div className="sm:col-span-7">
-                            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
-                              Họ và tên{' '}
-                              <span className="text-[#FF5500]">*</span>
+                            <label className="mb-1.5 block text-xs font-medium text-secondary-foreground">
+                              Họ và tên <span className="text-primary">*</span>
                             </label>
                             <input
                               type="text"
@@ -992,21 +992,21 @@ export function MemberOnboardingModal({
                               }
                               placeholder="Nguyễn Minh Quân"
                               className={cn(
-                                'h-10 w-full rounded-xl border bg-[#18181C] px-3.5 text-xs text-white placeholder-zinc-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60',
+                                'h-10 w-full rounded-xl border bg-muted px-3.5 text-xs text-foreground placeholder-subtle-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-60',
                                 fieldErrors.fullName
                                   ? 'border-red-500 focus:border-red-500'
-                                  : 'border-white/10 focus:border-[#FF5500]',
+                                  : 'border-line-tint/10 focus:border-primary',
                               )}
                             />
                             {fieldErrors.fullName && (
-                              <p className="mt-1 text-[11px] text-red-400">
+                              <p className="mt-1 text-[11px] text-status-danger">
                                 {fieldErrors.fullName}
                               </p>
                             )}
                           </div>
 
                           <div className="sm:col-span-5">
-                            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                            <label className="mb-1.5 block text-xs font-medium text-secondary-foreground">
                               Số điện thoại
                             </label>
                             <input
@@ -1022,14 +1022,14 @@ export function MemberOnboardingModal({
                               }
                               placeholder="0903 123 456"
                               className={cn(
-                                'h-10 w-full rounded-xl border bg-[#18181C] px-3.5 text-xs text-white tabular-nums placeholder-zinc-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60',
+                                'h-10 w-full rounded-xl border bg-muted px-3.5 text-xs text-foreground tabular-nums placeholder-subtle-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-60',
                                 fieldErrors.phone
                                   ? 'border-red-500 focus:border-red-500'
-                                  : 'border-white/10 focus:border-[#FF5500]',
+                                  : 'border-line-tint/10 focus:border-primary',
                               )}
                             />
                             {fieldErrors.phone && (
-                              <p className="mt-1 text-[11px] text-red-400">
+                              <p className="mt-1 text-[11px] text-status-danger">
                                 {fieldErrors.phone}
                               </p>
                             )}
@@ -1039,9 +1039,9 @@ export function MemberOnboardingModal({
                         {/* Hàng 2: Email + Ngày sinh */}
                         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-12">
                           <div className="sm:col-span-7">
-                            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                            <label className="mb-1.5 block text-xs font-medium text-secondary-foreground">
                               Địa chỉ Email{' '}
-                              <span className="text-[#FF5500]">*</span>
+                              <span className="text-primary">*</span>
                             </label>
                             <input
                               type="email"
@@ -1057,21 +1057,21 @@ export function MemberOnboardingModal({
                               }
                               placeholder="hoivien@auragym.vn"
                               className={cn(
-                                'h-10 w-full rounded-xl border bg-[#18181C] px-3.5 text-xs text-white placeholder-zinc-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60',
+                                'h-10 w-full rounded-xl border bg-muted px-3.5 text-xs text-foreground placeholder-subtle-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-60',
                                 fieldErrors.email
                                   ? 'border-red-500 focus:border-red-500'
-                                  : 'border-white/10 focus:border-[#FF5500]',
+                                  : 'border-line-tint/10 focus:border-primary',
                               )}
                             />
                             {fieldErrors.email && (
-                              <p className="mt-1 text-[11px] text-red-400">
+                              <p className="mt-1 text-[11px] text-status-danger">
                                 {fieldErrors.email}
                               </p>
                             )}
                           </div>
 
                           <div className="sm:col-span-5">
-                            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                            <label className="mb-1.5 block text-xs font-medium text-secondary-foreground">
                               Ngày sinh
                             </label>
                             <DateField
@@ -1088,7 +1088,7 @@ export function MemberOnboardingModal({
                                 )
                               }
                               aria-label="Ngày sinh hội viên"
-                              className="h-10 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-xs text-white tabular-nums focus:border-[#FF5500] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                              className="h-10 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-xs text-foreground tabular-nums focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                             />
                           </div>
                         </div>
@@ -1096,10 +1096,10 @@ export function MemberOnboardingModal({
                         {/* Hàng 3: Giới tính + Mật khẩu khởi tạo */}
                         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-12">
                           <div className="sm:col-span-5">
-                            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                            <label className="mb-1.5 block text-xs font-medium text-secondary-foreground">
                               Giới tính
                             </label>
-                            <div className="grid h-10 grid-cols-3 gap-1 rounded-xl border border-white/10 bg-[#18181C] p-1">
+                            <div className="grid h-10 grid-cols-3 gap-1 rounded-xl border border-line-tint/10 bg-muted p-1">
                               {[
                                 { value: Gender.MALE, label: 'Nam' },
                                 { value: Gender.FEMALE, label: 'Nữ' },
@@ -1119,8 +1119,8 @@ export function MemberOnboardingModal({
                                   className={cn(
                                     'rounded-lg text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
                                     gender === opt.value
-                                      ? 'bg-[#FF5500] text-white'
-                                      : 'text-zinc-400 hover:text-white',
+                                      ? 'bg-primary text-primary-foreground'
+                                      : 'text-muted-foreground hover:text-foreground',
                                   )}
                                 >
                                   {opt.label}
@@ -1131,18 +1131,18 @@ export function MemberOnboardingModal({
 
                           <div className="sm:col-span-7">
                             <div className="mb-1.5 flex items-center justify-between">
-                              <label className="text-xs font-medium text-zinc-300">
+                              <label className="text-xs font-medium text-secondary-foreground">
                                 Mật khẩu khởi tạo
                               </label>
                               <div className="flex items-center gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => void handleCopyPassword()}
-                                  className="inline-flex items-center gap-1 rounded border border-white/10 bg-[#18181C] px-2 py-0.5 text-[10px] font-medium text-zinc-300 hover:border-white/25 hover:text-white"
+                                  className="inline-flex items-center gap-1 rounded border border-line-tint/10 bg-muted px-2 py-0.5 text-[10px] font-medium text-secondary-foreground hover:border-line-tint/25 hover:text-foreground"
                                 >
                                   {copiedPwd ? (
                                     <>
-                                      <Check className="h-2.5 w-2.5 text-emerald-400" />
+                                      <Check className="h-2.5 w-2.5 text-status-success" />
                                       <span>Đã chép</span>
                                     </>
                                   ) : (
@@ -1168,13 +1168,13 @@ export function MemberOnboardingModal({
                                   )
                                 }
                                 aria-label="Mật khẩu khởi tạo"
-                                className="h-10 w-full rounded-xl border border-white/10 bg-[#18181C] pr-9 pl-3.5 text-xs text-white tabular-nums focus:border-[#FF5500] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                                className="h-10 w-full rounded-xl border border-line-tint/10 bg-muted pr-9 pl-3.5 text-xs text-foreground tabular-nums focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                               />
                               <button
                                 type="button"
                                 onClick={() => setShowPassword((prev) => !prev)}
                                 aria-label="Ẩn hoặc hiện mật khẩu"
-                                className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-400 hover:text-white"
+                                className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                               >
                                 {showPassword ? (
                                   <EyeOff className="h-3.5 w-3.5" />
@@ -1184,7 +1184,7 @@ export function MemberOnboardingModal({
                               </button>
                             </div>
                             {fieldErrors.password && (
-                              <p className="mt-1 text-[11px] text-red-400">
+                              <p className="mt-1 text-[11px] text-status-danger">
                                 {fieldErrors.password}
                               </p>
                             )}
@@ -1197,10 +1197,10 @@ export function MemberOnboardingModal({
                     {activeStep === 3 && (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-zinc-300">
+                          <span className="text-xs font-semibold text-secondary-foreground">
                             Phương thức thu ảnh nhận diện
                           </span>
-                          <div className="inline-flex rounded-lg border border-white/10 bg-[#16161B] p-0.5">
+                          <div className="inline-flex rounded-lg border border-line-tint/10 bg-card p-0.5">
                             <button
                               type="button"
                               disabled={identityLocked}
@@ -1214,8 +1214,8 @@ export function MemberOnboardingModal({
                               className={cn(
                                 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50',
                                 photoCaptureChannel === 'WEBCAM'
-                                  ? 'bg-[#FF5500] text-white'
-                                  : 'text-zinc-400 hover:text-white',
+                                  ? 'bg-primary text-primary-foreground'
+                                  : 'text-muted-foreground hover:text-foreground',
                               )}
                             >
                               <Camera className="h-3 w-3" />
@@ -1235,8 +1235,8 @@ export function MemberOnboardingModal({
                               className={cn(
                                 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50',
                                 photoCaptureChannel === 'PHONE'
-                                  ? 'bg-[#FF5500] text-white'
-                                  : 'text-zinc-400 hover:text-white',
+                                  ? 'bg-primary text-primary-foreground'
+                                  : 'text-muted-foreground hover:text-foreground',
                               )}
                             >
                               <Smartphone className="h-3 w-3" />
@@ -1267,13 +1267,13 @@ export function MemberOnboardingModal({
                             />
 
                             {cameraNotice && (
-                              <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-300">
+                              <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-status-warning">
                                 {cameraNotice}
                               </p>
                             )}
                           </div>
                         ) : (
-                          <div className="grid grid-cols-1 gap-5 rounded-2xl border border-white/[0.08] bg-[#16161B] p-4 sm:grid-cols-12 sm:items-center">
+                          <div className="grid grid-cols-1 gap-5 rounded-2xl border border-line-tint/[0.08] bg-card p-4 sm:grid-cols-12 sm:items-center">
                             {/* Khung ngắm chân dung bên trái */}
                             <div className="flex flex-col items-center sm:col-span-5">
                               <div
@@ -1282,16 +1282,16 @@ export function MemberOnboardingModal({
                                 onPointerUp={handlePointerUpFrame}
                                 onPointerCancel={handlePointerUpFrame}
                                 className={cn(
-                                  'relative aspect-[3/4] w-44 select-none overflow-hidden rounded-2xl border-2 bg-[#09090B] shadow-inner transition-colors',
+                                  'theme-inverse relative aspect-[3/4] w-44 select-none overflow-hidden rounded-2xl border-2 bg-background shadow-inner transition-colors',
                                   cameraActive
-                                    ? 'border-[#FF5500]'
+                                    ? 'border-primary'
                                     : photoValidationStatus === 'valid'
                                       ? 'border-emerald-500/60'
                                       : photoValidationStatus === 'invalid'
                                         ? 'border-amber-500/60'
                                         : photoDataUrl
-                                          ? 'border-white/25'
-                                          : 'border-white/15',
+                                          ? 'border-line-tint/25'
+                                          : 'border-line-tint/15',
                                   hasEditableSource &&
                                     !cameraActive &&
                                     !identityLocked
@@ -1325,7 +1325,7 @@ export function MemberOnboardingModal({
                                   <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center">
                                     <svg
                                       viewBox="0 0 120 160"
-                                      className="h-28 w-20 text-white/15"
+                                      className="h-28 w-20 text-foreground/15"
                                       fill="none"
                                       stroke="currentColor"
                                       strokeWidth="2"
@@ -1339,7 +1339,7 @@ export function MemberOnboardingModal({
                                       />
                                       <path d="M18 142 C18 106, 102 106, 102 142" />
                                     </svg>
-                                    <span className="mt-1 text-[10px] font-medium text-zinc-400">
+                                    <span className="mt-1 text-[10px] font-medium text-muted-foreground">
                                       Bật camera để chụp ảnh
                                     </span>
                                   </div>
@@ -1349,7 +1349,7 @@ export function MemberOnboardingModal({
                                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                                     <svg
                                       viewBox="0 0 120 160"
-                                      className="h-full w-full text-white/30"
+                                      className="h-full w-full text-foreground/30"
                                       fill="none"
                                       stroke="currentColor"
                                       strokeWidth="1.2"
@@ -1368,35 +1368,35 @@ export function MemberOnboardingModal({
 
                                 {cameraActive && !cameraFrameReady && (
                                   <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
-                                    <span className="rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-medium text-zinc-200">
+                                    <span className="rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-medium text-secondary-foreground">
                                       Đang mở khung hình camera...
                                     </span>
                                   </div>
                                 )}
 
-                                <div className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 border-t-2 border-l-2 border-[#FF5500]" />
-                                <div className="pointer-events-none absolute top-2.5 right-2.5 h-3.5 w-3.5 border-t-2 border-r-2 border-[#FF5500]" />
-                                <div className="pointer-events-none absolute bottom-2.5 left-2.5 h-3.5 w-3.5 border-b-2 border-l-2 border-[#FF5500]" />
-                                <div className="pointer-events-none absolute right-2.5 bottom-2.5 h-3.5 w-3.5 border-r-2 border-b-2 border-[#FF5500]" />
+                                <div className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 border-t-2 border-l-2 border-primary" />
+                                <div className="pointer-events-none absolute top-2.5 right-2.5 h-3.5 w-3.5 border-t-2 border-r-2 border-primary" />
+                                <div className="pointer-events-none absolute bottom-2.5 left-2.5 h-3.5 w-3.5 border-b-2 border-l-2 border-primary" />
+                                <div className="pointer-events-none absolute right-2.5 bottom-2.5 h-3.5 w-3.5 border-r-2 border-b-2 border-primary" />
 
                                 {countdownSec !== null && (
                                   <div className="absolute inset-0 flex items-center justify-center bg-black/50 backdrop-blur-[1px]">
-                                    <span className="font-heading text-5xl font-bold text-[#FF5500] animate-ping">
+                                    <span className="font-heading text-5xl font-bold text-primary animate-ping">
                                       {countdownSec}
                                     </span>
                                   </div>
                                 )}
 
                                 {shutterFlash && (
-                                  <div className="absolute inset-0 bg-white/90 transition-opacity" />
+                                  <div className="absolute inset-0 bg-foreground/90 transition-opacity" />
                                 )}
 
                                 {hasEditableSource &&
                                   !cameraActive &&
                                   !identityLocked && (
                                     <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
-                                      <span className="inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-medium text-zinc-200">
-                                        <Move className="h-2.5 w-2.5 text-[#FF5500]" />
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-medium text-secondary-foreground">
+                                        <Move className="h-2.5 w-2.5 text-primary" />
                                         Kéo để căn mặt
                                       </span>
                                     </div>
@@ -1408,10 +1408,10 @@ export function MemberOnboardingModal({
                             <div className="space-y-3.5 sm:col-span-7">
                               <div className="flex items-center justify-between">
                                 <div>
-                                  <span className="text-xs font-bold uppercase tracking-wider text-white">
+                                  <span className="text-xs font-bold uppercase tracking-wider text-foreground">
                                     Ảnh nhận diện
                                   </span>
-                                  <p className="text-[11px] text-zinc-400">
+                                  <p className="text-[11px] text-muted-foreground">
                                     Chụp trực tiếp để đối chiếu khuôn mặt khi
                                     vào tập
                                   </p>
@@ -1422,7 +1422,7 @@ export function MemberOnboardingModal({
                                     <button
                                       type="button"
                                       onClick={handleClearPhoto}
-                                      className="inline-flex items-center gap-1 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-1 text-[11px] font-medium text-red-400 hover:bg-red-500/20"
+                                      className="inline-flex items-center gap-1 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-1 text-[11px] font-medium text-status-danger hover:bg-red-500/20"
                                     >
                                       <Trash2 className="h-3 w-3" />
                                       Xoá ảnh
@@ -1436,9 +1436,9 @@ export function MemberOnboardingModal({
                                     type="button"
                                     disabled={identityLocked}
                                     onClick={() => void startWebcam()}
-                                    className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-[#FF5500]/50 bg-[#FF5500]/15 p-3 text-xs font-semibold text-white transition-colors hover:bg-[#FF5500]/25 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-primary/50 bg-primary/15 p-3 text-xs font-semibold text-foreground transition-colors hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-50"
                                   >
-                                    <Camera className="h-4 w-4 text-[#FF5500]" />
+                                    <Camera className="h-4 w-4 text-primary" />
                                     <span>
                                       {photoDataUrl
                                         ? 'Chụp lại Webcam'
@@ -1447,7 +1447,7 @@ export function MemberOnboardingModal({
                                   </button>
                                 </div>
                               ) : (
-                                <div className="space-y-2 rounded-xl border border-white/10 bg-[#121216] p-2.5">
+                                <div className="space-y-2 rounded-xl border border-line-tint/10 bg-card p-2.5">
                                   {cameraDevices.length > 1 && (
                                     <select
                                       value={selectedDeviceId}
@@ -1456,7 +1456,7 @@ export function MemberOnboardingModal({
                                         void startWebcam(e.target.value);
                                       }}
                                       aria-label="Chọn thiết bị camera"
-                                      className="h-8 w-full rounded-lg border border-white/10 bg-[#18181C] px-2.5 text-xs text-white focus:border-[#FF5500] focus:outline-none"
+                                      className="h-8 w-full rounded-lg border border-line-tint/10 bg-muted px-2.5 text-xs text-foreground focus:border-primary focus:outline-none"
                                     >
                                       {cameraDevices.map((dev, i) => (
                                         <option
@@ -1477,7 +1477,7 @@ export function MemberOnboardingModal({
                                         countdownSec !== null ||
                                         !cameraFrameReady
                                       }
-                                      className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-[#FF5500] px-2.5 text-xs font-semibold text-white hover:bg-[#E64D00] disabled:cursor-not-allowed disabled:opacity-50"
+                                      className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-primary px-2.5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                       <Camera className="h-3.5 w-3.5" />
                                       {cameraFrameReady
@@ -1491,9 +1491,9 @@ export function MemberOnboardingModal({
                                         countdownSec !== null ||
                                         !cameraFrameReady
                                       }
-                                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/15 bg-[#18181C] px-2.5 text-xs font-semibold text-zinc-200 hover:border-[#FF5500] disabled:cursor-not-allowed disabled:opacity-50"
+                                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-line-tint/15 bg-muted px-2.5 text-xs font-semibold text-secondary-foreground hover:border-primary disabled:cursor-not-allowed disabled:opacity-50"
                                     >
-                                      <Timer className="h-3.5 w-3.5 text-[#FF5500]" />
+                                      <Timer className="h-3.5 w-3.5 text-primary" />
                                       Đếm ngược
                                     </button>
                                     <button
@@ -1505,8 +1505,8 @@ export function MemberOnboardingModal({
                                       className={cn(
                                         'inline-flex h-8 items-center rounded-lg border px-2 text-xs',
                                         mirrorCamera
-                                          ? 'border-[#FF5500]/50 bg-[#FF5500]/10 text-[#FF5500]'
-                                          : 'border-white/10 bg-[#18181C] text-zinc-400',
+                                          ? 'border-primary/50 bg-primary/10 text-primary'
+                                          : 'border-line-tint/10 bg-muted text-muted-foreground',
                                       )}
                                     >
                                       <FlipHorizontal className="h-3.5 w-3.5" />
@@ -1514,7 +1514,7 @@ export function MemberOnboardingModal({
                                     <button
                                       type="button"
                                       onClick={stopWebcam}
-                                      className="inline-flex h-8 items-center rounded-lg border border-white/10 px-2 text-xs text-zinc-400 hover:text-white"
+                                      className="inline-flex h-8 items-center rounded-lg border border-line-tint/10 px-2 text-xs text-muted-foreground hover:text-foreground"
                                     >
                                       Đóng
                                     </button>
@@ -1525,9 +1525,9 @@ export function MemberOnboardingModal({
                               {hasEditableSource &&
                                 !cameraActive &&
                                 !identityLocked && (
-                                  <div className="rounded-xl border border-white/[0.08] bg-[#121216] px-3 py-2 space-y-1.5">
-                                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-300">
-                                      <ZoomIn className="h-3 w-3 text-[#FF5500]" />
+                                  <div className="rounded-xl border border-line-tint/[0.08] bg-card px-3 py-2 space-y-1.5">
+                                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-secondary-foreground">
+                                      <ZoomIn className="h-3 w-3 text-primary" />
                                       Phóng to &amp; căn khung chân dung
                                     </span>
                                     <input
@@ -1540,13 +1540,13 @@ export function MemberOnboardingModal({
                                         handleZoomChange(Number(e.target.value))
                                       }
                                       aria-label="Mức phóng to ảnh chân dung"
-                                      className="h-1.5 w-full cursor-pointer accent-[#FF5500]"
+                                      className="h-1.5 w-full cursor-pointer accent-primary"
                                     />
                                   </div>
                                 )}
 
                               {cameraNotice && (
-                                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-300">
+                                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-status-warning">
                                   {cameraNotice}
                                 </p>
                               )}
@@ -1558,10 +1558,10 @@ export function MemberOnboardingModal({
                                     className={cn(
                                       'rounded-lg border px-3 py-1.5 text-[11px] font-medium',
                                       photoValidationStatus === 'valid'
-                                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                                        ? 'border-emerald-500/30 bg-emerald-500/10 text-status-success'
                                         : photoValidationStatus === 'checking'
-                                          ? 'border-white/10 bg-white/[0.04] text-zinc-300'
-                                          : 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+                                          ? 'border-line-tint/10 bg-foreground/[0.04] text-secondary-foreground'
+                                          : 'border-amber-500/30 bg-amber-500/10 text-status-warning',
                                     )}
                                   >
                                     {photoValidationMessage}
@@ -1576,19 +1576,19 @@ export function MemberOnboardingModal({
                     {/* BƯỚC 2: CHỌN GÓI TẬP & THU NGÂN POS */}
                     {activeStep === 2 && (
                       <div className="space-y-3">
-                        <div className="border-b border-white/10 pb-3">
-                          <p className="text-sm font-medium text-white">
+                        <div className="border-b border-line-tint/10 pb-3">
+                          <p className="text-sm font-medium text-foreground">
                             {fullName.trim()}
                           </p>
-                          <p className="mt-1 text-xs text-zinc-400">
+                          <p className="mt-1 text-xs text-muted-foreground">
                             {phone.trim() || email.trim()}
                           </p>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-zinc-300">
+                          <span className="text-xs font-semibold text-secondary-foreground">
                             Chọn hạng gói tập
                           </span>
-                          <div className="inline-flex rounded-lg border border-white/10 bg-[#16161B] p-0.5">
+                          <div className="inline-flex rounded-lg border border-line-tint/10 bg-card p-0.5">
                             <button
                               type="button"
                               disabled={isSubmitting}
@@ -1602,8 +1602,8 @@ export function MemberOnboardingModal({
                               className={cn(
                                 'rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
                                 attachPlan
-                                  ? 'bg-[#FF5500] text-white'
-                                  : 'text-zinc-400 hover:text-white',
+                                  ? 'bg-primary text-primary-foreground'
+                                  : 'text-muted-foreground hover:text-foreground',
                               )}
                             >
                               Đăng ký gói ngay
@@ -1621,8 +1621,8 @@ export function MemberOnboardingModal({
                               className={cn(
                                 'rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
                                 !attachPlan
-                                  ? 'bg-white/15 text-white'
-                                  : 'text-zinc-400 hover:text-white',
+                                  ? 'selection-active'
+                                  : 'text-muted-foreground hover:text-foreground',
                               )}
                             >
                               Chỉ tạo hồ sơ
@@ -1633,17 +1633,12 @@ export function MemberOnboardingModal({
                         {attachPlan ? (
                           <div className="space-y-3">
                             {plansLoading && (
-                              <p
-                                role="status"
-                                className="text-sm text-zinc-400"
-                              >
-                                Đang tải gói tập…
-                              </p>
+                              <LoadingSkeleton variant="inline" />
                             )}
                             {plansError && (
                               <p
                                 role="alert"
-                                className="text-sm text-amber-300"
+                                className="text-sm text-status-warning"
                               >
                                 {plansError}{' '}
                                 <button
@@ -1675,29 +1670,29 @@ export function MemberOnboardingModal({
                                     className={cn(
                                       'flex flex-col justify-between rounded-xl border p-3 text-left transition-all disabled:cursor-not-allowed disabled:opacity-60',
                                       isSelected
-                                        ? 'border-[#FF5500] bg-[#FF5500]/10 shadow-[0_0_16px_rgba(255,85,0,0.12)]'
-                                        : 'border-white/10 bg-[#18181C] hover:border-white/25',
+                                        ? 'border-primary bg-primary/10 shadow-[0_0_16px_rgba(255,85,0,0.12)]'
+                                        : 'border-line-tint/10 bg-muted hover:border-line-tint/25',
                                     )}
                                   >
                                     <div>
                                       <div className="flex items-center justify-between gap-1">
-                                        <span className="text-xs font-bold text-white">
+                                        <span className="text-xs font-bold text-foreground">
                                           {plan.name}
                                         </span>
-                                        <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-zinc-300 tabular-nums">
+                                        <span className="rounded bg-foreground/[0.06] px-2 py-0.5 text-[10px] font-medium text-secondary-foreground tabular-nums">
                                           {formatDurationClean(
                                             plan.durationDays,
                                           )}
                                         </span>
                                       </div>
-                                      <p className="mt-1 font-heading text-base font-bold tracking-wide text-[#FF5500] tabular-nums">
+                                      <p className="mt-1 font-heading text-base font-bold tracking-wide text-primary tabular-nums">
                                         {formatPriceVnd(plan.price)}
                                       </p>
                                     </div>
 
                                     {plan.entitlements &&
                                       plan.entitlements.length > 0 && (
-                                        <p className="mt-2 truncate text-[10px] text-zinc-400 tabular-nums">
+                                        <p className="mt-2 truncate text-[10px] text-muted-foreground tabular-nums">
                                           {plan.entitlements
                                             .map((e) =>
                                               formatCompactEntitlement(e),
@@ -1711,9 +1706,9 @@ export function MemberOnboardingModal({
                             </div>
 
                             {/* Thanh thời hạn gói */}
-                            <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-white/[0.08] bg-[#16161B] p-2.5 sm:grid-cols-12 sm:items-center">
+                            <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-line-tint/[0.08] bg-card p-2.5 sm:grid-cols-12 sm:items-center">
                               <div className="flex items-center gap-1.5 sm:col-span-5">
-                                <div className="inline-flex rounded-lg border border-white/10 bg-[#121216] p-0.5">
+                                <div className="inline-flex rounded-lg border border-line-tint/10 bg-card p-0.5">
                                   <button
                                     type="button"
                                     disabled={isSubmitting}
@@ -1727,8 +1722,8 @@ export function MemberOnboardingModal({
                                     className={cn(
                                       'rounded-md px-2 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
                                       activationMode === 'TODAY'
-                                        ? 'bg-emerald-500/20 text-emerald-400'
-                                        : 'text-zinc-400 hover:text-white',
+                                        ? 'bg-emerald-500/20 text-status-success'
+                                        : 'text-muted-foreground hover:text-foreground',
                                     )}
                                   >
                                     Hôm nay
@@ -1746,8 +1741,8 @@ export function MemberOnboardingModal({
                                     className={cn(
                                       'rounded-md px-2 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
                                       activationMode === 'SCHEDULED'
-                                        ? 'bg-amber-500/20 text-amber-300'
-                                        : 'text-zinc-400 hover:text-white',
+                                        ? 'bg-amber-500/20 text-status-warning'
+                                        : 'text-muted-foreground hover:text-foreground',
                                     )}
                                   >
                                     Hẹn ngày
@@ -1767,16 +1762,16 @@ export function MemberOnboardingModal({
                                       )
                                     }
                                     aria-label="Ngày bắt đầu gói tập"
-                                    className="h-7 min-w-0 flex-1 rounded-lg border border-white/15 bg-[#121216] px-2 text-[11px] text-white tabular-nums focus:border-[#FF5500] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="h-7 min-w-0 flex-1 rounded-lg border border-line-tint/15 bg-card px-2 text-[11px] text-foreground tabular-nums focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                                   />
                                 )}
                               </div>
 
-                              <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#121216] px-3 py-1.5 text-xs tabular-nums sm:col-span-7">
-                                <span className="text-[11px] font-medium text-white">
+                              <div className="flex items-center justify-between rounded-lg border border-line-tint/[0.06] bg-card px-3 py-1.5 text-xs tabular-nums sm:col-span-7">
+                                <span className="text-[11px] font-medium text-foreground">
                                   {formatDateVn(previewStart)}
                                 </span>
-                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#FF5500]">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary">
                                   {selectedPlan
                                     ? formatDurationClean(
                                         selectedPlan.durationDays,
@@ -1784,7 +1779,7 @@ export function MemberOnboardingModal({
                                     : ''}
                                   <ArrowRight className="h-3 w-3" />
                                 </span>
-                                <span className="text-[11px] font-semibold text-emerald-400">
+                                <span className="text-[11px] font-semibold text-status-success">
                                   {previewEnd ? formatDateVn(previewEnd) : '—'}
                                 </span>
                               </div>
@@ -1822,18 +1817,18 @@ export function MemberOnboardingModal({
                                       className={cn(
                                         'flex h-9 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-60',
                                         active
-                                          ? 'border-[#FF5500] bg-[#FF5500]/15 text-white'
-                                          : 'border-white/10 bg-[#18181C] text-zinc-400 hover:text-white',
+                                          ? 'border-primary bg-primary/15 text-foreground'
+                                          : 'border-line-tint/10 bg-muted text-muted-foreground hover:text-foreground',
                                       )}
                                     >
-                                      <Icon className="h-3.5 w-3.5 text-[#FF5500]" />
+                                      <Icon className="h-3.5 w-3.5 text-primary" />
                                       <span>{m.label}</span>
                                     </button>
                                   );
                                 })}
                               </div>
 
-                              <div className="grid h-9 grid-cols-2 gap-1 rounded-xl border border-white/10 bg-[#18181C] p-1 sm:col-span-5">
+                              <div className="grid h-9 grid-cols-2 gap-1 rounded-xl border border-line-tint/10 bg-muted p-1 sm:col-span-5">
                                 <button
                                   type="button"
                                   disabled={isSubmitting}
@@ -1847,8 +1842,8 @@ export function MemberOnboardingModal({
                                   className={cn(
                                     'rounded-lg text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
                                     paymentStatus === PaymentStatus.PAID
-                                      ? 'bg-[#FF5500] text-white'
-                                      : 'text-zinc-400 hover:text-white',
+                                      ? 'bg-primary text-primary-foreground'
+                                      : 'text-muted-foreground hover:text-foreground',
                                   )}
                                 >
                                   Đã thu tiền
@@ -1866,8 +1861,8 @@ export function MemberOnboardingModal({
                                   className={cn(
                                     'rounded-lg text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
                                     paymentStatus === PaymentStatus.PENDING
-                                      ? 'bg-white/15 text-white'
-                                      : 'text-zinc-400 hover:text-white',
+                                      ? 'selection-active'
+                                      : 'text-muted-foreground hover:text-foreground',
                                   )}
                                 >
                                   Thu sau
@@ -1888,17 +1883,17 @@ export function MemberOnboardingModal({
                               }
                               aria-label="Ghi chú thu ngân"
                               placeholder="Ghi chú biên lai (không bắt buộc)..."
-                              className="h-9 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-xs text-white placeholder-zinc-500 focus:border-[#FF5500] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                              className="h-9 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-xs text-foreground placeholder-subtle-foreground focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                             />
                           </div>
                         ) : (
-                          <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-white/[0.08] bg-[#16161B] p-6 text-center">
-                            <p className="text-xs font-semibold text-white">
+                          <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-line-tint/[0.08] bg-card p-6 text-center">
+                            <p className="text-xs font-semibold text-foreground">
                               {createdMemberCache
                                 ? `Hoàn tất hồ sơ ${createdMemberCache.memberCode} chưa gắn gói tập`
                                 : 'Chỉ tạo hồ sơ hội viên'}
                             </p>
-                            <p className="mt-1 max-w-sm text-xs text-zinc-400">
+                            <p className="mt-1 max-w-sm text-xs text-muted-foreground">
                               {createdMemberCache
                                 ? 'Hồ sơ hội viên đã được tạo. Bạn có thể đóng quy trình với trạng thái chưa có gói và đăng ký gói sau tại quầy thu ngân.'
                                 : 'Cấp tài khoản và mã hội viên trước. Lễ tân có thể gắn gói tập và thu tiền sau tại quầy thu ngân.'}
@@ -1910,7 +1905,7 @@ export function MemberOnboardingModal({
                   </div>
 
                   {/* Thanh điều hướng dưới cùng */}
-                  <div className="flex shrink-0 items-center justify-between border-t border-white/[0.07] pt-3.5">
+                  <div className="flex shrink-0 items-center justify-between border-t border-line-tint/[0.07] pt-3.5">
                     <div>
                       {activeStep > 1 ? (
                         <button
@@ -1920,7 +1915,7 @@ export function MemberOnboardingModal({
                             stopWebcam();
                             setActiveStep(activeStep === 3 ? 2 : 1);
                           }}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 px-3.5 text-xs font-semibold text-zinc-300 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line-tint/10 px-3.5 text-xs font-semibold text-secondary-foreground hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <ChevronLeft className="h-3.5 w-3.5" />
                           Quay lại
@@ -1930,7 +1925,7 @@ export function MemberOnboardingModal({
                           type="button"
                           disabled={isSubmitting}
                           onClick={handleClose}
-                          className="inline-flex h-9 items-center rounded-xl border border-white/10 px-3.5 text-xs font-semibold text-zinc-400 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex h-9 items-center rounded-xl border border-line-tint/10 px-3.5 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           Huỷ bỏ
                         </button>
@@ -1946,7 +1941,7 @@ export function MemberOnboardingModal({
                             event.preventDefault();
                             handleNextStep();
                           }}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#FF5500] px-4 text-xs font-semibold text-white hover:bg-[#E64D00] disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <span>Tiếp theo</span>
                           <ChevronRight className="h-3.5 w-3.5" />
@@ -1960,7 +1955,7 @@ export function MemberOnboardingModal({
                             (attachPlan &&
                               (plansLoading || Boolean(plansError)))
                           }
-                          className="inline-flex h-9 items-center gap-2 rounded-xl bg-[#FF5500] px-5 text-xs font-semibold text-white shadow-lg shadow-[#FF5500]/25 hover:bg-[#E64D00] disabled:opacity-50"
+                          className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-5 text-xs font-semibold text-primary-foreground shadow-lg shadow-[#FF5500]/25 hover:bg-primary-hover disabled:opacity-50"
                         >
                           <ShieldCheck className="h-4 w-4" />
                           <span className="tabular-nums">

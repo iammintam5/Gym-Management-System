@@ -1,4 +1,5 @@
 'use client';
+import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 
 import { MemberPtPackages } from '@/features/pt-packages/member-pt-packages';
 
@@ -27,7 +28,7 @@ import { ModalFrame } from '@/components/ui/modal-frame';
 import { TablePagination } from '@/components/shared/table-pagination';
 
 const buttonStyle =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm font-medium text-zinc-200 transition hover:border-[#FF5500] hover:text-white focus-visible:outline-2 focus-visible:outline-[#FF5500]';
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line-tint/10 px-4 py-2 text-sm font-medium text-secondary-foreground transition hover:border-primary hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary';
 const dateFormat = new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Ho_Chi_Minh',
   day: '2-digit',
@@ -93,11 +94,11 @@ function SubscriptionRow({
   const receivedAmount = collected(sub) + refundedAmount;
   const [registrationOpen, setRegistrationOpen] = useState(false);
   return (
-    <article className="border-b border-white/[0.08] py-5 last:border-b-0">
+    <article className="border-b border-line-tint/[0.08] py-5 last:border-b-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <h3
           className={cn(
-            'font-medium tracking-tight text-white',
+            'font-medium tracking-tight text-foreground',
             compact ? 'text-base' : 'text-lg',
           )}
         >
@@ -107,16 +108,16 @@ function SubscriptionRow({
           className={cn(
             'text-xs',
             sub.effectiveStatus === SubscriptionStatus.ACTIVE
-              ? 'text-emerald-400'
+              ? 'text-status-success'
               : sub.effectiveStatus === SubscriptionStatus.SUSPENDED
-                ? 'text-amber-300'
-                : 'text-zinc-400',
+                ? 'text-status-warning'
+                : 'text-muted-foreground',
           )}
         >
           {statusLabels[sub.effectiveStatus]}
         </span>
       </div>
-      <p className="mt-1 text-sm tabular-nums text-zinc-400">
+      <p className="mt-1 text-sm tabular-nums text-muted-foreground">
         {compact
           ? 'Bắt đầu ' + date(sub.startDate)
           : date(sub.startDate) + ' — ' + date(sub.endDate)}
@@ -125,7 +126,7 @@ function SubscriptionRow({
       {!compact && sub.quotas.length > 0 && (
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-xs tabular-nums">
-            <thead className="text-zinc-500">
+            <thead className="text-subtle-foreground">
               <tr>
                 <th className="py-2 font-normal">Dịch vụ</th>
                 <th className="px-2 py-2 text-right font-normal">
@@ -135,15 +136,15 @@ function SubscriptionRow({
                 <th className="py-2 text-right font-normal">Giữ chỗ</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06]">
+            <tbody className="divide-y divide-line-tint/[0.06]">
               {sub.quotas
                 .filter((quota) => quota.service !== 'PT')
                 .map((quota) => (
                   <tr key={quota.id}>
-                    <th className="py-3 font-normal text-zinc-300">
+                    <th className="py-3 font-normal text-secondary-foreground">
                       {quota.serviceName}
                     </th>
-                    <td className="px-2 py-3 text-right font-medium text-white">
+                    <td className="px-2 py-3 text-right font-medium text-foreground">
                       {quota.allocated === null
                         ? 'Không giới hạn'
                         : Math.max(
@@ -151,17 +152,17 @@ function SubscriptionRow({
                             quota.allocated - quota.used - quota.reserved,
                           )}
                     </td>
-                    <td className="px-2 py-3 text-right text-zinc-400">
+                    <td className="px-2 py-3 text-right text-muted-foreground">
                       {quota.used}
                     </td>
-                    <td className="py-3 text-right text-zinc-400">
+                    <td className="py-3 text-right text-muted-foreground">
                       {quota.reserved}
                     </td>
                   </tr>
                 ))}
             </tbody>
           </table>
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="mt-2 text-xs text-subtle-foreground">
             {sub.quotas
               .filter(
                 (quota) => quota.service !== 'PT' && quota.allocated !== null,
@@ -182,79 +183,87 @@ function SubscriptionRow({
           className="min-w-0 flex-1 text-sm"
           onToggle={(event) => setRegistrationOpen(event.currentTarget.open)}
         >
-          <summary className="w-fit cursor-pointer text-xs text-zinc-500 hover:text-zinc-200">
+          <summary className="w-fit cursor-pointer text-xs text-subtle-foreground hover:text-secondary-foreground">
             Thông tin đăng ký
           </summary>
-          <div className="mt-4 space-y-4 border-l border-white/10 pl-4">
+          <div className="mt-4 space-y-4 border-l border-line-tint/10 pl-4">
             <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
               <div>
-                <dt className="text-xs text-zinc-500">Giá đăng ký</dt>
-                <dd className="mt-1 text-zinc-200">
+                <dt className="text-xs text-subtle-foreground">Giá đăng ký</dt>
+                <dd className="mt-1 text-secondary-foreground">
                   {formatVnd(sub.agreedPrice)}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-zinc-500">Thanh toán</dt>
+                <dt className="text-xs text-subtle-foreground">Thanh toán</dt>
                 <dd className="mt-1">
                   <PaymentStatusBadge status={sub.paymentStatus} />
                 </dd>
               </div>
               {sub.payments && (
                 <div>
-                  <dt className="text-xs text-zinc-500">Đã thu</dt>
-                  <dd className="mt-1 tabular-nums text-zinc-200">
+                  <dt className="text-xs text-subtle-foreground">Đã thu</dt>
+                  <dd className="mt-1 tabular-nums text-secondary-foreground">
                     {formatVnd(receivedAmount)}
                   </dd>
                 </div>
               )}
               {refundedAmount > 0 && (
                 <div>
-                  <dt className="text-xs text-zinc-500">Đã hoàn</dt>
-                  <dd className="mt-1 tabular-nums text-zinc-200">
+                  <dt className="text-xs text-subtle-foreground">Đã hoàn</dt>
+                  <dd className="mt-1 tabular-nums text-secondary-foreground">
                     {formatVnd(refundedAmount)}
                   </dd>
                 </div>
               )}
               {due > 0 && (
                 <div>
-                  <dt className="text-xs text-zinc-500">Còn phải thu</dt>
-                  <dd className="mt-1 tabular-nums text-amber-300">
+                  <dt className="text-xs text-subtle-foreground">
+                    Còn phải thu
+                  </dt>
+                  <dd className="mt-1 tabular-nums text-status-warning">
                     {formatVnd(due)}
                   </dd>
                 </div>
               )}
               <div>
-                <dt className="text-xs text-zinc-500">Ngày đăng ký</dt>
-                <dd className="mt-1 text-zinc-200">
+                <dt className="text-xs text-subtle-foreground">Ngày đăng ký</dt>
+                <dd className="mt-1 text-secondary-foreground">
                   {date(sub.createdAt, true)}
                 </dd>
               </div>
               {compact && (
                 <div>
-                  <dt className="text-xs text-zinc-500">Hạn kết thúc</dt>
-                  <dd className="mt-1 text-zinc-200">{date(sub.endDate)}</dd>
+                  <dt className="text-xs text-subtle-foreground">
+                    Hạn kết thúc
+                  </dt>
+                  <dd className="mt-1 text-secondary-foreground">
+                    {date(sub.endDate)}
+                  </dd>
                 </div>
               )}
               {sub.activatedAt && (
                 <div>
-                  <dt className="text-xs text-zinc-500">Ngày kích hoạt</dt>
-                  <dd className="mt-1 text-zinc-200">
+                  <dt className="text-xs text-subtle-foreground">
+                    Ngày kích hoạt
+                  </dt>
+                  <dd className="mt-1 text-secondary-foreground">
                     {date(sub.activatedAt, true)}
                   </dd>
                 </div>
               )}
               {sub.cancelledAt && (
                 <div>
-                  <dt className="text-xs text-zinc-500">Ngày hủy</dt>
-                  <dd className="mt-1 text-zinc-200">
+                  <dt className="text-xs text-subtle-foreground">Ngày hủy</dt>
+                  <dd className="mt-1 text-secondary-foreground">
                     {date(sub.cancelledAt, true)}
                   </dd>
                 </div>
               )}
               {sub.cancelReason && (
                 <div className="sm:col-span-2">
-                  <dt className="text-xs text-zinc-500">Lý do hủy</dt>
-                  <dd className="mt-1 break-words text-zinc-200">
+                  <dt className="text-xs text-subtle-foreground">Lý do hủy</dt>
+                  <dd className="mt-1 break-words text-secondary-foreground">
                     {sub.cancelReason}
                   </dd>
                 </div>
@@ -262,7 +271,7 @@ function SubscriptionRow({
             </dl>
             {compact && sub.quotas.length > 0 && (
               <div>
-                <h4 className="text-xs font-medium text-zinc-300">
+                <h4 className="text-xs font-medium text-secondary-foreground">
                   Quyền lợi gói
                 </h4>
                 <dl className="mt-2 space-y-2 text-xs">
@@ -271,8 +280,10 @@ function SubscriptionRow({
                       key={quota.id}
                       className="flex flex-wrap justify-between gap-2"
                     >
-                      <dt className="text-zinc-400">{quota.serviceName}</dt>
-                      <dd className="text-zinc-200">
+                      <dt className="text-muted-foreground">
+                        {quota.serviceName}
+                      </dt>
+                      <dd className="text-secondary-foreground">
                         {quota.allocated === null
                           ? 'Không giới hạn'
                           : quota.allocated + ' buổi'}
@@ -296,21 +307,21 @@ function SubscriptionRow({
             <button
               type="button"
               onClick={onAdjustQuota}
-              className="text-xs text-zinc-400 hover:text-white"
+              className="text-xs text-muted-foreground hover:text-foreground"
             >
               Điều chỉnh số buổi
             </button>
           )}
         {due > 0 && (
           <Link
-            className="text-sm text-amber-300 hover:underline"
+            className="text-sm text-status-warning hover:underline"
             href={'/dashboard/staff/pos?memberId=' + memberId}
           >
             Thu {formatVnd(due)}
           </Link>
         )}
         {sub.paymentStatus === PaymentStatus.REFUNDED && (
-          <span className="text-xs text-zinc-400">Đã hoàn tiền</span>
+          <span className="text-xs text-muted-foreground">Đã hoàn tiền</span>
         )}
       </div>
     </article>
@@ -494,7 +505,7 @@ export function MemberProfile({
           {!embedded && (
             <Link
               href="/dashboard/staff/members"
-              className="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-white"
+              className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-4 w-4" />
               Hội viên
@@ -516,13 +527,11 @@ export function MemberProfile({
         </div>
       )}
       {loading ? (
-        <p role="status" className="py-16 text-center text-zinc-400">
-          Đang tải hồ sơ hội viên…
-        </p>
+        <LoadingSkeleton variant="detail" />
       ) : error ? (
         <div
           role="alert"
-          className="rounded-xl border border-red-500/25 p-5 text-red-300"
+          className="rounded-xl border border-red-500/25 p-5 text-status-danger"
         >
           <p>{error}</p>
           <button
@@ -555,7 +564,7 @@ export function MemberProfile({
                     className="h-14 w-14 shrink-0 rounded-xl object-cover"
                   />
                 ) : (
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white/5 text-lg font-medium text-zinc-300">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-foreground/5 text-lg font-medium text-secondary-foreground">
                     {member.fullName
                       .trim()
                       .split(/\s+/)
@@ -565,15 +574,15 @@ export function MemberProfile({
                   </div>
                 )}
                 <div>
-                  <h1 className="text-2xl font-semibold text-white">
+                  <h1 className="text-2xl font-semibold text-foreground">
                     {member.fullName}
                   </h1>
-                  <p className="mt-1 font-mono text-sm text-zinc-400">
+                  <p className="mt-1 font-mono text-sm text-muted-foreground">
                     {member.memberCode}
                     {member.phone ? ' · ' + member.phone : ''}
                   </p>
                   {!member.isActive && (
-                    <p className="mt-1 text-xs text-red-400">
+                    <p className="mt-1 text-xs text-status-danger">
                       Tài khoản đã khóa
                     </p>
                   )}
@@ -605,7 +614,7 @@ export function MemberProfile({
                       }}
                       className={cn(
                         buttonStyle,
-                        'border-[#FF5500] bg-[#FF5500] text-white hover:bg-[#e64d00]',
+                        'border-primary bg-primary text-primary-foreground hover:bg-primary-hover',
                       )}
                     >
                       {renewalSource ? 'Gia hạn' : 'Đăng ký gói'}
@@ -616,30 +625,30 @@ export function MemberProfile({
             </header>
             <details
               className={cn(
-                'border-b border-white/10 pb-4 text-sm',
+                'border-b border-line-tint/10 pb-4 text-sm',
                 embedded &&
                   'max-h-[35dvh] shrink-0 overflow-y-auto px-5 sm:px-6',
               )}
             >
-              <summary className="w-fit cursor-pointer text-zinc-500 hover:text-zinc-200">
+              <summary className="w-fit cursor-pointer text-subtle-foreground hover:text-secondary-foreground">
                 Thông tin cá nhân
               </summary>
               <dl className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs text-zinc-500">Email</dt>
-                  <dd className="mt-1 break-all text-zinc-200">
+                  <dt className="text-xs text-subtle-foreground">Email</dt>
+                  <dd className="mt-1 break-all text-secondary-foreground">
                     {member.email}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-zinc-500">Ngày sinh</dt>
-                  <dd className="mt-1 text-zinc-200">
+                  <dt className="text-xs text-subtle-foreground">Ngày sinh</dt>
+                  <dd className="mt-1 text-secondary-foreground">
                     {date(member.dateOfBirth)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-zinc-500">Giới tính</dt>
-                  <dd className="mt-1 text-zinc-200">
+                  <dt className="text-xs text-subtle-foreground">Giới tính</dt>
+                  <dd className="mt-1 text-secondary-foreground">
                     {(
                       { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' } as Record<
                         string,
@@ -649,8 +658,10 @@ export function MemberProfile({
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-zinc-500">Ngày tham gia</dt>
-                  <dd className="mt-1 text-zinc-200">
+                  <dt className="text-xs text-subtle-foreground">
+                    Ngày tham gia
+                  </dt>
+                  <dd className="mt-1 text-secondary-foreground">
                     {date(member.createdAt)}
                   </dd>
                 </div>
@@ -659,7 +670,7 @@ export function MemberProfile({
             <nav
               aria-label="Thông tin hội viên"
               className={cn(
-                'flex gap-6 overflow-x-auto border-b border-white/10',
+                'flex gap-6 overflow-x-auto border-b border-line-tint/10',
                 embedded && 'shrink-0 px-5 pt-4 sm:px-6',
               )}
             >
@@ -677,8 +688,8 @@ export function MemberProfile({
                   className={cn(
                     'whitespace-nowrap border-b-2 px-1 pb-3 text-sm font-medium',
                     tab === item.key
-                      ? 'border-[#FF5500] text-white'
-                      : 'border-transparent text-zinc-400 hover:text-white',
+                      ? 'border-primary text-foreground'
+                      : 'border-transparent text-muted-foreground hover:text-foreground',
                   )}
                 >
                   {item.label}
@@ -692,7 +703,7 @@ export function MemberProfile({
             >
               {outstanding > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/5 px-5 py-4">
-                  <p className="text-sm text-amber-200">
+                  <p className="text-sm text-status-warning">
                     Còn phải thu{' '}
                     <strong className="ml-2">{formatVnd(outstanding)}</strong>
                   </p>
@@ -707,7 +718,7 @@ export function MemberProfile({
               {tab === 'overview' && (
                 <div>
                   <section aria-label="Gói hiện tại">
-                    <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+                    <h2 className="text-xs font-medium uppercase tracking-wider text-subtle-foreground">
                       Hiện tại
                     </h2>
                     {current.length ? (
@@ -724,7 +735,7 @@ export function MemberProfile({
                         />
                       ))
                     ) : (
-                      <p className="py-6 text-sm text-zinc-400">
+                      <p className="py-6 text-sm text-muted-foreground">
                         Chưa có gói đang sử dụng.
                       </p>
                     )}
@@ -736,7 +747,7 @@ export function MemberProfile({
                       aria-label="Gói sắp tới"
                       className="mt-6 focus:outline-none"
                     >
-                      <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+                      <h2 className="text-xs font-medium uppercase tracking-wider text-subtle-foreground">
                         Sắp tới
                       </h2>
                       {upcoming.map((sub) => (
@@ -755,8 +766,8 @@ export function MemberProfile({
                     </section>
                   )}
                   {history.length > 0 && (
-                    <details className="mt-6 border-t border-white/10 pt-5">
-                      <summary className="w-fit cursor-pointer text-sm text-zinc-400 hover:text-white">
+                    <details className="mt-6 border-t border-line-tint/10 pt-5">
+                      <summary className="w-fit cursor-pointer text-sm text-muted-foreground hover:text-foreground">
                         Lịch sử gói ({history.length})
                       </summary>
                       {history.map((sub) => (
@@ -783,7 +794,7 @@ export function MemberProfile({
               {tab === 'payments' && (
                 <section className="min-w-0">
                   <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-lg font-semibold text-white">
+                    <h2 className="text-lg font-semibold text-foreground">
                       Lịch sử thanh toán
                     </h2>
                     <Link
@@ -794,14 +805,9 @@ export function MemberProfile({
                     </Link>
                   </div>
                   {paymentLoading ? (
-                    <p
-                      role="status"
-                      className="py-10 text-center text-zinc-400"
-                    >
-                      Đang tải thanh toán…
-                    </p>
+                    <LoadingSkeleton variant="list" />
                   ) : paymentError ? (
-                    <div role="alert" className="py-5 text-red-300">
+                    <div role="alert" className="py-5 text-status-danger">
                       <p>{paymentError}</p>
                       <button
                         type="button"
@@ -815,29 +821,32 @@ export function MemberProfile({
                     paymentData && (
                       <>
                         {receiptError && (
-                          <p role="alert" className="mb-4 text-sm text-red-300">
+                          <p
+                            role="alert"
+                            className="mb-4 text-sm text-status-danger"
+                          >
                             {receiptError}
                           </p>
                         )}
                         <ul
                           aria-label="Giao dịch thanh toán"
-                          className="divide-y divide-white/10"
+                          className="divide-y divide-line-tint/10"
                         >
                           {paymentData.data.map((payment) => (
                             <li key={payment.id} className="py-4 first:pt-0">
                               <details>
-                                <summary className="cursor-pointer list-none rounded-lg focus-visible:outline-2 focus-visible:outline-[#FF5500]">
+                                <summary className="cursor-pointer list-none rounded-lg focus-visible:outline-2 focus-visible:outline-primary">
                                   <div className="flex items-baseline justify-between gap-3">
-                                    <span className="min-w-0 break-words text-sm font-medium text-zinc-200">
+                                    <span className="min-w-0 break-words text-sm font-medium text-secondary-foreground">
                                       {payment.subscription?.planName ??
                                         'Gói tập'}
                                     </span>
-                                    <span className="shrink-0 text-base font-medium tabular-nums text-white">
+                                    <span className="shrink-0 text-base font-medium tabular-nums text-foreground">
                                       {formatVnd(payment.amount)}
                                     </span>
                                   </div>
                                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                    <span className="text-zinc-500">
+                                    <span className="text-subtle-foreground">
                                       {date(
                                         payment.confirmedAt ??
                                           payment.createdAt,
@@ -857,7 +866,7 @@ export function MemberProfile({
                                     />
                                   </div>
                                 </summary>
-                                <div className="mt-4 space-y-2 border-l border-white/10 pl-3 text-xs text-zinc-400">
+                                <div className="mt-4 space-y-2 border-l border-line-tint/10 pl-3 text-xs text-muted-foreground">
                                   <p className="break-all font-mono">
                                     {formatReceiptNumber(
                                       payment.id,
@@ -885,7 +894,7 @@ export function MemberProfile({
                                       onClick={() =>
                                         void openReceipt(payment.id)
                                       }
-                                      className="min-h-9 text-sm text-zinc-200 underline underline-offset-4 disabled:opacity-50"
+                                      className="min-h-9 text-sm text-secondary-foreground underline underline-offset-4 disabled:opacity-50"
                                     >
                                       {receiptLoading === payment.id
                                         ? 'Đang tải…'
@@ -898,7 +907,7 @@ export function MemberProfile({
                           ))}
                         </ul>
                         {paymentData.data.length === 0 && (
-                          <p className="py-10 text-center text-sm text-zinc-400">
+                          <p className="py-10 text-center text-sm text-muted-foreground">
                             Chưa có giao dịch thanh toán.
                           </p>
                         )}
@@ -915,7 +924,7 @@ export function MemberProfile({
               )}
             </div>
             {embedded && (
-              <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#101012] px-5 py-4 sm:px-6">
+              <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line-tint/10 bg-input-surface px-5 py-4 sm:px-6">
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href={memberAction('edit')}
@@ -933,10 +942,10 @@ export function MemberProfile({
 
                   {(current.length > 0 || upcoming.length > 0) && (
                     <details className="group relative">
-                      <summary className="cursor-pointer list-none rounded-xl px-3 py-2 text-sm text-zinc-400 hover:bg-white/5 hover:text-white">
+                      <summary className="cursor-pointer list-none rounded-xl px-3 py-2 text-sm text-muted-foreground hover:bg-foreground/5 hover:text-foreground">
                         Thao tác khác
                       </summary>
-                      <div className="absolute bottom-full left-0 z-20 mb-2 min-w-52 rounded-xl border border-white/10 bg-[#1a1a1e] p-1 shadow-xl">
+                      <div className="absolute bottom-full left-0 z-20 mb-2 min-w-52 rounded-xl border border-line-tint/10 bg-muted p-1 shadow-xl">
                         {current[0]?.effectiveStatus ===
                           SubscriptionStatus.ACTIVE &&
                           current[0].paymentStatus === PaymentStatus.PAID && (
@@ -947,7 +956,7 @@ export function MemberProfile({
                                 '&memberCode=' +
                                 encodeURIComponent(member.memberCode)
                               }
-                              className="block rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/5"
+                              className="block rounded-lg px-3 py-2 text-sm text-secondary-foreground hover:bg-foreground/5"
                             >
                               Bảo lưu gói
                             </Link>
@@ -958,7 +967,7 @@ export function MemberProfile({
                             onClick={() =>
                               onCancel(member, current[0] ?? upcoming[0]!)
                             }
-                            className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-300 hover:bg-white/5"
+                            className="block w-full rounded-lg px-3 py-2 text-left text-sm text-status-danger hover:bg-foreground/5"
                           >
                             Hủy{' '}
                             {current[0]?.plan.name ?? upcoming[0]?.plan.name}
@@ -973,7 +982,7 @@ export function MemberProfile({
                     href={'/dashboard/staff/pos?memberId=' + memberId}
                     className={cn(
                       buttonStyle,
-                      'border-[#FF5500] bg-[#FF5500] text-white',
+                      'border-primary bg-primary text-primary-foreground',
                     )}
                   >
                     Thu {formatVnd(outstanding)}
@@ -1004,7 +1013,7 @@ export function MemberProfile({
                       }}
                       className={cn(
                         buttonStyle,
-                        'border-[#FF5500] bg-[#FF5500] text-white hover:bg-[#e64d00]',
+                        'border-primary bg-primary text-primary-foreground hover:bg-primary-hover',
                       )}
                     >
                       {renewalSource ? 'Gia hạn' : 'Đăng ký gói'}
@@ -1021,59 +1030,59 @@ export function MemberProfile({
           onClose={() => setReceipt(null)}
           labelledBy="profile-receipt-title"
         >
-          <div className="rounded-2xl border border-white/10 bg-[#141418] p-6">
+          <div className="rounded-2xl border border-line-tint/10 bg-surface p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2
                   id="profile-receipt-title"
-                  className="text-lg font-semibold text-white"
+                  className="text-lg font-semibold text-foreground"
                 >
                   Biên lai thanh toán
                 </h2>
-                <p className="mt-1 break-all font-mono text-xs text-zinc-500">
+                <p className="mt-1 break-all font-mono text-xs text-subtle-foreground">
                   {receipt.receiptNumber}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setReceipt(null)}
-                className="min-h-9 px-2 text-sm text-zinc-400 hover:text-white"
+                className="min-h-9 px-2 text-sm text-muted-foreground hover:text-foreground"
               >
                 Đóng
               </button>
             </div>
-            <p className="my-6 text-3xl font-semibold tabular-nums text-white">
+            <p className="my-6 text-3xl font-semibold tabular-nums text-foreground">
               {formatVnd(receipt.amount)}
             </p>
             <dl className="grid gap-4 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-zinc-500">Hội viên</dt>
-                <dd className="mt-1 text-zinc-200">
+                <dt className="text-subtle-foreground">Hội viên</dt>
+                <dd className="mt-1 text-secondary-foreground">
                   {receipt.member.fullName}
                 </dd>
               </div>
               <div>
-                <dt className="text-zinc-500">Gói tập</dt>
-                <dd className="mt-1 text-zinc-200">
+                <dt className="text-subtle-foreground">Gói tập</dt>
+                <dd className="mt-1 text-secondary-foreground">
                   {receipt.ptPurchase?.packageName ??
                     receipt.subscription.planName}
                 </dd>
               </div>
               <div>
-                <dt className="text-zinc-500">Thời điểm thu</dt>
-                <dd className="mt-1 text-zinc-200">
+                <dt className="text-subtle-foreground">Thời điểm thu</dt>
+                <dd className="mt-1 text-secondary-foreground">
                   {date(receipt.confirmedAt, true)}
                 </dd>
               </div>
               <div>
-                <dt className="text-zinc-500">Người thu</dt>
-                <dd className="mt-1 text-zinc-200">
+                <dt className="text-subtle-foreground">Người thu</dt>
+                <dd className="mt-1 text-secondary-foreground">
                   {receipt.cashier.fullName}
                 </dd>
               </div>
               <div>
-                <dt className="text-zinc-500">Phương thức</dt>
-                <dd className="mt-1 text-zinc-200">
+                <dt className="text-subtle-foreground">Phương thức</dt>
+                <dd className="mt-1 text-secondary-foreground">
                   {(
                     {
                       CASH: 'Tiền mặt',
@@ -1084,10 +1093,10 @@ export function MemberProfile({
                 </dd>
               </div>
               <div>
-                <dt className="text-zinc-500">
+                <dt className="text-subtle-foreground">
                   {receipt.ptPurchase ? 'Buổi PT' : 'Thời hạn gói'}
                 </dt>
-                <dd className="mt-1 text-zinc-200">
+                <dd className="mt-1 text-secondary-foreground">
                   {receipt.ptPurchase
                     ? receipt.ptPurchase.sessionCount +
                       ' buổi · ' +
@@ -1100,8 +1109,8 @@ export function MemberProfile({
               </div>
               {receipt.note && (
                 <div className="sm:col-span-2">
-                  <dt className="text-zinc-500">Ghi chú</dt>
-                  <dd className="mt-1 break-words text-zinc-200">
+                  <dt className="text-subtle-foreground">Ghi chú</dt>
+                  <dd className="mt-1 break-words text-secondary-foreground">
                     {receipt.note}
                   </dd>
                 </div>

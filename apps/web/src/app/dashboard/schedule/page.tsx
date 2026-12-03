@@ -1,4 +1,5 @@
 'use client';
+import { LoadingSkeleton } from '@/components/shared/loading-skeleton';
 import { DateField } from '@/components/shared/date-field';
 import { useToast } from '@/components/ui/toast';
 import { MemberCombobox } from '@/components/shared/member-combobox';
@@ -929,10 +930,10 @@ export default function ClassSchedulePage() {
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold uppercase tracking-tight text-white">
+          <h1 className="font-display text-2xl font-bold uppercase tracking-tight text-foreground">
             Lịch lớp nhóm
           </h1>
-          <p className="mt-1 text-[13px] text-zinc-400">
+          <p className="mt-1 text-[13px] text-muted-foreground">
             Thời khóa biểu lớp tập nhóm theo tuần, phân công huấn luyện viên và
             quản lý sĩ số từng ca.
           </p>
@@ -947,9 +948,9 @@ export default function ClassSchedulePage() {
                 setEditingClassId(null);
                 setClassTypesModalOpen(true);
               }}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-[#141418] px-3.5 text-[13px] font-semibold text-zinc-200 transition-colors hover:border-white/[0.16] hover:text-white"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line-tint/[0.08] bg-surface px-3.5 text-[13px] font-semibold text-secondary-foreground transition-colors hover:border-line-tint/[0.16] hover:text-foreground"
             >
-              <Settings2 className="h-4 w-4 text-zinc-400" />
+              <Settings2 className="h-4 w-4 text-muted-foreground" />
               Danh mục bộ môn
             </button>
           )}
@@ -957,7 +958,7 @@ export default function ClassSchedulePage() {
             <button
               type="button"
               onClick={() => openCreateSessionModal()}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white transition-all hover:bg-[#E64D00] active:scale-[0.98]"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground transition-all hover:bg-primary-hover active:scale-[0.98]"
             >
               <Plus className="h-4 w-4 stroke-[2.2]" />
               Thêm ca học
@@ -967,25 +968,25 @@ export default function ClassSchedulePage() {
       </div>
 
       {/* Clean Toolbar: Week Switcher + Filters */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-white/[0.06] bg-[#141418] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-line-tint/[0.06] bg-surface p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center rounded-xl border border-white/[0.06] bg-[#0E0E11] p-1">
+          <div className="inline-flex items-center rounded-xl border border-line-tint/[0.06] bg-input-surface p-1">
             <button
               type="button"
               onClick={() => setWeekOffset((w) => w - 1)}
-              className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[13px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-white"
+              className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
             >
               <ChevronLeft className="h-4 w-4" />
               Tuần trước
             </button>
-            <span className="inline-flex items-center gap-1.5 px-3 text-[13px] font-semibold tabular-nums text-white">
-              <Calendar className="h-3.5 w-3.5 text-[#FF5500]" />
+            <span className="inline-flex items-center gap-1.5 px-3 text-[13px] font-semibold tabular-nums text-foreground">
+              <Calendar className="h-3.5 w-3.5 text-primary" />
               {firstDay} – {lastDay}
             </span>
             <button
               type="button"
               onClick={() => setWeekOffset((w) => w + 1)}
-              className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[13px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-white"
+              className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
             >
               Tuần sau
               <ChevronRight className="h-4 w-4" />
@@ -996,7 +997,7 @@ export default function ClassSchedulePage() {
             <button
               type="button"
               onClick={() => setWeekOffset(0)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#FF5500]/30 bg-[#FF5500]/10 px-3 text-[12px] font-semibold text-[#FF5500] transition-colors hover:bg-[#FF5500]/20"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3 text-[12px] font-semibold text-primary transition-colors hover:bg-primary/20"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Tuần này
@@ -1009,44 +1010,50 @@ export default function ClassSchedulePage() {
             <select
               value={selectedClassIdFilter}
               onChange={(e) => setSelectedClassIdFilter(e.target.value)}
-              className="h-9 appearance-none rounded-xl border border-white/[0.06] bg-[#18181C] pl-3.5 pr-9 text-[13px] font-medium text-zinc-200 transition-colors hover:border-white/[0.12] focus:border-[#FF5500] focus:outline-none"
+              className="h-9 appearance-none rounded-xl border border-line-tint/[0.06] bg-muted pl-3.5 pr-9 text-[13px] font-medium text-secondary-foreground transition-colors hover:border-line-tint/[0.12] focus:border-primary focus:outline-none"
             >
-              <option value="ALL" className="bg-[#141418] text-zinc-200">
+              <option
+                value="ALL"
+                className="bg-surface text-secondary-foreground"
+              >
                 Bộ môn: Tất cả
               </option>
               {classTemplates.map((cls) => (
                 <option
                   key={cls.id}
                   value={cls.id}
-                  className="bg-[#141418] text-zinc-200"
+                  className="bg-surface text-secondary-foreground"
                 >
                   {cls.name}
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle-foreground" />
           </div>
 
           <div className="relative">
             <select
               value={selectedCoachFilter}
               onChange={(e) => setSelectedCoachFilter(e.target.value)}
-              className="h-9 appearance-none rounded-xl border border-white/[0.06] bg-[#18181C] pl-3.5 pr-9 text-[13px] font-medium text-zinc-200 transition-colors hover:border-white/[0.12] focus:border-[#FF5500] focus:outline-none"
+              className="h-9 appearance-none rounded-xl border border-line-tint/[0.06] bg-muted pl-3.5 pr-9 text-[13px] font-medium text-secondary-foreground transition-colors hover:border-line-tint/[0.12] focus:border-primary focus:outline-none"
             >
-              <option value="ALL" className="bg-[#141418] text-zinc-200">
+              <option
+                value="ALL"
+                className="bg-surface text-secondary-foreground"
+              >
                 Huấn luyện viên: Tất cả
               </option>
               {trainerOptions.map((t) => (
                 <option
                   key={t.id}
                   value={t.id}
-                  className="bg-[#141418] text-zinc-200"
+                  className="bg-surface text-secondary-foreground"
                 >
                   {t.fullName}
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle-foreground" />
           </div>
 
           {hasActiveFilter && (
@@ -1056,7 +1063,7 @@ export default function ClassSchedulePage() {
                 setSelectedClassIdFilter('ALL');
                 setSelectedCoachFilter('ALL');
               }}
-              className="inline-flex h-9 items-center gap-1 rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[12px] font-medium text-zinc-300 transition-colors hover:border-white/[0.16] hover:text-white"
+              className="inline-flex h-9 items-center gap-1 rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[12px] font-medium text-secondary-foreground transition-colors hover:border-line-tint/[0.16] hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" />
               Xoá lọc
@@ -1082,14 +1089,14 @@ export default function ClassSchedulePage() {
                 className={cn(
                   'flex items-center justify-between rounded-xl border px-3.5 py-2.5',
                   col.isToday
-                    ? 'border-[#FF5500]/50 bg-[#FF5500]/[0.08]'
-                    : 'border-white/[0.06] bg-[#141418]',
+                    ? 'border-primary/50 bg-primary/[0.08]'
+                    : 'border-line-tint/[0.06] bg-surface',
                 )}
               >
                 <span
                   className={cn(
                     'text-[13px] font-bold',
-                    col.isToday ? 'text-[#FF5500]' : 'text-white',
+                    col.isToday ? 'text-primary' : 'text-foreground',
                   )}
                 >
                   {col.day}
@@ -1097,7 +1104,7 @@ export default function ClassSchedulePage() {
                 <span
                   className={cn(
                     'text-[12px] font-medium tabular-nums',
-                    col.isToday ? 'text-[#FF5500]' : 'text-zinc-400',
+                    col.isToday ? 'text-primary' : 'text-muted-foreground',
                   )}
                 >
                   {col.date}
@@ -1124,30 +1131,30 @@ export default function ClassSchedulePage() {
                         }
                       }}
                       className={cn(
-                        'group cursor-pointer rounded-2xl border border-white/[0.06] bg-[#141418] p-3.5 transition-all hover:border-[#FF5500]/50',
+                        'group cursor-pointer rounded-2xl border border-line-tint/[0.06] bg-surface p-3.5 transition-all hover:border-primary/50',
                         session.isPast && 'opacity-60 hover:opacity-100',
                       )}
                     >
-                      <div className="inline-flex items-center gap-1.5 rounded-md bg-white/[0.05] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-zinc-300">
-                        <Clock className="h-3 w-3 text-[#FF5500]" />
+                      <div className="inline-flex items-center gap-1.5 rounded-md bg-foreground/[0.05] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-secondary-foreground">
+                        <Clock className="h-3 w-3 text-primary" />
                         {session.timeRange}
                       </div>
 
-                      <h3 className="mt-2.5 text-[14px] font-bold leading-snug text-white transition-colors group-hover:text-[#FF5500]">
+                      <h3 className="mt-2.5 text-[14px] font-bold leading-snug text-foreground transition-colors group-hover:text-primary">
                         {session.title}
                       </h3>
 
-                      <p className="mt-1 truncate text-[12px] text-zinc-400">
+                      <p className="mt-1 truncate text-[12px] text-muted-foreground">
                         HLV: {session.coach}
                       </p>
 
-                      <div className="mt-3 flex items-center justify-between border-t border-white/[0.05] pt-2.5 text-[12px] tabular-nums">
-                        <span className="inline-flex items-center gap-1 font-medium text-zinc-400">
+                      <div className="mt-3 flex items-center justify-between border-t border-line-tint/[0.05] pt-2.5 text-[12px] tabular-nums">
+                        <span className="inline-flex items-center gap-1 font-medium text-muted-foreground">
                           <Users className="h-3.5 w-3.5" />
                           {session.bookedCount}/{session.capacity}
                         </span>
                         {isFull && (
-                          <span className="text-[11px] font-semibold text-[#FF5500]">
+                          <span className="text-[11px] font-semibold text-primary">
                             Đầy chỗ
                           </span>
                         )}
@@ -1184,10 +1191,10 @@ export default function ClassSchedulePage() {
                       }
                     }}
                     className={cn(
-                      'flex min-h-[120px] items-center justify-center rounded-2xl border border-dashed border-white/[0.06] bg-[#141418]/30 p-4 text-center text-[12px] text-zinc-500',
+                      'flex min-h-[120px] items-center justify-center rounded-2xl border border-dashed border-line-tint/[0.06] bg-surface/30 p-4 text-center text-[12px] text-subtle-foreground',
                       canManageSchedule &&
                         col.isoDate >= todayIso &&
-                        'cursor-pointer transition-colors hover:border-white/[0.14] hover:text-zinc-300',
+                        'cursor-pointer transition-colors hover:border-line-tint/[0.14] hover:text-secondary-foreground',
                     )}
                   >
                     Trống lịch
@@ -1225,15 +1232,15 @@ export default function ClassSchedulePage() {
       >
         <div className="mt-4 space-y-4">
           {editingScheduleId && canManageSchedule && (
-            <div className="grid grid-cols-2 rounded-xl border border-white/[0.06] bg-[#0E0E11] p-1">
+            <div className="grid grid-cols-2 rounded-xl border border-line-tint/[0.06] bg-input-surface p-1">
               <button
                 type="button"
                 onClick={() => setModalTab('FORM')}
                 className={cn(
                   'h-8 rounded-lg text-[12px] font-semibold transition-colors',
                   modalTab === 'FORM'
-                    ? 'bg-[#FF5500] text-white'
-                    : 'text-zinc-400 hover:text-white',
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 Thông tin ca học
@@ -1244,8 +1251,8 @@ export default function ClassSchedulePage() {
                 className={cn(
                   'h-8 rounded-lg text-[12px] font-semibold transition-colors',
                   modalTab === 'ROSTER'
-                    ? 'bg-[#FF5500] text-white'
-                    : 'text-zinc-400 hover:text-white',
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 Danh sách học viên
@@ -1254,8 +1261,8 @@ export default function ClassSchedulePage() {
           )}
 
           {modalError && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-[13px] text-red-300">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-[13px] text-status-danger">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-status-danger" />
               <span>{modalError}</span>
             </div>
           )}
@@ -1264,7 +1271,7 @@ export default function ClassSchedulePage() {
           {(!editingScheduleId || modalTab === 'FORM') && canManageSchedule && (
             <div className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-zinc-300">
+                <label className="mb-1.5 block text-[13px] font-medium text-secondary-foreground">
                   Bộ môn lớp nhóm
                 </label>
                 <div className="relative">
@@ -1275,7 +1282,7 @@ export default function ClassSchedulePage() {
                       setFormClassId(e.target.value);
                       setFormTrainerId('');
                     }}
-                    className="h-10 w-full appearance-none rounded-xl border border-white/[0.08] bg-[#18181C] pl-3.5 pr-9 text-[13px] text-white transition-colors focus:border-[#FF5500] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                    className="h-10 w-full appearance-none rounded-xl border border-line-tint/[0.08] bg-muted pl-3.5 pr-9 text-[13px] text-foreground transition-colors focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {classTemplates
                       .filter((c) => c.isActive || c.id === formClassId)
@@ -1283,25 +1290,25 @@ export default function ClassSchedulePage() {
                         <option
                           key={cls.id}
                           value={cls.id}
-                          className="bg-[#141418] text-white"
+                          className="bg-surface text-foreground"
                         >
                           {cls.name}
                         </option>
                       ))}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle-foreground" />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-zinc-300">
+                <label className="mb-1.5 block text-[13px] font-medium text-secondary-foreground">
                   Huấn luyện viên
                 </label>
                 <div className="relative">
                   <select
                     value={formTrainerId}
                     onChange={(e) => setFormTrainerId(e.target.value)}
-                    className="h-10 w-full appearance-none rounded-xl border border-white/[0.08] bg-[#18181C] pl-3.5 pr-9 text-[13px] text-white transition-colors focus:border-[#FF5500] focus:outline-none"
+                    className="h-10 w-full appearance-none rounded-xl border border-line-tint/[0.08] bg-muted pl-3.5 pr-9 text-[13px] text-foreground transition-colors focus:border-primary focus:outline-none"
                   >
                     {historicalTrainer && (
                       <option value={historicalTrainer.id} disabled>
@@ -1310,7 +1317,10 @@ export default function ClassSchedulePage() {
                     )}
                     <option value="">Chọn HLV phụ trách bộ môn</option>
                     {modalTrainerOptions.length === 0 ? (
-                      <option value="" className="bg-[#141418] text-zinc-400">
+                      <option
+                        value=""
+                        className="bg-surface text-muted-foreground"
+                      >
                         Chưa có HLV được phân bộ môn này
                       </option>
                     ) : (
@@ -1318,7 +1328,7 @@ export default function ClassSchedulePage() {
                         <option
                           key={t.id}
                           value={t.id}
-                          className="bg-[#141418] text-white"
+                          className="bg-surface text-foreground"
                         >
                           {t.specialties.length > 0
                             ? `${t.fullName} — ${t.specialties.join(', ')}`
@@ -1327,39 +1337,39 @@ export default function ClassSchedulePage() {
                       ))
                     )}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle-foreground" />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium text-zinc-300">
+                  <label className="mb-1.5 block text-[13px] font-medium text-secondary-foreground">
                     Ngày học
                   </label>
                   <DateField
                     min={editingScheduleId ? undefined : todayIso}
                     value={formDate}
                     onChange={(e) => setFormDate(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3.5 text-[13px] tabular-nums text-white transition-colors focus:border-[#FF5500] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3.5 text-[13px] tabular-nums text-foreground transition-colors focus:border-primary focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium text-zinc-300">
+                  <label className="mb-1.5 block text-[13px] font-medium text-secondary-foreground">
                     Giờ bắt đầu
                   </label>
                   <input
                     type="time"
                     value={formStartTime}
                     onChange={(e) => setFormStartTime(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3.5 text-[13px] tabular-nums text-white transition-colors focus:border-[#FF5500] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3.5 text-[13px] tabular-nums text-foreground transition-colors focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium text-zinc-300">
+                  <label className="mb-1.5 block text-[13px] font-medium text-secondary-foreground">
                     Thời lượng phút
                   </label>
                   <input
@@ -1369,12 +1379,12 @@ export default function ClassSchedulePage() {
                     step={15}
                     value={formDurationMinutes}
                     onChange={(e) => setFormDurationMinutes(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3.5 text-[13px] tabular-nums text-white transition-colors focus:border-[#FF5500] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3.5 text-[13px] tabular-nums text-foreground transition-colors focus:border-primary focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium text-zinc-300">
+                  <label className="mb-1.5 block text-[13px] font-medium text-secondary-foreground">
                     Sức chứa tối đa
                   </label>
                   <input
@@ -1383,21 +1393,21 @@ export default function ClassSchedulePage() {
                     max={100}
                     value={formCapacity}
                     onChange={(e) => setFormCapacity(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3.5 text-[13px] tabular-nums text-white transition-colors focus:border-[#FF5500] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3.5 text-[13px] tabular-nums text-foreground transition-colors focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#18181C] px-3.5 py-2 text-[12px] text-zinc-400">
+              <div className="flex items-center justify-between rounded-xl border border-line-tint/[0.06] bg-muted px-3.5 py-2 text-[12px] text-muted-foreground">
                 <span className="capitalize">{selectedDateDisplay}</span>
-                <span className="font-semibold tabular-nums text-white">
+                <span className="font-semibold tabular-nums text-foreground">
                   {formStartTime} – {previewEndTimeHm}
                 </span>
               </div>
 
               {editingScheduleId && confirmCancelSchedule && (
                 <div className="space-y-2.5 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5">
-                  <p className="text-[12px] font-semibold text-red-300">
+                  <p className="text-[12px] font-semibold text-status-danger">
                     Xác nhận huỷ ca học này và hoàn lại lượt đặt chỗ cho hội
                     viên?
                   </p>
@@ -1409,14 +1419,14 @@ export default function ClassSchedulePage() {
                       setCancelReason(e.target.value);
                     }}
                     placeholder="Lý do huỷ ca học..."
-                    className="h-9 w-full rounded-lg border border-red-500/30 bg-[#141418] px-3 text-[12px] text-white placeholder:text-zinc-500 focus:border-red-400 focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-red-500/30 bg-surface px-3 text-[12px] text-foreground placeholder:text-subtle-foreground focus:border-red-400 focus:outline-none"
                   />
                   <div className="flex items-center justify-end gap-2">
                     <button
                       type="button"
                       disabled={isSubmittingSchedule}
                       onClick={() => setConfirmCancelSchedule(false)}
-                      className="h-8 rounded-lg border border-white/10 bg-[#18181C] px-3 text-[12px] font-medium text-zinc-300 hover:text-white"
+                      className="h-8 rounded-lg border border-line-tint/10 bg-muted px-3 text-[12px] font-medium text-secondary-foreground hover:text-foreground"
                     >
                       Không
                     </button>
@@ -1429,7 +1439,7 @@ export default function ClassSchedulePage() {
                           selectedFormClass?.name ?? 'Lớp học',
                         )
                       }
-                      className="h-8 rounded-lg bg-red-500 px-3 text-[12px] font-semibold text-white hover:bg-red-600 disabled:opacity-50"
+                      className="h-8 rounded-lg bg-red-700 px-3 text-[12px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"
                     >
                       {isSubmittingSchedule ? 'Đang huỷ...' : 'Xác nhận huỷ'}
                     </button>
@@ -1437,13 +1447,13 @@ export default function ClassSchedulePage() {
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] pt-4">
+              <div className="flex items-center justify-between gap-2 border-t border-line-tint/[0.06] pt-4">
                 {editingScheduleId && !confirmCancelSchedule ? (
                   <button
                     type="button"
                     disabled={isSubmittingSchedule}
                     onClick={() => setConfirmCancelSchedule(true)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3 text-[13px] font-semibold text-red-400 transition-colors hover:bg-red-500/20 disabled:opacity-50"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3 text-[13px] font-semibold text-status-danger transition-colors hover:bg-red-500/20 disabled:opacity-50"
                   >
                     <Ban className="h-3.5 w-3.5" />
                     Huỷ ca học
@@ -1457,7 +1467,7 @@ export default function ClassSchedulePage() {
                     type="button"
                     disabled={isSubmittingSchedule}
                     onClick={() => setScheduleModalOpen(false)}
-                    className="h-9 rounded-xl border border-white/[0.08] bg-[#18181C] px-4 text-[13px] font-medium text-zinc-300 transition-colors hover:text-white"
+                    className="h-9 rounded-xl border border-line-tint/[0.08] bg-muted px-4 text-[13px] font-medium text-secondary-foreground transition-colors hover:text-foreground"
                   >
                     Đóng
                   </button>
@@ -1465,7 +1475,7 @@ export default function ClassSchedulePage() {
                     type="button"
                     disabled={isSubmittingSchedule}
                     onClick={() => void handleSaveScheduleSession()}
-                    className="h-9 rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#E64D00] disabled:opacity-50"
+                    className="h-9 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
                   >
                     {isSubmittingSchedule
                       ? 'Đang lưu...'
@@ -1488,8 +1498,8 @@ export default function ClassSchedulePage() {
                     className={cn(
                       'flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[12px]',
                       rosterFeedback.type === 'success'
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                        : 'border-red-500/30 bg-red-500/10 text-red-300',
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-status-success'
+                        : 'border-red-500/30 bg-red-500/10 text-status-danger',
                     )}
                   >
                     <span>{rosterFeedback.message}</span>
@@ -1497,7 +1507,7 @@ export default function ClassSchedulePage() {
                       type="button"
                       onClick={() => setRosterFeedback(null)}
                       aria-label="Đóng thông báo"
-                      className="rounded p-0.5 hover:bg-white/10"
+                      className="rounded p-0.5 hover:bg-foreground/10"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -1522,26 +1532,26 @@ export default function ClassSchedulePage() {
                       !isSessionFull;
 
                     return (
-                      <div className="space-y-2.5 rounded-xl border border-white/[0.08] bg-[#18181C] p-3">
+                      <div className="space-y-2.5 rounded-xl border border-line-tint/[0.08] bg-muted p-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white">
-                            <UserPlus className="h-3.5 w-3.5 text-[#FF5500]" />
+                          <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-foreground">
+                            <UserPlus className="h-3.5 w-3.5 text-primary" />
                             Khách đến trực tiếp tại quầy
                           </span>
-                          <span className="text-[11px] tabular-nums text-zinc-400">
+                          <span className="text-[11px] tabular-nums text-muted-foreground">
                             Sĩ số: {editingBookedCount}/
                             {editingSessionWindow.capacity}
                           </span>
                         </div>
 
                         {!walkInCheck.allowed ? (
-                          <p className="text-[11px] leading-relaxed text-zinc-400">
+                          <p className="text-[11px] leading-relaxed text-muted-foreground">
                             {walkInCheck.reason === 'BEFORE_START'
                               ? `Ca học chưa bắt đầu — vui lòng dùng luồng đặt chỗ trước giờ học. Nhận khách trực tiếp mở trong ${CLASS_WALK_IN_POLICY.graceMinutesAfterStart} phút đầu giờ.`
                               : `Đã ngoài khung giờ nhận khách trực tiếp (chỉ áp dụng từ lúc bắt đầu đến hết phút thứ ${CLASS_WALK_IN_POLICY.graceMinutesAfterStart} và trước khi ca kết thúc).`}
                           </p>
                         ) : isSessionFull ? (
-                          <p className="text-[11px] text-amber-300">
+                          <p className="text-[11px] text-status-warning">
                             Lớp học đã đủ sĩ số, không thể nhận thêm khách trực
                             tiếp.
                           </p>
@@ -1565,7 +1575,7 @@ export default function ClassSchedulePage() {
                                   walkInSubmitting
                                 }
                                 onClick={() => void handleDeskWalkInSubmit()}
-                                className="h-9 shrink-0 rounded-lg bg-[#FF5500] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#E64D00] disabled:opacity-45"
+                                className="h-9 shrink-0 rounded-lg bg-primary px-3 text-[12px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-45"
                               >
                                 {walkInSubmitting
                                   ? 'Đang ghi nhận...'
@@ -1579,13 +1589,11 @@ export default function ClassSchedulePage() {
                   })()}
 
                 {rosterLoading ? (
-                  <div className="py-8 text-center text-[13px] text-zinc-400">
-                    Đang tải danh sách học viên...
-                  </div>
+                  <LoadingSkeleton variant="list" />
                 ) : rosterItems.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-white/[0.08] bg-[#18181C]/50 py-8 text-center">
-                    <UserCheck className="mx-auto h-6 w-6 text-zinc-500" />
-                    <p className="mt-2 text-[13px] font-medium text-zinc-300">
+                  <div className="rounded-xl border border-dashed border-line-tint/[0.08] bg-muted/50 py-8 text-center">
+                    <UserCheck className="mx-auto h-6 w-6 text-subtle-foreground" />
+                    <p className="mt-2 text-[13px] font-medium text-secondary-foreground">
                       Chưa có hội viên đăng ký trong ca học này
                     </p>
                   </div>
@@ -1615,21 +1623,21 @@ export default function ClassSchedulePage() {
                       return (
                         <div
                           key={bk.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-[#18181C] px-3.5 py-2.5"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line-tint/[0.06] bg-muted px-3.5 py-2.5"
                         >
                           <div>
                             <div className="flex items-center gap-2">
-                              <p className="text-[13px] font-semibold text-white">
+                              <p className="text-[13px] font-semibold text-foreground">
                                 {bk.memberFullName}
                               </p>
                               {bk.bookingSource ===
                                 ClassBookingSource.DESK_WALK_IN && (
-                                <span className="rounded bg-[#FF5500]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#FF5500]">
+                                <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
                                   Khách trực tiếp
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] font-medium tabular-nums text-zinc-400">
+                            <p className="text-[11px] font-medium tabular-nums text-muted-foreground">
                               {bk.memberCode}
                               {isCancelled && bk.cancelReason
                                 ? ` · Lý do hủy: ${bk.cancelReason}`
@@ -1639,15 +1647,15 @@ export default function ClassSchedulePage() {
 
                           <div className="flex items-center gap-1.5">
                             {isCancelled ? (
-                              <span className="rounded-md border border-zinc-500/30 bg-zinc-500/10 px-2 py-0.5 text-[11px] font-semibold text-zinc-400">
+                              <span className="rounded-md border border-muted-foreground/30 bg-subtle-foreground/10 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
                                 Đã huỷ
                               </span>
                             ) : isPresent ? (
-                              <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">
+                              <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-status-success">
                                 Có mặt
                               </span>
                             ) : isNoShow ? (
-                              <span className="rounded-md border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-400">
+                              <span className="rounded-md border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-status-danger">
                                 Vắng mặt
                               </span>
                             ) : isPendingBooked && classStarted ? (
@@ -1661,7 +1669,7 @@ export default function ClassSchedulePage() {
                                       'PRESENT',
                                     )
                                   }
-                                  className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-45"
+                                  className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-status-success hover:bg-emerald-500/20 disabled:opacity-45"
                                 >
                                   Có mặt
                                 </button>
@@ -1675,14 +1683,14 @@ export default function ClassSchedulePage() {
                                         'ABSENT',
                                       )
                                     }
-                                    className="rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 py-1 text-[11px] font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-45"
+                                    className="rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 py-1 text-[11px] font-semibold text-status-danger hover:bg-red-500/20 disabled:opacity-45"
                                   >
                                     Vắng mặt
                                   </button>
                                 )}
                               </>
                             ) : (
-                              <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-zinc-300">
+                              <span className="rounded-md border border-line-tint/10 bg-foreground/[0.04] px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">
                                 Đã đặt chỗ
                               </span>
                             )}
@@ -1693,11 +1701,11 @@ export default function ClassSchedulePage() {
                   </div>
                 )}
 
-                <div className="flex justify-end border-t border-white/[0.06] pt-3">
+                <div className="flex justify-end border-t border-line-tint/[0.06] pt-3">
                   <button
                     type="button"
                     onClick={() => setScheduleModalOpen(false)}
-                    className="h-9 rounded-xl border border-white/[0.08] bg-[#18181C] px-4 text-[13px] font-medium text-zinc-300 hover:text-white"
+                    className="h-9 rounded-xl border border-line-tint/[0.08] bg-muted px-4 text-[13px] font-medium text-secondary-foreground hover:text-foreground"
                   >
                     Đóng
                   </button>
@@ -1717,8 +1725,8 @@ export default function ClassSchedulePage() {
       >
         <div className="mt-4 space-y-3">
           {classModalError && (
-            <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-[12px] text-red-300">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+            <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-[12px] text-status-danger">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-status-danger" />
               <span>{classModalError}</span>
             </div>
           )}
@@ -1729,20 +1737,20 @@ export default function ClassSchedulePage() {
               value={newClassName}
               onChange={(e) => setNewClassName(e.target.value)}
               placeholder="Tên bộ môn..."
-              className="h-9 rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+              className="h-9 rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
             />
             <input
               type="text"
               value={newClassDesc}
               onChange={(e) => setNewClassDesc(e.target.value)}
               placeholder="Mô tả ngắn..."
-              className="h-9 rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+              className="h-9 rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
             />
             <button
               type="button"
               disabled={isSubmittingClass}
               onClick={() => void handleCreateClassTemplate()}
-              className="h-9 rounded-xl bg-[#FF5500] px-3 text-[13px] font-semibold text-white transition-colors hover:bg-[#E64D00] disabled:opacity-50"
+              className="h-9 rounded-xl bg-primary px-3 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
             >
               + Thêm bộ môn
             </button>
@@ -1755,7 +1763,7 @@ export default function ClassSchedulePage() {
               return (
                 <div
                   key={cls.id}
-                  className="rounded-xl border border-white/[0.06] bg-[#18181C] p-3"
+                  className="rounded-xl border border-line-tint/[0.06] bg-muted p-3"
                 >
                   {isEditingThis ? (
                     <div className="space-y-2">
@@ -1765,21 +1773,21 @@ export default function ClassSchedulePage() {
                           value={editClassName}
                           onChange={(e) => setEditClassName(e.target.value)}
                           placeholder="Tên bộ môn"
-                          className="h-8 rounded-lg border border-white/[0.12] bg-[#141418] px-2.5 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+                          className="h-8 rounded-lg border border-line-tint/[0.12] bg-surface px-2.5 text-[13px] text-foreground focus:border-primary focus:outline-none"
                         />
                         <input
                           type="text"
                           value={editClassDesc}
                           onChange={(e) => setEditClassDesc(e.target.value)}
                           placeholder="Mô tả ngắn"
-                          className="h-8 rounded-lg border border-white/[0.12] bg-[#141418] px-2.5 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+                          className="h-8 rounded-lg border border-line-tint/[0.12] bg-surface px-2.5 text-[13px] text-foreground focus:border-primary focus:outline-none"
                         />
                       </div>
                       <div className="flex items-center justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setEditingClassId(null)}
-                          className="h-7 rounded-lg border border-white/10 px-2.5 text-[12px] text-zinc-300 hover:text-white"
+                          className="h-7 rounded-lg border border-line-tint/10 px-2.5 text-[12px] text-secondary-foreground hover:text-foreground"
                         >
                           Huỷ
                         </button>
@@ -1789,7 +1797,7 @@ export default function ClassSchedulePage() {
                           onClick={() =>
                             void handleSaveClassTemplateEdit(cls.id)
                           }
-                          className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#FF5500] px-2.5 text-[12px] font-semibold text-white hover:bg-[#E64D00]"
+                          className="inline-flex h-7 items-center gap-1 rounded-lg bg-primary px-2.5 text-[12px] font-semibold text-primary-foreground hover:bg-primary-hover"
                         >
                           <Check className="h-3.5 w-3.5" />
                           Lưu
@@ -1799,10 +1807,10 @@ export default function ClassSchedulePage() {
                   ) : (
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate text-[13px] font-semibold text-white">
+                        <p className="truncate text-[13px] font-semibold text-foreground">
                           {cls.name}
                         </p>
-                        <p className="truncate text-[12px] text-zinc-400">
+                        <p className="truncate text-[12px] text-muted-foreground">
                           {cls.description ?? 'Lớp huấn luyện nhóm tiêu chuẩn'}
                         </p>
                       </div>
@@ -1811,7 +1819,7 @@ export default function ClassSchedulePage() {
                         <button
                           type="button"
                           onClick={() => startEditClassTemplate(cls)}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.08] bg-[#141418] px-2.5 text-[12px] font-medium text-zinc-300 hover:text-white"
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-line-tint/[0.08] bg-surface px-2.5 text-[12px] font-medium text-secondary-foreground hover:text-foreground"
                         >
                           <Pencil className="h-3 w-3" />
                           Sửa
@@ -1824,8 +1832,8 @@ export default function ClassSchedulePage() {
                           className={cn(
                             'h-8 rounded-lg border px-2.5 text-[12px] font-semibold',
                             cls.isActive
-                              ? 'border-emerald-500/40 text-emerald-400'
-                              : 'border-zinc-500/40 text-zinc-400',
+                              ? 'border-emerald-500/40 text-status-success'
+                              : 'border-muted-foreground/40 text-muted-foreground',
                           )}
                         >
                           {cls.isActive ? 'Đang mở' : 'Tạm ngưng'}
@@ -1834,7 +1842,7 @@ export default function ClassSchedulePage() {
                           type="button"
                           aria-label={'Xóa bộ môn ' + cls.name}
                           onClick={() => setDeletingClass(cls)}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/20 px-2.5 text-xs text-rose-400"
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/20 px-2.5 text-xs text-status-danger"
                         >
                           <Trash2 className="size-3" />
                           Xóa

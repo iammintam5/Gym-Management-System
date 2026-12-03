@@ -273,12 +273,13 @@ test('Explicit class qualifications and self-profile permissions', async (t) => 
     },
   );
   await t.test(
-    'member may edit phone/gender, never identity/photo/roles',
+    'member may edit gender, never phone/identity/photo/roles',
     async () => {
       const beforeRes = await request('members/me', member);
       const before = await beforeRes.json();
       for (const body of [
         { fullName: 'Changed' },
+        { phone: '0900011223' },
         { dateOfBirth: '2000-01-01' },
         { idPhotoUrl: null },
         { roles: ['ADMIN'] },
@@ -291,7 +292,7 @@ test('Explicit class qualifications and self-profile permissions', async (t) => 
       const res = await request(
         'members/me',
         member,
-        { phone: '0900011223', gender: 'OTHER' },
+        { gender: 'OTHER' },
         'PATCH',
       );
       assert.equal(res.status, 200);
@@ -299,13 +300,8 @@ test('Explicit class qualifications and self-profile permissions', async (t) => 
       assert.equal(after.fullName, before.fullName);
       assert.equal(after.dateOfBirth, before.dateOfBirth);
       assert.equal(after.gender, 'OTHER');
-      assert.equal(after.phone, '0900011223');
-      await request(
-        'members/me',
-        member,
-        { phone: before.phone ?? '', gender: before.gender },
-        'PATCH',
-      );
+      assert.equal(after.phone, before.phone);
+      await request('members/me', member, { gender: before.gender }, 'PATCH');
     },
   );
   await t.test(

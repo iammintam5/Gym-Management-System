@@ -38,17 +38,17 @@ export function TablePagination({
   return (
     <div
       className={cn(
-        'mt-4 flex flex-col items-center justify-between gap-3 border-t border-white/[0.06] pt-4 text-xs sm:flex-row',
+        'mt-4 flex flex-col items-center justify-between gap-3 border-t border-line-tint/[0.06] pt-4 text-xs sm:flex-row',
         className,
       )}
     >
-      <p className="tabular-nums text-zinc-400">
+      <p className="tabular-nums text-muted-foreground">
         Hiển thị{' '}
-        <span className="font-semibold text-white">
+        <span className="font-semibold text-foreground">
           {startIdx}–{endIdx}
         </span>{' '}
         trong tổng số{' '}
-        <span className="font-semibold text-white">{totalItems}</span>{' '}
+        <span className="font-semibold text-foreground">{totalItems}</span>{' '}
         {itemLabel}
       </p>
 
@@ -59,7 +59,7 @@ export function TablePagination({
             disabled={safePage <= 1}
             onClick={() => onPageChange(safePage - 1)}
             aria-label="Trang trước"
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.08] bg-[#18181C] px-2.5 text-xs font-medium text-zinc-300 transition-colors hover:border-white/20 hover:text-white disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line-tint/[0.08] bg-muted px-2.5 text-xs font-medium text-secondary-foreground transition-colors hover:border-line-tint/20 hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             <span>Trước</span>
@@ -73,8 +73,8 @@ export function TablePagination({
               className={cn(
                 'inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs font-semibold transition-colors',
                 p === safePage
-                  ? 'bg-[#FF5500] text-white'
-                  : 'border border-white/[0.06] bg-[#18181C] text-zinc-400 hover:border-white/15 hover:text-white',
+                  ? 'bg-primary text-primary-foreground'
+                  : 'border border-line-tint/[0.06] bg-muted text-muted-foreground hover:border-line-tint/15 hover:text-foreground',
               )}
             >
               {p}
@@ -86,7 +86,7 @@ export function TablePagination({
             disabled={safePage >= totalPages}
             onClick={() => onPageChange(safePage + 1)}
             aria-label="Trang sau"
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.08] bg-[#18181C] px-2.5 text-xs font-medium text-zinc-300 transition-colors hover:border-white/20 hover:text-white disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line-tint/[0.08] bg-muted px-2.5 text-xs font-medium text-secondary-foreground transition-colors hover:border-line-tint/20 hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
           >
             <span>Sau</span>
             <ChevronRight className="h-3.5 w-3.5" />

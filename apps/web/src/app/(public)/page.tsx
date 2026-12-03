@@ -189,15 +189,15 @@ export default function Home() {
   return (
     <div className="space-y-24 pb-20">
       {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden border-b border-zinc-900">
+      <section className="relative overflow-hidden border-b border-border">
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-6 pt-10 pb-16 lg:grid-cols-12 lg:py-20">
           <div className="z-10 space-y-6 lg:col-span-6">
-            <h1 className="font-heading text-6xl leading-[0.98] font-bold tracking-tight uppercase text-white sm:text-7xl">
+            <h1 className="font-heading text-6xl leading-[0.98] font-bold tracking-tight uppercase text-foreground sm:text-7xl">
               BỨT PHÁ <br />
-              <span className="text-[#FF5500]">GIỚI HẠN</span>
+              <span className="text-brand">GIỚI HẠN</span>
             </h1>
 
-            <p className="max-w-md text-sm leading-relaxed text-zinc-400">
+            <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
               Tham gia cộng đồng rèn luyện thể hình chuẩn quốc tế — nơi mục tiêu
               được chinh phục bằng kỷ luật, sức mạnh và lộ trình bài bản.
             </p>
@@ -205,13 +205,13 @@ export default function Home() {
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
                 href="/login"
-                className="rounded-[10px] bg-[#FF5500] px-7 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#e04b00]"
+                className="rounded-[10px] bg-primary px-7 py-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
               >
                 Bắt đầu ngay
               </Link>
               <Link
                 href="#programs"
-                className="rounded-[10px] border border-[#FF5500] px-7 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#FF5500]/10"
+                className="rounded-[10px] border border-primary px-7 py-3 text-xs font-semibold text-foreground transition-colors hover:bg-primary/10"
               >
                 Khám phá thêm
               </Link>
@@ -219,15 +219,21 @@ export default function Home() {
           </div>
 
           <div className="relative lg:col-span-6">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-zinc-950">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-background">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?auto=format&fit=crop&w=1400&q=85"
                 alt="Aura Gym Athlete"
                 className="h-full w-full object-cover object-center grayscale contrast-125"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#09090B] via-transparent to-[#09090B]/60" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-transparent to-transparent" />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-background via-transparent to-background/60 dark:block"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 hidden bg-gradient-to-t from-background via-transparent to-transparent dark:block"
+              />
             </div>
           </div>
         </div>
@@ -247,10 +253,10 @@ export default function Home() {
       {/* 2. OUR PROGRAMS (Fetched from GET /classes) */}
       <section id="programs" className="mx-auto max-w-6xl px-6">
         <div className="mb-10 text-center">
-          <h2 className="font-heading text-3xl font-bold tracking-wide uppercase text-white sm:text-4xl">
+          <h2 className="font-heading text-3xl font-bold tracking-wide uppercase text-foreground sm:text-4xl">
             CHƯƠNG TRÌNH HUẤN LUYỆN
           </h2>
-          <p className="mx-auto mt-2 max-w-sm text-xs text-zinc-400">
+          <p className="mx-auto mt-2 max-w-sm text-xs text-muted-foreground">
             Lựa chọn bộ môn phù hợp nhất với thể trạng và mục tiêu hình thể của
             bạn.
           </p>
@@ -261,7 +267,7 @@ export default function Home() {
             <Link
               key={prog.title}
               href="/login"
-              className="group relative flex h-64 items-end overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-950 p-6"
+              className="theme-inverse group relative flex h-64 items-end overflow-hidden rounded-2xl border border-border/80 bg-background p-6"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -273,15 +279,15 @@ export default function Home() {
 
               <div className="relative z-10 flex w-full items-end justify-between gap-4">
                 <div>
-                  <h3 className="font-heading text-xl font-bold tracking-wide uppercase text-white">
+                  <h3 className="font-heading text-xl font-bold tracking-wide uppercase text-foreground">
                     {prog.title}
                   </h3>
-                  <p className="mt-1 max-w-xs text-xs leading-relaxed text-zinc-300">
+                  <p className="mt-1 max-w-xs text-xs leading-relaxed text-secondary-foreground">
                     {prog.description}
                   </p>
                 </div>
 
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FF5500] text-white transition-transform group-hover:translate-x-1">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform group-hover:translate-x-1">
                   <ArrowRight className="h-4 w-4" />
                 </span>
               </div>
@@ -303,12 +309,12 @@ export default function Home() {
           </div>
 
           <div className="space-y-4 md:col-span-6 md:pl-4">
-            <h2 className="font-heading text-3xl leading-tight font-bold uppercase text-white sm:text-4xl">
+            <h2 className="font-heading text-3xl leading-tight font-bold uppercase text-foreground sm:text-4xl">
               KIẾN TẠO VÓC DÁNG <br />
               VỮNG CHẮC MỖI NGÀY
             </h2>
-            <p className="max-w-md text-xs leading-relaxed text-zinc-400">
-              Tại <span className="font-semibold text-[#FF5500]">AURAGYM</span>,
+            <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
+              Tại <span className="font-semibold text-primary">AURAGYM</span>,
               chúng tôi đồng hành cùng bạn xây dựng nền tảng thể lực, sự tự tin
               và thói quen tập luyện bền vững dưới sự dẫn dắt của đội ngũ HLV
               chuyên nghiệp.
@@ -316,7 +322,7 @@ export default function Home() {
             <div className="pt-2">
               <Link
                 href="#packages"
-                className="inline-block rounded-[10px] bg-[#FF5500] px-7 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#e04b00]"
+                className="inline-block rounded-[10px] bg-primary px-7 py-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
               >
                 Xem các gói tập
               </Link>
@@ -328,7 +334,7 @@ export default function Home() {
       {/* 4. OUR SCHEDULE (Fetched from GET /class-schedules) */}
       <section id="schedule" className="mx-auto max-w-5xl px-6">
         <div className="mb-8 text-center">
-          <h2 className="font-heading text-3xl font-bold tracking-wide uppercase text-white sm:text-4xl">
+          <h2 className="font-heading text-3xl font-bold tracking-wide uppercase text-foreground sm:text-4xl">
             LỊCH LỚP HỌC TRONG TUẦN
           </h2>
         </div>
@@ -336,13 +342,13 @@ export default function Home() {
         <div className="overflow-x-auto">
           <div className="min-w-[680px] space-y-2">
             <div className="grid grid-cols-6 gap-2">
-              <div className="flex items-center justify-center rounded bg-[#FF5500] py-3 text-xs font-bold text-white">
+              <div className="flex items-center justify-center rounded bg-primary py-3 text-xs font-bold text-primary-foreground">
                 Bộ môn
               </div>
               {scheduleColumns.map((col) => (
                 <div
                   key={col}
-                  className="flex items-center justify-center rounded border border-zinc-800 bg-[#0d0d0f] px-2 py-3 text-center text-xs text-zinc-300"
+                  className="flex items-center justify-center rounded border border-border bg-input-surface px-2 py-3 text-center text-xs text-secondary-foreground"
                 >
                   {col}
                 </div>
@@ -351,13 +357,13 @@ export default function Home() {
 
             {scheduleRows.map((row) => (
               <div key={row.day} className="grid grid-cols-6 gap-2">
-                <div className="flex items-center justify-center rounded border border-zinc-800 bg-[#0d0d0f] py-3 text-xs font-semibold text-[#FF5500]">
+                <div className="flex items-center justify-center rounded border border-border bg-input-surface py-3 text-xs font-semibold text-primary">
                   {row.day}
                 </div>
                 {row.slots.map((slot, idx) => (
                   <div
                     key={`${row.day}-${idx}`}
-                    className="flex items-center justify-center rounded border border-zinc-800/80 bg-[#09090B] py-3 text-[11px] tabular-nums text-zinc-300"
+                    className="flex items-center justify-center rounded border border-border/80 bg-background py-3 text-[11px] tabular-nums text-secondary-foreground"
                   >
                     {slot}
                   </div>
@@ -372,7 +378,7 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-6">
         <div className="grid items-center gap-10 md:grid-cols-12">
           <div className="relative md:col-span-6">
-            <div className="absolute top-6 -left-3 h-5 w-16 -skew-x-12 bg-[#FF5500]" />
+            <div className="absolute top-6 -left-3 h-5 w-16 -skew-x-12 bg-brand" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=1000&q=80"
@@ -383,11 +389,11 @@ export default function Home() {
 
           <div className="space-y-5 md:col-span-6">
             <div>
-              <h3 className="font-heading text-2xl leading-snug font-bold uppercase text-white">
+              <h3 className="font-heading text-2xl leading-snug font-bold uppercase text-foreground">
                 NÂNG TẦM THỂ LỰC CÙNG ĐỘI NGŨ <br />
                 HUẤN LUYỆN VIÊN GIÀU KINH NGHIỆM
               </h3>
-              <p className="mt-1.5 text-xs text-zinc-400">
+              <p className="mt-1.5 text-xs text-muted-foreground">
                 Các lớp học có HLV phụ trách, hướng dẫn kỹ thuật và hỗ trợ hội
                 viên luyện tập phù hợp với bộ môn.
               </p>
@@ -399,11 +405,11 @@ export default function Home() {
       {/* 6. PRICING PACKAGES (Fetched from GET /membership-plans/public) */}
       <section id="packages" className="mx-auto max-w-6xl px-6">
         <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <h2 className="font-heading text-2xl leading-tight font-bold uppercase text-white sm:text-3xl">
+          <h2 className="font-heading text-2xl leading-tight font-bold uppercase text-foreground sm:text-3xl">
             KHỞI ĐẦU MỤC TIÊU HÌNH THỂ <br />
             VỚI GÓI TẬP PHÙ HỢP
           </h2>
-          <p className="max-w-md text-xs leading-relaxed text-zinc-400">
+          <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
             Lựa chọn gói tập linh hoạt theo nhu cầu tập Full Gym, Group Class
             năng động và các tiện ích tại phòng tập.
           </p>
@@ -415,10 +421,10 @@ export default function Home() {
       {/* 7. OUR TRAINERS (Fetched from active scheduled trainers) */}
       <section id="trainers" className="mx-auto max-w-6xl px-6">
         <div className="mb-8">
-          <h2 className="font-heading text-2xl font-bold uppercase text-white sm:text-3xl">
+          <h2 className="font-heading text-2xl font-bold uppercase text-foreground sm:text-3xl">
             ĐỘI NGŨ HUẤN LUYỆN VIÊN
           </h2>
-          <p className="mt-1 max-w-xs text-xs text-zinc-400">
+          <p className="mt-1 max-w-xs text-xs text-muted-foreground">
             Chuyên môn vững vàng, tận tâm hướng dẫn kỹ thuật chuẩn xác trong
             từng buổi tập.
           </p>
@@ -433,17 +439,19 @@ export default function Home() {
                 size="xl"
                 className="mx-auto"
               />
-              <h3 className="mt-3 text-sm font-semibold text-white">
+              <h3 className="mt-3 text-sm font-semibold text-foreground">
                 {trainer.name}
               </h3>
-              <p className="text-[11px] text-zinc-400">{trainer.role}</p>
+              <p className="text-[11px] text-muted-foreground">
+                {trainer.role}
+              </p>
             </div>
           ))}
         </div>
       </section>
 
       {/* 9. FULL-BLEED CTA BANNER */}
-      <section className="relative overflow-hidden py-20">
+      <section className="theme-inverse relative overflow-hidden py-20">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=1600&q=80"
@@ -452,19 +460,19 @@ export default function Home() {
         />
         <div className="absolute inset-0 bg-black/80" />
         <div className="relative z-10 mx-auto max-w-3xl px-6 text-center">
-          <h2 className="font-heading text-4xl font-bold uppercase text-white sm:text-5xl">
+          <h2 className="font-heading text-4xl font-bold uppercase text-foreground sm:text-5xl">
             BẮT ĐẦU HÀNH TRÌNH{' '}
-            <span className="text-[#FF5500]">CHINH PHỤC THỂ HÌNH</span> CÙNG
-            CHÚNG TÔI
+            <span className="text-brand">CHINH PHỤC THỂ HÌNH</span> CÙNG CHÚNG
+            TÔI
           </h2>
-          <p className="mx-auto mt-3 max-w-lg text-xs leading-relaxed text-zinc-300">
+          <p className="mx-auto mt-3 max-w-lg text-xs leading-relaxed text-secondary-foreground">
             Hệ thống thiết bị chuẩn quốc tế, lộ trình cá nhân hóa và đội ngũ
             huấn luyện viên luôn sẵn sàng đồng hành cùng bạn mỗi ngày.
           </p>
           <div className="mt-6">
             <Link
               href="/login"
-              className="inline-block rounded-[10px] bg-[#FF5500] px-7 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#e04b00]"
+              className="inline-block rounded-[10px] bg-primary px-7 py-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
             >
               Đăng ký ngay
             </Link>
@@ -473,38 +481,38 @@ export default function Home() {
       </section>
 
       {/* 10. FOOTER */}
-      <footer className="mx-auto max-w-6xl border-t border-zinc-900 px-6 pt-12">
+      <footer className="mx-auto max-w-6xl border-t border-border px-6 pt-12">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <Flame className="h-4 w-4 fill-[#FF5500] text-[#FF5500]" />
-              <span className="font-heading text-lg font-bold tracking-wider uppercase text-white">
-                AURA<span className="text-[#FF5500]">GYM</span>
+              <Flame className="h-4 w-4 fill-brand text-brand" />
+              <span className="font-heading text-lg font-bold tracking-wider uppercase text-foreground">
+                AURA<span className="text-brand">GYM</span>
               </span>
             </div>
-            <p className="text-xs leading-relaxed text-zinc-500">
+            <p className="text-xs leading-relaxed text-subtle-foreground">
               Hệ thống câu lạc bộ thể hình, lớp tập nhóm chuyên sâu và huấn
               luyện viên bộ môn giàu kinh nghiệm.
             </p>
           </div>
 
           <div>
-            <h3 className="font-heading text-sm font-bold uppercase text-white">
+            <h3 className="font-heading text-sm font-bold uppercase text-foreground">
               VỀ CHÚNG TÔI
             </h3>
-            <ul className="mt-3 space-y-2 text-xs text-zinc-400">
+            <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
               <li>
-                <Link href="/#programs" className="hover:text-white">
+                <Link href="/#programs" className="hover:text-foreground">
                   Chương trình tập
                 </Link>
               </li>
               <li>
-                <Link href="/#packages" className="hover:text-white">
+                <Link href="/#packages" className="hover:text-foreground">
                   Bảng giá gói tập
                 </Link>
               </li>
               <li>
-                <Link href="/#trainers" className="hover:text-white">
+                <Link href="/#trainers" className="hover:text-foreground">
                   Đội ngũ HLV
                 </Link>
               </li>
@@ -512,10 +520,10 @@ export default function Home() {
           </div>
 
           <div>
-            <h3 className="font-heading text-sm font-bold uppercase text-white">
+            <h3 className="font-heading text-sm font-bold uppercase text-foreground">
               DỊCH VỤ
             </h3>
-            <ul className="mt-3 space-y-2 text-xs text-zinc-400">
+            <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
               <li>Lớp Yoga, Boxing, HIIT</li>
               <li>Group Class / Group X</li>
               <li>Tập luyện tại phòng Gym</li>
@@ -523,16 +531,16 @@ export default function Home() {
           </div>
 
           <div>
-            <h3 className="font-heading text-sm font-bold uppercase text-white">
+            <h3 className="font-heading text-sm font-bold uppercase text-foreground">
               LIÊN HỆ
             </h3>
-            <ul className="mt-3 space-y-2 text-xs tabular-nums text-zinc-400">
+            <ul className="mt-3 space-y-2 text-xs tabular-nums text-muted-foreground">
               <li>Liên hệ trực tiếp quầy lễ tân để được tư vấn.</li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 border-t border-zinc-900 pt-6 text-center text-[11px] text-zinc-600">
+        <div className="mt-10 border-t border-border pt-6 text-center text-[11px] text-subtle-foreground">
           Bản quyền © 2026 Aura Gym. Bảo lưu mọi quyền.
         </div>
       </footer>

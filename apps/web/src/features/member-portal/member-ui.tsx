@@ -5,11 +5,11 @@ import { ArrowLeft, Bell, ChevronRight } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { useMemberPortal } from './member-shell';
 export const memberPanel =
-  'rounded-2xl border border-white/[0.08] bg-[#141418]';
+  'rounded-2xl border border-line-tint/[0.08] bg-surface';
 export const memberButton =
-  'flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#FF5500] px-4 text-base font-semibold text-white disabled:opacity-40';
+  'flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-base font-semibold text-primary-foreground disabled:opacity-40';
 export const memberInput =
-  'min-h-12 w-full rounded-xl border border-white/10 bg-[#18181C] px-3 text-base text-white outline-none focus:border-[#FF5500]';
+  'min-h-12 w-full rounded-xl border border-line-tint/10 bg-muted px-3 text-base text-foreground outline-none focus:border-primary';
 export function useMemberFormGuard(dirty: boolean) {
   const { registerDirty } = useMemberPortal();
   useEffect(() => {
@@ -52,7 +52,7 @@ export function MemberBack({ fallback }: { fallback: string }) {
     <button
       type="button"
       aria-label="Quay lại"
-      className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-white/5"
+      className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-foreground/5"
       onClick={() =>
         requestNavigation(() =>
           previousPath ? router.back() : router.push(target),
@@ -69,11 +69,11 @@ export function MemberBell() {
     <Link
       href="/dashboard/member/notifications"
       aria-label={unread ? 'Thông báo, ' + unread + ' chưa đọc' : 'Thông báo'}
-      className="relative flex size-11 shrink-0 items-center justify-center rounded-full border border-white/10"
+      className="relative flex size-11 shrink-0 items-center justify-center rounded-full border border-line-tint/10"
     >
       <Bell className="size-5" />
       {unread > 0 && (
-        <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-[#FF5500] px-1 text-xs font-semibold">
+        <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold">
           {unread > 99 ? '99+' : unread}
         </span>
       )}
@@ -96,7 +96,7 @@ export function MemberRow({
       <div className="min-w-0 flex-1">
         <p className="text-base font-medium">{title}</p>
         {detail && (
-          <p className="mt-1 break-words text-sm leading-5 text-zinc-400">
+          <p className="mt-1 break-words text-sm leading-5 text-muted-foreground">
             {detail}
           </p>
         )}
@@ -104,14 +104,14 @@ export function MemberRow({
       {trailing}
       <ChevronRight
         aria-hidden="true"
-        className="size-4 shrink-0 text-zinc-500"
+        className="size-4 shrink-0 text-subtle-foreground"
       />
     </Link>
   );
 }
 export function MemberEmpty({ children }: { children: ReactNode }) {
   return (
-    <p className="py-10 text-center text-base leading-6 text-zinc-400">
+    <p className="py-10 text-center text-base leading-6 text-muted-foreground">
       {children}
     </p>
   );
@@ -130,7 +130,7 @@ export function MemberMore({
       type="button"
       disabled={busy}
       onClick={onClick}
-      className="min-h-12 w-full rounded-xl border border-white/10 text-base disabled:opacity-40"
+      className="min-h-12 w-full rounded-xl border border-line-tint/10 text-base disabled:opacity-40"
     >
       {busy ? 'Đang tải…' : 'Tải thêm'}
     </button>

@@ -30,20 +30,25 @@ export function StaffFormModal({
       labelledBy={headingId}
       maxWidthClassName="max-w-lg"
     >
-      <div className="flex max-h-[90dvh] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#141418] shadow-xl">
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-5 py-4">
+      <div className="flex max-h-[90dvh] flex-col overflow-hidden rounded-2xl border border-line-tint/10 bg-surface shadow-xl">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line-tint/10 px-5 py-4">
           <div className="min-w-0">
-            <h2 id={headingId} className="text-lg font-semibold text-white">
+            <h2
+              id={headingId}
+              className="text-lg font-semibold text-foreground"
+            >
               {title}
             </h2>
-            <p className="mt-1 break-words text-sm text-zinc-500">{subtitle}</p>
+            <p className="mt-1 break-words text-sm text-subtle-foreground">
+              {subtitle}
+            </p>
           </div>
           <button
             type="button"
             disabled={busy}
             onClick={onClose}
             aria-label="Đóng"
-            className="rounded-lg p-2 text-zinc-400 hover:bg-white/5 hover:text-white disabled:opacity-40"
+            className="rounded-lg p-2 text-muted-foreground hover:bg-foreground/5 hover:text-foreground disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>
@@ -58,7 +63,7 @@ export function StaffFormModal({
               {children}
             </fieldset>
           </div>
-          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-white/10 px-5 py-4">
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line-tint/10 px-5 py-4">
             {footer}
           </footer>
         </form>

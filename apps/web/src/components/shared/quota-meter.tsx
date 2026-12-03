@@ -46,13 +46,13 @@ export function QuotaMeter({ quota, className }: QuotaMeterProps) {
           {getServiceTitleVi(quota.service, quota.serviceName)}
         </span>
         {isUnlimited ? (
-          <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-500">
+          <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-status-success">
             Không giới hạn
           </span>
         ) : (
           <span className="font-mono text-xs font-semibold text-foreground">
-            Còn <span className="text-[#FF5500]">{remaining}</span> /{' '}
-            {allocated} buổi
+            Còn <span className="text-primary">{remaining}</span> / {allocated}{' '}
+            buổi
           </span>
         )}
       </div>
@@ -65,7 +65,7 @@ export function QuotaMeter({ quota, className }: QuotaMeterProps) {
           <>
             <div
               style={{ width: `${usedPct}%` }}
-              className="h-full bg-[#FF5500] transition-all"
+              className="h-full bg-primary transition-all"
               title={`Đã tập: ${used} buổi`}
             />
             <div
@@ -80,7 +80,7 @@ export function QuotaMeter({ quota, className }: QuotaMeterProps) {
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1">
-            <span className="size-2 rounded-full bg-[#FF5500]" />
+            <span className="size-2 rounded-full bg-primary" />
             Đã tập: <strong className="text-foreground">{used}</strong>
           </span>
           <span className="inline-flex items-center gap-1">
@@ -90,7 +90,8 @@ export function QuotaMeter({ quota, className }: QuotaMeterProps) {
         </div>
         {!isUnlimited && (
           <span>
-            Khả dụng: <strong className="text-emerald-500">{remaining}</strong>
+            Khả dụng:{' '}
+            <strong className="text-status-success">{remaining}</strong>
           </span>
         )}
       </div>

@@ -359,13 +359,13 @@ export default function MembershipPlansPage() {
       {/* Header + Status Filter + Add Plan Button */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-[28px]">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
             Quản lý gói tập &amp; Dịch vụ
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
-          <div className="inline-flex h-10 items-center rounded-xl border border-white/[0.08] bg-[#141418] p-1">
+          <div className="inline-flex h-10 items-center rounded-xl border border-line-tint/[0.08] bg-surface p-1">
             {(
               [
                 { id: 'All', label: 'Tất cả' },
@@ -376,12 +376,13 @@ export default function MembershipPlansPage() {
               <button
                 key={item.id}
                 type="button"
+                aria-pressed={statusFilter === item.id}
                 onClick={() => setStatusFilter(item.id)}
                 className={cn(
                   'rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition-all',
                   statusFilter === item.id
-                    ? 'bg-white text-zinc-950 shadow-sm'
-                    : 'text-zinc-400 hover:text-white',
+                    ? 'selection-active'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {item.label}
@@ -392,7 +393,7 @@ export default function MembershipPlansPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-[#E64D00]"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[0_8px_20px_rgba(255,85,0,0.25)] transition-colors hover:bg-primary-hover"
           >
             <span>+ Thêm gói tập mới</span>
           </button>
@@ -407,10 +408,10 @@ export default function MembershipPlansPage() {
           return (
             <div
               key={tier.id}
-              className="relative flex flex-col justify-between rounded-2xl border border-white/[0.06] bg-[#141418] p-7 transition-all hover:border-white/15"
+              className="relative flex flex-col justify-between rounded-2xl border border-line-tint/[0.06] bg-surface p-7 transition-all hover:border-line-tint/15"
             >
               {tier.popular && (
-                <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-[#FF5500] px-4 py-1 text-[13px] font-semibold tracking-wider uppercase text-white shadow-[0_6px_16px_rgba(255,85,0,0.35)]">
+                <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-primary px-4 py-1 text-[13px] font-semibold tracking-wider uppercase text-primary-foreground shadow-[0_6px_16px_rgba(255,85,0,0.35)]">
                   Phổ biến nhất
                 </span>
               )}
@@ -421,34 +422,34 @@ export default function MembershipPlansPage() {
                     className={cn(
                       'rounded-full border px-2.5 py-0.5 text-[13px] font-semibold',
                       tier.isActive
-                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-                        : 'border-zinc-500/40 bg-zinc-500/10 text-zinc-400',
+                        ? 'border-emerald-500/40 bg-emerald-500/10 text-status-success'
+                        : 'border-muted-foreground/40 bg-subtle-foreground/10 text-muted-foreground',
                     )}
                   >
                     {tier.isActive ? 'Đang mở bán' : 'Ngừng bán'}
                   </span>
                 </div>
 
-                <h2 className="mt-5 text-base font-bold text-white">
+                <h2 className="mt-5 text-base font-bold text-foreground">
                   {tier.name}
                 </h2>
 
                 <div className="mt-2 flex items-baseline gap-1.5">
-                  <span className="font-display text-3xl font-bold tabular-nums text-white">
+                  <span className="font-display text-3xl font-bold tabular-nums text-foreground">
                     {tier.priceDisplay}
                   </span>
-                  <span className="text-[13px] font-medium text-zinc-400">
+                  <span className="text-[13px] font-medium text-muted-foreground">
                     / {formatDurationLabel(tier.durationDays)}
                   </span>
                 </div>
 
-                <ul className="mt-6 space-y-3 border-t border-white/[0.06] pt-6">
+                <ul className="mt-6 space-y-3 border-t border-line-tint/[0.06] pt-6">
                   {tier.features.map((feat) => (
                     <li
                       key={feat}
-                      className="flex items-start gap-2.5 text-[13px] text-zinc-300"
+                      className="flex items-start gap-2.5 text-[13px] text-secondary-foreground"
                     >
-                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FF5500]" />
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -459,15 +460,15 @@ export default function MembershipPlansPage() {
                 <button
                   type="button"
                   onClick={() => openEditModal(tier)}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-white/20 bg-transparent px-5 text-[13px] font-semibold text-white transition-colors hover:border-white/40 hover:bg-white/[0.04]"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line-tint/20 bg-transparent px-5 text-[13px] font-semibold text-foreground transition-colors hover:border-line-tint/40 hover:bg-foreground/[0.04]"
                 >
                   <span>Chỉnh sửa gói &amp; Quyền lợi</span>
-                  <SquarePen className="h-3.5 w-3.5 text-zinc-400" />
+                  <SquarePen className="h-3.5 w-3.5 text-muted-foreground" />
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleTogglePlanStatus(tier)}
-                  className="inline-flex h-10 items-center justify-center rounded-xl border border-white/[0.08] bg-[#18181C] px-3.5 text-[13px] font-medium text-zinc-400 transition-colors hover:border-red-500/30 hover:text-red-400"
+                  className="inline-flex h-10 items-center justify-center rounded-xl border border-line-tint/[0.08] bg-muted px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:border-red-500/30 hover:text-status-danger"
                 >
                   {tier.isActive ? 'Tạm ẩn' : 'Mở bán'}
                 </button>
@@ -480,9 +481,9 @@ export default function MembershipPlansPage() {
       {/* Row 2: Active Subscriptions + Expiring Soon + Revenue by Plan Donut */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Card 1: Active Subscriptions & Revenue by Plan */}
-        <div className="flex flex-col justify-between rounded-2xl border border-white/[0.06] bg-[#141418] p-6">
+        <div className="flex flex-col justify-between rounded-2xl border border-line-tint/[0.06] bg-surface p-6">
           <div>
-            <h3 className="text-sm font-semibold text-white">
+            <h3 className="text-sm font-semibold text-foreground">
               Doanh thu theo gói tập
             </h3>
 
@@ -495,15 +496,15 @@ export default function MembershipPlansPage() {
                   >
                     <div className="flex items-center gap-3">
                       <div>
-                        <p className="text-[13px] font-semibold text-white">
+                        <p className="text-[13px] font-semibold text-foreground">
                           {row.planName}
                         </p>
-                        <p className="text-[13px] tabular-nums text-zinc-500">
+                        <p className="text-[13px] tabular-nums text-subtle-foreground">
                           {row.count.toLocaleString('vi-VN')} biên lai đã thu
                         </p>
                       </div>
                     </div>
-                    <span className="text-[13px] font-bold tabular-nums text-white">
+                    <span className="text-[13px] font-bold tabular-nums text-foreground">
                       {row.revenueFormatted}
                     </span>
                   </div>
@@ -512,23 +513,23 @@ export default function MembershipPlansPage() {
             </div>
           </div>
 
-          <div className="mt-6 flex items-center justify-between border-t border-white/[0.06] pt-4">
-            <span className="text-[13px] text-zinc-400">
+          <div className="mt-6 flex items-center justify-between border-t border-line-tint/[0.06] pt-4">
+            <span className="text-[13px] text-muted-foreground">
               Tổng doanh thu gói tập
             </span>
-            <span className="font-display text-lg font-bold tabular-nums text-[#FF5500]">
+            <span className="font-display text-lg font-bold tabular-nums text-primary">
               {formatPriceVnd(totalPlanRevenue)}
             </span>
           </div>
         </div>
 
         {/* Card 2: Expiring Soon */}
-        <div className="rounded-2xl border border-white/[0.06] bg-[#141418] p-6">
+        <div className="rounded-2xl border border-line-tint/[0.06] bg-surface p-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-white">
+            <h3 className="text-sm font-semibold text-foreground">
               Hội viên sắp hết hạn
             </h3>
-            <AlertTriangle className="h-4 w-4 text-[#FF5500]" />
+            <AlertTriangle className="h-4 w-4 text-primary" />
           </div>
 
           <div className="mt-5 space-y-3.5">
@@ -546,19 +547,21 @@ export default function MembershipPlansPage() {
                       className="h-8 w-8 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181C] text-[13px] font-bold uppercase text-[#FF5500]">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full border border-line-tint/[0.08] bg-muted text-[13px] font-bold uppercase text-primary">
                       {member.name.charAt(0)}
                     </div>
                   )}
                   <div>
-                    <p className="text-[13px] font-semibold text-white">
+                    <p className="text-[13px] font-semibold text-foreground">
                       {member.name}
                     </p>
-                    <p className="text-[13px] text-zinc-500">{member.plan}</p>
+                    <p className="text-[13px] text-subtle-foreground">
+                      {member.plan}
+                    </p>
                   </div>
                 </div>
 
-                <span className="text-[13px] font-semibold tabular-nums text-[#FF5500]">
+                <span className="text-[13px] font-semibold tabular-nums text-primary">
                   {member.daysLeft}
                 </span>
               </div>
@@ -567,8 +570,8 @@ export default function MembershipPlansPage() {
         </div>
 
         {/* Card 3: Revenue Share by Plan Donut (Dynamic SVG Arcs) */}
-        <div className="flex flex-col justify-between rounded-2xl border border-white/[0.06] bg-[#141418] p-6">
-          <h3 className="text-sm font-semibold text-white">
+        <div className="flex flex-col justify-between rounded-2xl border border-line-tint/[0.06] bg-surface p-6">
+          <h3 className="text-sm font-semibold text-foreground">
             Tỷ trọng doanh thu
           </h3>
 
@@ -580,14 +583,14 @@ export default function MembershipPlansPage() {
                   cy="18"
                   r="13.5"
                   fill="none"
-                  className="stroke-zinc-800"
+                  className="stroke-border"
                   strokeWidth="5"
                 />
                 {planRevenueRows.slice(0, 4).map((row, idx, arr) => {
                   const circumference = 2 * Math.PI * 13.5;
                   const strokeClasses = [
                     'stroke-zinc-400',
-                    'stroke-[#FF5500]',
+                    'stroke-primary',
                     'stroke-amber-400',
                     'stroke-emerald-400',
                   ];
@@ -617,7 +620,7 @@ export default function MembershipPlansPage() {
                       fill="none"
                       className={
                         strokeClasses[idx % strokeClasses.length] ??
-                        'stroke-[#FF5500]'
+                        'stroke-primary'
                       }
                       strokeWidth="5"
                       strokeDasharray={`${arcLen.toFixed(2)} ${circumference.toFixed(2)}`}
@@ -629,7 +632,7 @@ export default function MembershipPlansPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 text-[13px] text-zinc-400">
+          <div className="flex flex-wrap items-center justify-center gap-4 text-[13px] text-muted-foreground">
             {planRevenueRows.slice(0, 4).map((r, idx) => {
               const pct =
                 totalPlanRevenue > 0
@@ -641,16 +644,16 @@ export default function MembershipPlansPage() {
                     className={cn(
                       'h-2.5 w-2.5 rounded-full',
                       idx === 0
-                        ? 'bg-zinc-400'
+                        ? 'bg-subtle-foreground'
                         : idx === 1
-                          ? 'bg-[#FF5500]'
+                          ? 'bg-primary'
                           : idx === 2
                             ? 'bg-amber-400'
                             : 'bg-emerald-400',
                     )}
                   />
                   <span>{r.planName}</span>
-                  <span className="font-mono text-[13px] tabular-nums text-zinc-500">
+                  <span className="font-mono text-[13px] tabular-nums text-subtle-foreground">
                     ({pct}%)
                   </span>
                 </span>
@@ -667,25 +670,25 @@ export default function MembershipPlansPage() {
           labelledBy="app-dashboard-admin-page-heading-0"
           maxWidthClassName="max-w-lg"
         >
-          <div className="w-full max-w-lg rounded-2xl border border-white/[0.08] bg-[#141418] p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
+          <div className="w-full max-w-lg rounded-2xl border border-line-tint/[0.08] bg-surface p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-line-tint/[0.06] pb-4">
               <div>
                 <h2
-                  className="text-base font-bold text-white"
+                  className="text-base font-bold text-foreground"
                   id="app-dashboard-admin-page-heading-0"
                 >
                   {editingPlanId
                     ? 'Chỉnh sửa gói tập & Quyền lợi'
                     : 'Tạo gói tập hội viên mới'}
                 </h2>
-                <p className="text-[13px] text-zinc-400">
+                <p className="text-[13px] text-muted-foreground">
                   Thiết lập thời hạn, đơn giá và hạn mức buổi tập đi kèm
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1 text-zinc-400 hover:text-white"
+                className="rounded-lg p-1 text-muted-foreground hover:text-foreground"
                 aria-label="Đóng"
               >
                 <X className="h-4 w-4" />
@@ -694,7 +697,7 @@ export default function MembershipPlansPage() {
 
             <div className="mt-4 space-y-3.5">
               <div>
-                <label className="block text-[13px] font-medium text-zinc-400">
+                <label className="block text-[13px] font-medium text-muted-foreground">
                   Tên gói tập
                 </label>
                 <input
@@ -702,13 +705,13 @@ export default function MembershipPlansPage() {
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="VD: AURA PRO"
-                  className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[13px] font-medium text-zinc-400">
+                  <label className="block text-[13px] font-medium text-muted-foreground">
                     Thời hạn (Số ngày)
                   </label>
                   <input
@@ -718,11 +721,11 @@ export default function MembershipPlansPage() {
                     onChange={(e) =>
                       setFormDurationDays(Number(e.target.value))
                     }
-                    className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] tabular-nums text-white focus:border-[#FF5500] focus:outline-none"
+                    className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] tabular-nums text-foreground focus:border-primary focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[13px] font-medium text-zinc-400">
+                  <label className="block text-[13px] font-medium text-muted-foreground">
                     Đơn giá (VNĐ)
                   </label>
                   <input
@@ -731,13 +734,13 @@ export default function MembershipPlansPage() {
                     step={50000}
                     value={formPrice}
                     onChange={(e) => setFormPrice(Number(e.target.value))}
-                    className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] tabular-nums text-white focus:border-[#FF5500] focus:outline-none"
+                    className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] tabular-nums text-foreground focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium text-zinc-400">
+                <label className="block text-[13px] font-medium text-muted-foreground">
                   Mô tả ngắn
                 </label>
                 <input
@@ -745,22 +748,22 @@ export default function MembershipPlansPage() {
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
                   placeholder="Mô tả đối tượng phù hợp với gói tập này..."
-                  className="mt-1 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-xl border border-line-tint/[0.08] bg-muted px-3 text-[13px] text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
 
-              <div className="rounded-xl border border-white/[0.06] bg-[#18181C] p-3.5 space-y-3">
-                <p className="text-[13px] font-semibold text-white">
+              <div className="rounded-xl border border-line-tint/[0.06] bg-muted p-3.5 space-y-3">
+                <p className="text-[13px] font-semibold text-foreground">
                   Quyền lợi dịch vụ đi kèm
                 </p>
 
-                <p className="text-[13px] text-zinc-300">
+                <p className="text-[13px] text-secondary-foreground">
                   Vào phòng Gym không giới hạn trong thời hạn gói
                 </p>
 
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div>
-                    <label className="block text-[13px] text-zinc-400">
+                    <label className="block text-[13px] text-muted-foreground">
                       Chế độ lớp học nhóm (Group X)
                     </label>
                     <select
@@ -769,7 +772,7 @@ export default function MembershipPlansPage() {
                         setFormClassLimitType(e.target.value as LimitType)
                       }
                       aria-label="Chế độ lớp học nhóm"
-                      className="mt-1 h-8 w-full rounded-lg border border-white/[0.08] bg-[#141418] px-2.5 text-[13px] text-white"
+                      className="mt-1 h-8 w-full rounded-lg border border-line-tint/[0.08] bg-surface px-2.5 text-[13px] text-foreground"
                     >
                       <option value="NONE">Không bao gồm</option>
                       <option value="COUNT">Giới hạn theo số buổi</option>
@@ -777,7 +780,7 @@ export default function MembershipPlansPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[13px] text-zinc-400">
+                    <label className="block text-[13px] text-muted-foreground">
                       Số buổi lớp nhóm được cấp
                     </label>
                     <input
@@ -788,14 +791,14 @@ export default function MembershipPlansPage() {
                       onChange={(e) =>
                         setFormClassQuota(Number(e.target.value))
                       }
-                      className="mt-1 h-8 w-full rounded-lg border border-white/[0.08] bg-[#141418] px-2.5 text-[13px] tabular-nums text-white disabled:opacity-40"
+                      className="mt-1 h-8 w-full rounded-lg border border-line-tint/[0.08] bg-surface px-2.5 text-[13px] tabular-nums text-foreground disabled:opacity-40"
                     />
                   </div>
                 </div>
               </div>
 
               {errorMsg && (
-                <p className="text-[13px] font-medium text-red-400">
+                <p className="text-[13px] font-medium text-status-danger">
                   {errorMsg}
                 </p>
               )}
@@ -805,7 +808,7 @@ export default function MembershipPlansPage() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="h-9 rounded-xl border border-white/[0.08] bg-[#18181C] px-4 text-[13px] font-medium text-zinc-300 hover:text-white"
+                className="h-9 rounded-xl border border-line-tint/[0.08] bg-muted px-4 text-[13px] font-medium text-secondary-foreground hover:text-foreground"
               >
                 Hủy
               </button>
@@ -813,7 +816,7 @@ export default function MembershipPlansPage() {
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSavePlan()}
-                className="h-9 rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white hover:bg-[#E64D00] disabled:opacity-50"
+                className="h-9 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
               >
                 {saving
                   ? 'Đang lưu...'

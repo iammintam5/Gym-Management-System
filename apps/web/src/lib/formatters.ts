@@ -5,9 +5,9 @@ import { ServiceTypeCode, type PlanEntitlementItem } from '@gym/contracts';
  */
 export function formatVnd(amount: number | null | undefined): string {
   if (amount === null || amount === undefined || Number.isNaN(amount)) {
-    return '0đ';
+    return '0 ₫';
   }
-  return `${Math.round(amount).toLocaleString('vi-VN')}đ`;
+  return `${Math.round(amount).toLocaleString('vi-VN')} ₫`;
 }
 
 /**
@@ -43,6 +43,7 @@ export function formatDateVi(iso?: string | Date | null): string {
   const d = typeof iso === 'string' ? new Date(iso) : iso;
   if (Number.isNaN(d.getTime())) return String(iso);
   return d.toLocaleDateString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -57,6 +58,7 @@ export function formatTimeVi(iso?: string | Date | null): string {
   const d = typeof iso === 'string' ? new Date(iso) : iso;
   if (Number.isNaN(d.getTime())) return String(iso);
   return d.toLocaleTimeString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -101,8 +103,8 @@ export function formatEntitlementLabel(ent: PlanEntitlementItem): string {
   const isUnlimited = ent.limitType === 'UNLIMITED' || ent.limitValue === null;
   if (ent.service === ServiceTypeCode.GYM_ACCESS) {
     return isUnlimited
-      ? 'Check-in Full Gym & Tủ đồ không giới hạn'
-      : `${ent.limitValue} lượt Check-in Full Gym`;
+      ? 'Ra vào phòng Gym không giới hạn'
+      : `${ent.limitValue} lượt vào phòng Gym`;
   }
   if (ent.service === ServiceTypeCode.CLASS) {
     return isUnlimited

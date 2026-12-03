@@ -109,3 +109,30 @@ test('API errors preserve structured duplicate-face details for forms', async ()
     return true;
   });
 });
+
+test('Excel download stays binary, sends the right Accept header and bypasses the JSON cache', async () => {
+  let calls = 0;
+  const client = runtime(async (_url, init) => {
+    calls++;
+    assert.match(init.headers.get('Accept'), /spreadsheetml/);
+    return new Response(new Uint8Array([80, 75, 3, 4]), {
+      headers: {
+        'Content-Type':
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      },
+    });
+  });
+  const blob = await client.apiClient(
+    '/reports/export?from=2027-01-01&to=2027-01-31',
+    { responseType: 'blob' },
+  );
+  assert.deepEqual(
+    Array.from(new Uint8Array(await blob.arrayBuffer())),
+    [80, 75, 3, 4],
+  );
+  assert.equal(client.cacheSize(), 0);
+  await client.apiClient('/reports/export?from=2027-01-01&to=2027-01-31', {
+    responseType: 'blob',
+  });
+  assert.equal(calls, 2);
+});

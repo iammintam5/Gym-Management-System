@@ -1,6 +1,7 @@
 'use client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
+import { ToastProvider } from '@/components/ui/toast';
 import { useAuthStore } from '@/stores/auth-store';
 import { clearApiClientCache } from '@/services/api-client';
 
@@ -13,7 +14,11 @@ function SessionQueries({ children }: { children: ReactNode }) {
         defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
       }),
   );
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  );
 }
 
 export function QueryProvider({ children }: { children: ReactNode }) {

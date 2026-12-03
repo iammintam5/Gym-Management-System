@@ -67,6 +67,8 @@ function runtime() {
             selector({ user: userId ? { id: userId } : null }),
         };
       if (name.includes('api-client')) return { clearApiClientCache() {} };
+      if (name === '@/components/ui/toast')
+        return { ToastProvider: 'ToastProvider' };
       return require(name);
     },
   });

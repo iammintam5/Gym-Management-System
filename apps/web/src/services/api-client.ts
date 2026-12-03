@@ -28,6 +28,7 @@ type ApiClientRequestOptions = RequestInit & {
   accessToken?: string;
   _retry?: boolean;
   skipCache?: boolean;
+  responseType?: 'json' | 'blob';
 };
 
 interface GetCacheEntry {
@@ -77,10 +78,15 @@ async function executeRequest<T>(
   path: string,
   options: ApiClientRequestOptions = {},
 ): Promise<T> {
-  const { accessToken, _retry, ...init } = options;
+  const { accessToken, _retry, responseType, ...init } = options;
   delete init.skipCache;
   const headers = new Headers(init.headers);
-  headers.set('Accept', 'application/json');
+  headers.set(
+    'Accept',
+    responseType === 'blob'
+      ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      : 'application/json',
+  );
   if (init.body !== undefined && !isFormDataBody(init.body)) {
     headers.set('Content-Type', 'application/json');
   } else if (isFormDataBody(init.body)) {
@@ -156,6 +162,7 @@ async function executeRequest<T>(
     );
   }
   if (response.status === 204) return undefined as T;
+  if (responseType === 'blob') return response.blob() as Promise<T>;
   return response.json() as Promise<T>;
 }
 
@@ -178,7 +185,10 @@ async function baseApiClient<T>(
     return result;
   }
 
-  const ttlMs = options.skipCache ? 0 : resolveCacheTtlMs(cleanPath);
+  const ttlMs =
+    options.skipCache || options.responseType === 'blob'
+      ? 0
+      : resolveCacheTtlMs(cleanPath);
   const now = Date.now();
   for (const [key, entry] of getResponseCache) {
     if (entry.expiresAt <= now) getResponseCache.delete(key);

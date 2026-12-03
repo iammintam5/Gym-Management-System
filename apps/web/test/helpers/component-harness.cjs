@@ -371,14 +371,16 @@ function harness(file, apiClient, options = {}) {
       if (name === '@/components/ui/discard-changes-dialog')
         return { DiscardChangesDialog: 'DiscardChangesDialog' };
       if (name === '@/features/members/photo-validation-client')
-        return { sharedMemberPhotoValidator: {} };
+        return { sharedMemberPhotoValidator: options.photoValidator ?? {} };
       if (name === '@/features/members/member-photo-flow')
-        return {
-          resolvePhotoValidationStatus: () => 'empty',
-          isSupportedPhotoDataUri: () => false,
-          formatPhotoValidationFeedback: () => '',
-          hasStaffMemberPhotoChanged: () => false,
-        };
+        return (
+          options.memberPhotoFlow ?? {
+            resolvePhotoValidationStatus: () => 'empty',
+            isSupportedPhotoDataUri: () => false,
+            formatPhotoValidationFeedback: () => '',
+            hasStaffMemberPhotoChanged: () => false,
+          }
+        );
 
       if (name === 'react/jsx-runtime')
         return {

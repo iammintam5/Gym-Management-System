@@ -583,7 +583,12 @@ export default function StaffMembersDirectoryPage() {
     };
   }, [loadMembersDirectory, filtersReady]);
 
-  const currentEditPhotoSrc = editDraft?.photoInput ?? '';
+  // Stored photos (including legacy Base64) are previews, not new capture candidates.
+  // Clearing/reverting the draft also cancels pending validation and hides stale feedback.
+  const currentEditPhotoSrc =
+    editDraft && hasStaffMemberPhotoChanged(editDraft)
+      ? editDraft.photoInput
+      : '';
   const editPhotoStatus = resolvePhotoValidationStatus(
     currentEditPhotoSrc,
     editPhotoValidation,

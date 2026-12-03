@@ -236,7 +236,7 @@ export class FaceScanV2Service {
             where: { id: existing.memberId },
             select: { userId: true },
           });
-          await this.faceEnrollmentV2.lockAndAssertDualSessionsActiveInTx(tx, {
+          await this.lockScanSessionsInTx(tx, {
             actorId: params.actorId,
             ...params.liveSessions,
             now: new Date(),
@@ -510,16 +510,13 @@ export class FaceScanV2Service {
             }
 
             // Level 1.5: Lock live staff actor + subject member user rows, both auth_sessions, and staff roles FOR SHARE.
-            await this.faceEnrollmentV2.lockAndAssertDualSessionsActiveInTx(
-              tx,
-              {
-                actorId: params.actorId,
-                deskSessionId: params.deskSessionId,
-                phoneSessionId: params.phoneSessionId,
-                now: txNow,
-                additionalSharedUserIds: memberUserId ? [memberUserId] : [],
-              },
-            );
+            await this.lockScanSessionsInTx(tx, {
+              actorId: params.actorId,
+              deskSessionId: params.deskSessionId,
+              phoneSessionId: params.phoneSessionId,
+              now: txNow,
+              additionalSharedUserIds: memberUserId ? [memberUserId] : [],
+            });
 
             // Level 2: Acquire SHARED global gallery lock so no concurrent enrollment, replacement,
             // revocation, or legacy idPhotoUrl write can cross this scan's commit boundary.
@@ -641,16 +638,13 @@ export class FaceScanV2Service {
 
             // Re-verify locked DB authorization rows and enrollment fences after all awaited DB writes.
             const preCommitNow = params.now ?? new Date();
-            await this.faceEnrollmentV2.lockAndAssertDualSessionsActiveInTx(
-              tx,
-              {
-                actorId: params.actorId,
-                deskSessionId: params.deskSessionId,
-                phoneSessionId: params.phoneSessionId,
-                now: preCommitNow,
-                additionalSharedUserIds: memberUserId ? [memberUserId] : [],
-              },
-            );
+            await this.lockScanSessionsInTx(tx, {
+              actorId: params.actorId,
+              deskSessionId: params.deskSessionId,
+              phoneSessionId: params.phoneSessionId,
+              now: preCommitNow,
+              additionalSharedUserIds: memberUserId ? [memberUserId] : [],
+            });
 
             if (
               this.identityIndex.isEnrollmentFencedOut(
@@ -1243,7 +1237,7 @@ export class FaceScanV2Service {
             return replayed;
           }
 
-          await this.faceEnrollmentV2.lockAndAssertDualSessionsActiveInTx(tx, {
+          await this.lockScanSessionsInTx(tx, {
             actorId: params.actorId,
             deskSessionId: params.deskSessionId,
             phoneSessionId: params.phoneSessionId,
@@ -1294,7 +1288,7 @@ export class FaceScanV2Service {
             await params.hooks.onBeforeTransactionCommit(tx);
           }
 
-          await this.faceEnrollmentV2.lockAndAssertDualSessionsActiveInTx(tx, {
+          await this.lockScanSessionsInTx(tx, {
             actorId: params.actorId,
             deskSessionId: params.deskSessionId,
             phoneSessionId: params.phoneSessionId,
@@ -1363,7 +1357,7 @@ export class FaceScanV2Service {
     }
 
     // Validate live sessions (locked FOR SHARE) & grant BEFORE exposing any cached outcome or mismatch details.
-    await this.faceEnrollmentV2.lockAndAssertDualSessionsActiveInTx(tx, {
+    await this.lockScanSessionsInTx(tx, {
       actorId: params.actorId,
       deskSessionId: params.deskSessionId,
       phoneSessionId: params.phoneSessionId,
@@ -1457,5 +1451,17 @@ export class FaceScanV2Service {
       },
       memberUserId,
     };
+  }
+  private lockScanSessionsInTx(
+    tx: Prisma.TransactionClient,
+    params: Parameters<
+      FaceEnrollmentV2Service['lockAndAssertDualSessionsActiveInTx']
+    >[1],
+  ): Promise<void> {
+    // Callers have already resolved a server-issued SCAN grant and its bound session(s).
+    return this.faceEnrollmentV2.lockAndAssertDualSessionsActiveInTx(tx, {
+      ...params,
+      allowDesktopSession: true,
+    });
   }
 }

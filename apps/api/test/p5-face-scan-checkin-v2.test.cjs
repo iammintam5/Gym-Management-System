@@ -687,6 +687,159 @@ test(
     ).json();
 
     await t.test(
+      'Desktop webcam: same desk session connects, scans through Next proxy, commits/replays, and invalidates on logout while phone pairing stays distinct',
+      async () => {
+        const { desk, phone } = await createDedicatedStaffPair('desktop');
+        const stationId = 'desktop-webcam',
+          deviceId = 'desktop-webcam-001';
+        const route = 'checkins/camera/v2/stations/' + stationId + '/desktop';
+        for (const token of [
+          undefined,
+          memberAuth.tokens.accessToken,
+          trainerAuth.tokens.accessToken,
+        ]) {
+          const res = await apiJson(route, {
+            method: 'POST',
+            token,
+            body: { deviceId },
+          });
+          assert.equal(res.status, token ? 403 : 401);
+        }
+        const spoof = await apiJson(route, {
+          method: 'POST',
+          token: desk.tokens.accessToken,
+          body: { deviceId, replaceExisting: true, purpose: 'STATION' },
+        });
+        assert.equal(spoof.status, 400);
+        const connect = await apiJson(route, {
+          method: 'POST',
+          token: desk.tokens.accessToken,
+          body: { deviceId },
+        });
+        assert.equal(connect.status, 200, await connect.clone().text());
+        assert.equal(connect.headers.get('cache-control'), 'no-store');
+        const granted = await connect.json();
+        assert.equal(granted.grant.purpose, CameraGrantPurpose.SCAN);
+        assert.equal(
+          (
+            await apiJson(route, {
+              method: 'POST',
+              token: desk.tokens.accessToken,
+              body: { deviceId: 'other-webcam-001' },
+            })
+          ).status,
+          409,
+        );
+        assert.equal(
+          (
+            await apiJson('checkins/camera/v2/phone/challenges', {
+              method: 'POST',
+              token: phone.tokens.accessToken,
+              cameraGrant: granted.grantToken,
+              body: { stationId, deviceId, purpose: CameraGrantPurpose.SCAN },
+            })
+          ).status,
+          403,
+        );
+
+        const member = await createTestMember('Desktop Webcam QA');
+        await enrollMemberThreeSamples(member.id, makePersonSampleTriplet(450));
+        const sale = await apiJson('subscriptions', {
+          method: 'POST',
+          token: desk.tokens.accessToken,
+          body: {
+            memberId: member.id,
+            planId: unlimitedPlan.id,
+            paymentMethod: 'CASH',
+            paymentStatus: 'PAID',
+          },
+        });
+        assert.equal(sale.status, 201);
+        const jpeg = await makeScanJpeg('#879abc');
+        const challenge = await issueScanChallenge(
+          stationId,
+          deviceId,
+          desk.tokens.accessToken,
+          granted.grantToken,
+        );
+        const requestId = randomUUID();
+        const form = () =>
+          buildScanFormData({
+            stationId,
+            deviceId,
+            requestId,
+            challengeToken: challenge.challengeToken,
+            jpegBuffer: jpeg,
+          });
+        fakeAi.enqueue([{ status: 'OK', embedding: makeBasisVector512(450) }]);
+        const response = await postMultipartViaNextProxy(
+          ['checkins', 'camera', 'v2', 'scan'],
+          form(),
+          { token: desk.tokens.accessToken, cameraGrant: granted.grantToken },
+        );
+        assert.equal(response.status, 200, JSON.stringify(response.body));
+        assert.equal(response.body.memberCode, member.memberCode);
+        assert.equal(response.body.checkinStatus, CheckinStatus.ACCEPTED);
+        const replay = await postMultipartViaNextProxy(
+          ['checkins', 'camera', 'v2', 'scan'],
+          form(),
+          { token: desk.tokens.accessToken, cameraGrant: granted.grantToken },
+        );
+        assert.equal(replay.status, 200, JSON.stringify(replay.body));
+        assert.equal(
+          await db.client.checkin.count({ where: { memberId: member.id } }),
+          1,
+        );
+
+        const phoneStation = 'desktop-phone-isolation';
+        const issue = await apiJson(
+          'checkins/camera/v2/stations/' + phoneStation + '/pairings',
+          {
+            method: 'POST',
+            token: desk.tokens.accessToken,
+            body: { purpose: CameraGrantPurpose.SCAN },
+          },
+        );
+        assert.equal(issue.status, 201);
+        const pairing = await issue.json();
+        const ordinary = await apiJson('checkins/camera/v2/pairings/redeem', {
+          method: 'POST',
+          token: desk.tokens.accessToken,
+          body: {
+            stationId: phoneStation,
+            deviceId,
+            pairingCode: pairing.pairingCode,
+            desktopConnection: true,
+          },
+        });
+        assert.equal(ordinary.status, 400);
+        const same = await apiJson('checkins/camera/v2/pairings/redeem', {
+          method: 'POST',
+          token: desk.tokens.accessToken,
+          body: {
+            stationId: phoneStation,
+            deviceId,
+            pairingCode: pairing.pairingCode,
+          },
+        });
+        assert.equal(same.status, 409);
+        const logout = await apiJson('auth/logout', {
+          method: 'POST',
+          token: desk.tokens.accessToken,
+          body: { refreshToken: desk.tokens.refreshToken },
+        });
+        assert.equal(logout.status, 200);
+        const expired = await apiJson('checkins/camera/v2/phone/heartbeat', {
+          method: 'POST',
+          token: desk.tokens.accessToken,
+          cameraGrant: granted.grantToken,
+          body: { stationId, deviceId },
+        });
+        assert.equal(expired.status, 401);
+      },
+    );
+
+    await t.test(
       '1. Deterministic 1:N recognition: A vs B separation, 3-sample distinct-member top-2 grouping, grey zone, unknown, quality rejections, and legacy/model index readiness',
       async () => {
         // Verify provisional scan thresholds are separated from enrollment duplicate thresholds

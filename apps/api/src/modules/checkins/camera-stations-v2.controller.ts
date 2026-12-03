@@ -62,6 +62,7 @@ import {
   CameraStationV2ReadQueryDto,
   CaptureSessionParamsDto,
   CreateCameraPairingDto,
+  ConnectDesktopCameraDto,
   CreateEnrollmentCaptureSessionDto,
   IssueCameraChallengeDto,
   RedeemCameraPairingDto,
@@ -106,6 +107,20 @@ export class CameraStationsV2Controller {
     @CurrentUser() user: AuthUser,
   ): Promise<CameraPairingIssuedResponse> {
     return this.security.createPairingCode(params.stationId, dto, user);
+  }
+
+  @Post('stations/:stationId/desktop')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Connect the desk browser webcam using its authenticated session',
+  })
+  async connectDesktopCamera(
+    @Param() params: CameraStationV2ParamsDto,
+    @Body() dto: ConnectDesktopCameraDto,
+    @CurrentUser() user: AuthUser,
+  ): Promise<CameraGrantIssuedResponse> {
+    return this.security.connectDesktopCamera(params.stationId, dto, user);
   }
 
   @Post('pairings/redeem')

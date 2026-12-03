@@ -141,6 +141,7 @@ function saveStoredScanGrant(value: StoredPhoneScanGrant | null): void {
 export function PhoneFaceScanStation() {
   const params = useSearchParams();
   const router = useRouter();
+  const desktopMode = params.get('device') === 'desktop';
   const initialStation = resolveStationId(params.get('station'));
   const measurementEnabled = params.get('measure') === '1';
   const [timingSamples, setTimingSamples] = useState<PhoneScanTimingSample[]>(
@@ -401,7 +402,7 @@ export function PhoneFaceScanStation() {
             isDefinitiveGrantInvalidationError(extractScanTransportError(err))
           ) {
             handleGrantInvalidated(
-              'Phiên ghép nối điện thoại đã hết hạn hoặc được thu hồi tại quầy. Vui lòng nhập mã mới.',
+              'Phiên camera đã hết hạn hoặc được thu hồi tại quầy. Vui lòng kết nối lại.',
             );
             return false;
           }
@@ -674,7 +675,7 @@ export function PhoneFaceScanStation() {
       if (!video) return;
       const messages = {
         deviceTimeout:
-          'Chưa mở được camera. Kiểm tra quyền camera của Safari rồi thử lại.',
+          'Chưa mở được camera. Kiểm tra quyền camera của trình duyệt rồi thử lại.',
         frameTimeout:
           'Camera chưa có hình. Đóng ứng dụng đang dùng camera rồi thử lại.',
         playbackFailure:
@@ -685,7 +686,15 @@ export function PhoneFaceScanStation() {
         stream = await openCameraStream(
           video,
           navigator.mediaDevices,
-          buildFrontCameraConstraints(),
+          desktopMode
+            ? {
+                audio: false,
+                video: {
+                  width: { ideal: 960, max: 1280 },
+                  height: { ideal: 720, max: 1280 },
+                },
+              }
+            : buildFrontCameraConstraints(),
           controller.signal,
           15_000,
           messages,
@@ -699,7 +708,9 @@ export function PhoneFaceScanStation() {
           stream = await openCameraStream(
             video,
             navigator.mediaDevices,
-            { audio: false, video: { facingMode: 'user' } },
+            desktopMode
+              ? { audio: false, video: true }
+              : { audio: false, video: { facingMode: 'user' } },
             controller.signal,
             15_000,
             messages,
@@ -792,15 +803,16 @@ export function PhoneFaceScanStation() {
     return () => window.clearTimeout(timer);
   }, [params, grantState, isHydrated, isAuthenticated, hasStaffRole]);
 
-  const handleRedeemPairing = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleRedeemPairing = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     const normalizedStation = stationId.trim();
     const rawTrimmedCode = pairingCode.trim().toUpperCase();
     const compactSymbols = rawTrimmedCode.replace(/[^A-Z0-9]/g, '');
 
     if (
       !normalizedStation ||
-      compactSymbols.length < CAMERA_STATION_V2_RULES.pairingCodeMinLength ||
+      (!desktopMode &&
+        compactSymbols.length < CAMERA_STATION_V2_RULES.pairingCodeMinLength) ||
       pairingBusy
     ) {
       setErrorMessage(
@@ -809,25 +821,33 @@ export function PhoneFaceScanStation() {
       return;
     }
 
+    if (actionRef.current) return;
     setPairingBusy(true);
     setErrorMessage(null);
     setNotice(null);
 
-    if (actionRef.current) return;
     const controller = new AbortController();
     actionRef.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 10_000);
     try {
       const deviceId = getOrCreateScanDeviceId();
-      const redeemed = await apiClient.post<CameraGrantIssuedResponse>(
-        '/checkins/camera/v2/pairings/redeem',
-        {
-          stationId: normalizedStation,
-          pairingCode: rawTrimmedCode,
-          deviceId,
-        },
-        { signal: controller.signal },
-      );
+      const redeemed = desktopMode
+        ? await apiClient.post<CameraGrantIssuedResponse>(
+            '/checkins/camera/v2/stations/' +
+              encodeURIComponent(normalizedStation) +
+              '/desktop',
+            { deviceId },
+            { signal: controller.signal },
+          )
+        : await apiClient.post<CameraGrantIssuedResponse>(
+            '/checkins/camera/v2/pairings/redeem',
+            {
+              stationId: normalizedStation,
+              pairingCode: rawTrimmedCode,
+              deviceId,
+            },
+            { signal: controller.signal },
+          );
 
       if (
         controller.signal.aborted ||
@@ -890,7 +910,9 @@ export function PhoneFaceScanStation() {
         return;
       setErrorMessage(
         controller.signal.aborted
-          ? 'Chưa nhận được kết quả ghép nối. Kiểm tra mạng và lấy mã mới tại quầy.'
+          ? desktopMode
+            ? 'Chưa kết nối được camera máy tính. Kiểm tra mạng rồi thử lại.'
+            : 'Chưa nhận được kết quả ghép nối. Kiểm tra mạng và lấy mã mới tại quầy.'
           : err instanceof ApiClientError
             ? err.message
             : 'Không thể ghép nối trạm quét. Vui lòng kiểm tra mã tại quầy.',
@@ -954,8 +976,8 @@ export function PhoneFaceScanStation() {
             Trạm quét cửa vào
           </h1>
           <p className="text-sm leading-relaxed text-secondary-foreground">
-            Đăng nhập bằng tài khoản lễ tân hoặc quản trị trên điện thoại trước
-            khi ghép nối với màn hình quầy.
+            Đăng nhập bằng tài khoản lễ tân hoặc quản trị để sử dụng trạm
+            camera.
           </p>
           <Link
             href={`/login?next=${encodeURIComponent(`/camera/scan?station=${stationId}`)}`}
@@ -970,7 +992,7 @@ export function PhoneFaceScanStation() {
 
   return (
     <main
-      className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-background px-4 text-foreground"
+      className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-background md:max-w-3xl px-4 text-foreground"
       style={{
         paddingTop: 'max(0.875rem, env(safe-area-inset-top))',
         paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
@@ -1040,11 +1062,12 @@ export function PhoneFaceScanStation() {
         >
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-foreground">
-              Ghép nối điện thoại với quầy
+              {desktopMode ? 'Camera máy tính' : 'Ghép nối điện thoại với quầy'}
             </h2>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Lấy mã ghép nối quét ra vào trên màn hình lễ tân rồi nhập vào bên
-              dưới.
+              {desktopMode
+                ? 'Dùng webcam của máy tính này để tự động nhận diện khách. Không cần nhập mã ghép nối.'
+                : 'Lấy mã ghép nối quét ra vào trên màn hình lễ tân rồi nhập vào bên dưới.'}
             </p>
           </div>
 
@@ -1066,35 +1089,45 @@ export function PhoneFaceScanStation() {
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="scan-pairing-code"
-              className="block text-xs font-medium text-secondary-foreground"
-            >
-              Mã ghép nối một lần
-            </label>
-            <input
-              id="scan-pairing-code"
-              type="text"
-              inputMode="text"
-              autoCapitalize="characters"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="XXXX-XXXX-XXXX-XXXX"
-              value={pairingCode}
-              disabled={pairingBusy}
-              onChange={(e) => setPairingCode(e.target.value.toUpperCase())}
-              className="h-11 w-full rounded-lg border border-line-tint/15 bg-background px-3 font-mono text-base tracking-[0.14em] text-foreground uppercase tabular-nums focus:border-primary focus:outline-none"
-            />
-          </div>
+          {!desktopMode && (
+            <div className="space-y-1.5">
+              <label
+                htmlFor="scan-pairing-code"
+                className="block text-xs font-medium text-secondary-foreground"
+              >
+                Mã ghép nối một lần
+              </label>
+              <input
+                id="scan-pairing-code"
+                type="text"
+                inputMode="text"
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="XXXX-XXXX-XXXX-XXXX"
+                value={pairingCode}
+                disabled={pairingBusy}
+                onChange={(e) => setPairingCode(e.target.value.toUpperCase())}
+                className="h-11 w-full rounded-lg border border-line-tint/15 bg-background px-3 font-mono text-base tracking-[0.14em] text-foreground uppercase tabular-nums focus:border-primary focus:outline-none"
+              />
+            </div>
+          )}
 
           <button
             type="submit"
             disabled={pairingBusy}
             className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
           >
-            <Smartphone className="h-4 w-4" />
-            {pairingBusy ? 'Đang xác nhận mã…' : 'Kết nối trạm quét'}
+            {desktopMode ? (
+              <Camera className="h-4 w-4" />
+            ) : (
+              <Smartphone className="h-4 w-4" />
+            )}
+            {pairingBusy
+              ? 'Đang kết nối…'
+              : desktopMode
+                ? 'Dùng camera máy tính'
+                : 'Kết nối trạm quét'}
           </button>
         </form>
       ) : (
@@ -1120,7 +1153,12 @@ export function PhoneFaceScanStation() {
             </div>
           )}
           {/* Khung xem trước camera dọc (không có nút check-in cho từng khách) */}
-          <div className="theme-inverse relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-line-tint/15 bg-black">
+          <div
+            className={cn(
+              'theme-inverse relative w-full overflow-hidden rounded-2xl border border-line-tint/15 bg-black',
+              desktopMode ? 'aspect-video' : 'aspect-[3/4]',
+            )}
+          >
             <video
               ref={videoRef}
               autoPlay

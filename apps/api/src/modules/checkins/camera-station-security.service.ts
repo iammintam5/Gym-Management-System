@@ -45,6 +45,7 @@ import {
   type CameraStationV2DeskEvent,
   type CameraStationV2DeskState,
   type CreateCameraPairingRequest,
+  type ConnectDesktopCameraRequest,
   type CreateEnrollmentCaptureSessionRequest,
   type EnrollmentCaptureOutcomeSummary,
   type EnrollmentCapturePose,
@@ -805,9 +806,39 @@ export class CameraStationSecurityService implements OnModuleDestroy {
     };
   }
 
+  async connectDesktopCamera(
+    stationId: string,
+    dto: ConnectDesktopCameraRequest,
+    user: AuthUser,
+  ): Promise<CameraGrantIssuedResponse> {
+    // Only this server-owned flow may bind a SCAN grant to one desk session.
+    // Reuse ownership, rate/capacity limits and async revision fences; never replace a live device.
+    const pairing = await this.createPairingCode(
+      stationId,
+      {
+        purpose: CameraGrantPurpose.SCAN,
+        replaceExisting: false,
+      },
+      user,
+    );
+    return this.redeemCameraPairing(
+      { stationId, deviceId: dto.deviceId, pairingCode: pairing.pairingCode },
+      user,
+      true,
+    );
+  }
+
   async redeemPairingCode(
     dto: RedeemCameraPairingRequest,
     user: AuthUser,
+  ): Promise<CameraGrantIssuedResponse> {
+    return this.redeemCameraPairing(dto, user, false);
+  }
+
+  private async redeemCameraPairing(
+    dto: RedeemCameraPairingRequest,
+    user: AuthUser,
+    desktopConnection: boolean,
   ): Promise<CameraGrantIssuedResponse> {
     const startNow = this.now();
     this.cleanup(startNow);
@@ -903,7 +934,12 @@ export class CameraStationSecurityService implements OnModuleDestroy {
       );
     }
 
-    if (phoneSession.sessionId === pending.deskSessionId) {
+    if (
+      desktopConnection
+        ? phoneSession.sessionId !== pending.deskSessionId ||
+          pending.purpose !== CameraGrantPurpose.SCAN
+        : phoneSession.sessionId === pending.deskSessionId
+    ) {
       this.pendingPairings.delete(dto.stationId);
       this.releaseStationOwnershipIfIdle(station);
       throwStationError(
@@ -3469,19 +3505,17 @@ export class CameraStationSecurityService implements OnModuleDestroy {
     if (
       !UUID_REGEX.test(actorId) ||
       !UUID_REGEX.test(deskSessionId) ||
-      !UUID_REGEX.test(phoneSessionId) ||
-      deskSessionId === phoneSessionId
+      !UUID_REGEX.test(phoneSessionId)
     ) {
       return false;
     }
 
-    const sessions = await readLiveCameraSessions(this.db.client, [
-      deskSessionId,
-      phoneSessionId,
-    ]);
+    // Session distinction is enforced at issuance: phone uses two, desktop uses one.
+    const sessionIds = [...new Set([deskSessionId, phoneSessionId])];
+    const sessions = await readLiveCameraSessions(this.db.client, sessionIds);
 
     const freshNow = this.now();
-    if (sessions.length !== 2) return false;
+    if (sessions.length !== sessionIds.length) return false;
     for (const session of sessions) {
       if (
         session.userId !== actorId ||

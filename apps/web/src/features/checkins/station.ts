@@ -9,3 +9,7 @@ export function resolveStationId(value: string | null): string {
 export function cameraStationPath(stationId: string): string {
   return `/camera/scan?station=${encodeURIComponent(resolveStationId(stationId))}`;
 }
+
+export function desktopCameraStationPath(stationId: string): string {
+  return cameraStationPath(stationId) + '&device=desktop';
+}

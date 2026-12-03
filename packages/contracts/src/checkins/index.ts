@@ -56,7 +56,7 @@ export interface TodayCheckinStats {
   rejected: number;
 }
 
-/** Latest comparison image is transient and is never used to replace the member's ID photo. */
+/** Manual desk check-in: each intentional action has its own key; retries reuse that key. No one-minute admission restriction. */
 export interface CreateCheckinRequest {
   memberId?: string;
   memberCode?: string;
@@ -500,3 +500,8 @@ export const CAMERA_STATION_VIEW_RULES = {
   requestTimeoutMs: 10_000,
   maxPollingBackoffMs: 30_000,
 } as const;
+
+/** Connect a webcam in the authenticated desk browser; no phone pairing code is accepted. */
+export interface ConnectDesktopCameraRequest {
+  deviceId: string;
+}

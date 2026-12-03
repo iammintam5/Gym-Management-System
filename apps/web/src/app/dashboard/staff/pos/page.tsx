@@ -1,4 +1,7 @@
 'use client';
+import { DateField } from '@/components/shared/date-field';
+import { useToast } from '@/components/ui/toast';
+import { MemberCombobox } from '@/components/shared/member-combobox';
 
 import { RefundPaymentModal } from '@/features/payments/refund-payment-modal';
 import { MemberQuickView } from '@/features/members/member-quick-view';
@@ -12,7 +15,12 @@ import {
 
 import { PaymentStatusBadge } from '@/components/shared/domain-status-badge';
 
-import { formatVnd, formatDurationVi } from '@/lib/formatters';
+import {
+  formatVnd,
+  formatDurationVi,
+  formatDateVi,
+  formatDateTimeVi,
+} from '@/lib/formatters';
 
 import { ModalFrame } from '@/components/ui/modal-frame';
 
@@ -32,7 +40,6 @@ import {
   PaymentStatus,
   UserRole,
   type MembershipPlanDetail,
-  type PaginatedMembersResponse,
   type PaginatedMembershipPlansResponse,
   type PaginatedPaymentsResponse,
   type PaymentReceipt,
@@ -83,7 +90,11 @@ export default function StaffPosCashierPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [receipts, setReceipts] = useState<ReadonlyArray<ReceiptRow>>([]);
-  const [feedbackMsg, setFeedbackMsg] = useState('');
+  const { showToast } = useToast();
+  const setFeedbackMsg = (message: string) => {
+    if (message)
+      showToast(message, /^Đã|thành công/i.test(message) ? 'success' : 'error');
+  };
 
   // Toolbar Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -101,7 +112,12 @@ export default function StaffPosCashierPage() {
 
   // Member & Plan options for New Subscription Receipt Modal (`POST /subscriptions`)
   const [memberOptions, setMemberOptions] = useState<
-    ReadonlyArray<{ id: string; code: string; name: string }>
+    ReadonlyArray<{
+      id: string;
+      code: string;
+      name: string;
+      phone?: string | null;
+    }>
   >([]);
   const [planOptions, setPlanOptions] = useState<
     ReadonlyArray<{
@@ -126,7 +142,6 @@ export default function StaffPosCashierPage() {
   const [posModalOpen, setPosModalOpen] = useState(false);
   const [posMemberId, setPosMemberId] = useState('');
   const [posPlanId, setPosPlanId] = useState('');
-  const [posMemberSearch, setPosMemberSearch] = useState('');
   const [posActivationMode, setPosActivationMode] = useState<
     'TODAY' | 'SCHEDULED'
   >('TODAY');
@@ -258,12 +273,7 @@ export default function StaffPosCashierPage() {
                 : p.status === PaymentStatus.REFUNDED
                   ? 'Refunded'
                   : 'Pending',
-            createdAt: `${new Date(p.createdAt).toLocaleDateString('vi-VN')} ${new Date(
-              p.createdAt,
-            ).toLocaleTimeString('vi-VN', {
-              hour: '2-digit',
-              minute: '2-digit',
-            })}`,
+            createdAt: formatDateTimeVi(p.createdAt),
           })),
         );
         hasLoadedRef.current = true;
@@ -291,56 +301,13 @@ export default function StaffPosCashierPage() {
     };
   }, [loadPosData, filtersReady]);
 
-  const [memberSearchLoading, setMemberSearchLoading] = useState(false);
-  const [memberSearchError, setMemberSearchError] = useState('');
-  const [memberSearchRetry, setMemberSearchRetry] = useState(0);
-  const previousMemberSearch = useRef('');
-  useEffect(() => {
-    if (!posModalOpen) return;
-    const controller = new AbortController();
-    const delay = previousMemberSearch.current === posMemberSearch ? 0 : 250;
-    previousMemberSearch.current = posMemberSearch;
-    const timer = window.setTimeout(() => {
-      setMemberSearchLoading(true);
-      setMemberSearchError('');
-      void apiClient
-        .get<PaginatedMembersResponse>(
-          `/members?limit=20&includePhoto=false&search=${encodeURIComponent(posMemberSearch)}`,
-          { signal: controller.signal },
-        )
-        .then((response) => {
-          if (!controller.signal.aborted)
-            setMemberOptions(
-              response.data.map((member) => ({
-                id: member.id,
-                code: member.memberCode,
-                name: member.fullName,
-              })),
-            );
-        })
-        .catch(() => {
-          if (!controller.signal.aborted)
-            setMemberSearchError('Không thể tìm hội viên. Vui lòng thử lại.');
-        })
-        .finally(() => {
-          if (!controller.signal.aborted) setMemberSearchLoading(false);
-        });
-    }, delay);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [posMemberSearch, posModalOpen, memberSearchRetry]);
-
   const handleCreatePosSubscription = async () => {
     if (
       !posMemberId ||
       !posPlanId ||
       posSubmitting ||
       catalogLoading ||
-      catalogError ||
-      memberSearchLoading ||
-      memberSearchError
+      catalogError
     )
       return;
     const selMember = memberOptions.find((m) => m.id === posMemberId);
@@ -523,18 +490,6 @@ export default function StaffPosCashierPage() {
             }}
           >
             Xóa lọc hội viên
-          </button>
-        </div>
-      )}
-      {feedbackMsg && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-[13px] text-emerald-300">
-          <span>{feedbackMsg}</span>
-          <button
-            type="button"
-            onClick={() => setFeedbackMsg('')}
-            className="text-emerald-300 hover:text-white"
-          >
-            ✕
           </button>
         </div>
       )}
@@ -768,64 +723,38 @@ export default function StaffPosCashierPage() {
                 </p>
               )}
 
-              <div>
-                <label className="block text-[13px] font-medium text-zinc-400">
-                  Hội viên
-                </label>
-                <input
-                  type="text"
-                  value={posMemberSearch}
-                  onChange={(e) => {
-                    const q = e.target.value;
-                    setPosMemberSearch(q);
-                    setPosMemberId('');
-                    setMemberOptions([]);
-                    setMemberSearchLoading(true);
-                  }}
-                  placeholder="Tìm nhanh theo tên hoặc mã MEM-XXXXXXXX..."
-                  className="mt-1 h-8 w-full rounded-lg border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white placeholder-zinc-500 focus:border-[#FF5500] focus:outline-none"
-                />
-                {memberSearchLoading && (
-                  <p role="status" className="mt-1 text-xs text-zinc-400">
-                    Đang tìm hội viên…
-                  </p>
-                )}
-                {memberSearchError && (
-                  <p role="alert" className="mt-1 text-xs text-amber-300">
-                    {memberSearchError}{' '}
-                    <button
-                      type="button"
-                      className="underline"
-                      onClick={() => setMemberSearchRetry((value) => value + 1)}
-                    >
-                      Thử lại
-                    </button>
-                  </p>
-                )}
-
-                <select
-                  value={posMemberId}
-                  onChange={(e) => setPosMemberId(e.target.value)}
-                  aria-label="Hội viên"
-                  className="mt-1.5 h-9 w-full rounded-xl border border-white/[0.08] bg-[#18181C] px-3 text-[13px] text-white focus:border-[#FF5500] focus:outline-none"
-                >
-                  {memberOptions
-                    .filter((m) => {
-                      const q = posMemberSearch.toLowerCase().trim();
-                      if (!q) return true;
-                      return (
-                        m.name.toLowerCase().includes(q) ||
-                        m.code.toLowerCase().includes(q)
-                      );
-                    })
-                    .map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name} ({m.code})
-                      </option>
-                    ))}
-                </select>
-              </div>
-
+              <MemberCombobox
+                value={
+                  memberOptions.find((member) => member.id === posMemberId)
+                    ? {
+                        id: posMemberId,
+                        fullName: memberOptions.find(
+                          (member) => member.id === posMemberId,
+                        )!.name,
+                        phone:
+                          memberOptions.find(
+                            (member) => member.id === posMemberId,
+                          )!.phone ?? null,
+                      }
+                    : null
+                }
+                disabled={posSubmitting}
+                onChange={(member) => {
+                  setPosMemberId(member?.id ?? '');
+                  setMemberOptions(
+                    member
+                      ? [
+                          {
+                            id: member.id,
+                            name: member.fullName,
+                            code: '',
+                            phone: member.phone,
+                          },
+                        ]
+                      : [],
+                  );
+                }}
+              />
               <div>
                 <label className="block text-[13px] font-medium text-zinc-400">
                   Gói tập đăng ký
@@ -844,14 +773,6 @@ export default function StaffPosCashierPage() {
                 </select>
               </div>
 
-              {feedbackMsg && (
-                <p
-                  role="alert"
-                  className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200"
-                >
-                  {feedbackMsg}
-                </p>
-              )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-[13px] font-medium text-zinc-400">
@@ -895,8 +816,7 @@ export default function StaffPosCashierPage() {
                   <label className="block text-[13px] font-medium text-zinc-400">
                     Ngày bắt đầu gói tập
                   </label>
-                  <input
-                    type="date"
+                  <DateField
                     value={posStartDate}
                     onChange={(e) => setPosStartDate(e.target.value)}
                     aria-label="Ngày bắt đầu gói tập"
@@ -929,8 +849,8 @@ export default function StaffPosCashierPage() {
                 const endObj = new Date(
                   startObj.getTime() + selPlan.durationDays * 86400000,
                 );
-                const startStr = startObj.toLocaleDateString('vi-VN');
-                const endStr = endObj.toLocaleDateString('vi-VN');
+                const startStr = formatDateVi(startObj);
+                const endStr = formatDateVi(endObj);
 
                 return (
                   <div className="rounded-xl border border-white/[0.08] bg-[#18181C] p-3.5 text-[13px]">
@@ -972,8 +892,7 @@ export default function StaffPosCashierPage() {
                   !posPlanId ||
                   catalogLoading ||
                   Boolean(catalogError) ||
-                  memberSearchLoading ||
-                  Boolean(memberSearchError)
+                  false
                 }
                 onClick={() => void handleCreatePosSubscription()}
                 className="h-9 rounded-xl bg-[#FF5500] px-4 text-[13px] font-semibold text-white hover:bg-[#E64D00] disabled:opacity-50"
@@ -1047,10 +966,7 @@ export default function StaffPosCashierPage() {
               <div className="flex justify-between">
                 <span className="text-zinc-400">Thời điểm thu</span>
                 <span className="text-zinc-200">
-                  {new Date(viewingReceipt.confirmedAt).toLocaleString(
-                    'vi-VN',
-                    { timeZone: 'Asia/Ho_Chi_Minh' },
-                  )}
+                  {formatDateTimeVi(viewingReceipt.confirmedAt)}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -1105,11 +1021,7 @@ export default function StaffPosCashierPage() {
                     <div>
                       <dt className="inline text-zinc-400">Thời điểm: </dt>
                       <dd className="inline">
-                        {new Date(
-                          viewingReceipt.refund.refundedAt,
-                        ).toLocaleString('vi-VN', {
-                          timeZone: 'Asia/Ho_Chi_Minh',
-                        })}
+                        {formatDateTimeVi(viewingReceipt.refund.refundedAt)}
                       </dd>
                     </div>
                     <div>

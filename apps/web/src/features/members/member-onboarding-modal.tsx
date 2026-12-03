@@ -1,4 +1,5 @@
 'use client';
+import { DateField } from '@/components/shared/date-field';
 
 import { FaceConflicts } from './face-conflicts';
 import { DeskPhoneFaceEnrollmentPanel } from './desk-phone-face-enrollment';
@@ -11,16 +12,13 @@ import {
   X,
   Camera,
   Smartphone,
-  Sparkles,
   Copy,
   Check,
   Eye,
   EyeOff,
-  Flame,
   ShieldCheck,
   Banknote,
   Landmark,
-  Calendar,
   RotateCcw,
   ChevronRight,
   ChevronLeft,
@@ -81,24 +79,6 @@ interface MemberOnboardingModalProps {
   onIncompleteMemberDismissed?: (member: MemberDetail) => void;
 }
 
-function getInitials(fullName: string): string {
-  return (
-    fullName
-      .trim()
-      .split(/\s+/)
-      .slice(-2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('') || 'HV'
-  );
-}
-
-function generateStrongPassword(): string {
-  const digits = Math.floor(1000 + Math.random() * 9000);
-  const suffixes = ['Gym', 'Fit', 'Pro', 'Club'];
-  const suffix = suffixes[Math.floor(Math.random() * suffixes.length)] ?? 'Gym';
-  return `Aura@${digits}${suffix}`;
-}
-
 function formatPriceVnd(amount: number): string {
   return `${amount.toLocaleString('vi-VN')}đ`;
 }
@@ -111,14 +91,6 @@ function formatDurationClean(days: number): string {
   if (days === 365) return '12 tháng';
   if (days % 30 === 0) return `${days / 30} tháng`;
   return `${days} ngày`;
-}
-
-function formatPhoneDisplay(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
-  if (digits.length === 10) {
-    return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
-  }
-  return raw.trim();
 }
 
 function formatDateVn(date: Date | string): string {
@@ -500,7 +472,7 @@ export function MemberOnboardingModal({
       photoDataUrl ||
       faceDraftReference ||
       posNote ||
-      password !== 'Member@123456' ||
+      password !== '12345678' ||
       gender !== Gender.MALE ||
       !attachPlan ||
       activationMode === 'SCHEDULED' ||
@@ -624,7 +596,18 @@ export function MemberOnboardingModal({
     );
   };
 
+  const [birthdayMax] = useState(() =>
+    new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10),
+  );
+  const onboardingFormRef = useRef<HTMLFormElement>(null);
   const validateStep1 = (): boolean => {
+    const birthday = onboardingFormRef.current?.elements.namedItem(
+      'dateOfBirth',
+    ) as HTMLInputElement | null;
+    if (birthday?.value && !birthday.checkValidity()) {
+      birthday.reportValidity();
+      return false;
+    }
     if (createdMemberCache) return true;
     const nextErrors = validateOnboardingStep1(fields);
     setFlow((prev) => ({ ...prev, fieldErrors: nextErrors }));
@@ -636,13 +619,17 @@ export function MemberOnboardingModal({
       if (!validateStep1()) return;
       setActiveStep(2);
     } else if (activeStep === 2) {
-      stopWebcam();
+      if (attachPlan && (!selectedPlan || plansLoading || plansError)) return;
       setActiveStep(3);
     }
   };
 
   const handleCompleteOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (activeStep !== 3) {
+      handleNextStep();
+      return;
+    }
     if (attachPlan && (plansLoading || plansError)) return;
     stopWebcam();
 
@@ -740,8 +727,10 @@ export function MemberOnboardingModal({
                 </h2>
                 <p className="text-[11px] text-zinc-400">
                   {completedResult
-                    ? 'Hồ sơ hội viên, ảnh định danh cổng và gói tập đã sẵn sàng.'
-                    : 'Khởi tạo hồ sơ, chụp ảnh thẻ định danh và kích hoạt gói tập tại quầy'}
+                    ? completedResult.subscription
+                      ? 'Hồ sơ, tài khoản và gói tập đã được tạo.'
+                      : 'Hồ sơ và tài khoản hội viên đã được tạo.'
+                    : 'Tạo hồ sơ, chọn gói tập và chụp ảnh nhận diện tại quầy'}
                 </p>
               </div>
             </div>
@@ -758,9 +747,9 @@ export function MemberOnboardingModal({
           </div>
 
           {/* Thân Modal 2 cột cố định 536px */}
-          <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-12">
+          <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-1">
             {/* CỘT TRÁI (7 cột): Khung thao tác 3 bước */}
-            <div className="flex flex-col justify-between border-b border-white/[0.07] px-6 py-5 lg:col-span-7 lg:h-[536px] lg:border-r lg:border-b-0">
+            <div className="flex flex-col justify-between border-b border-white/[0.07] px-6 py-5 lg:h-[536px] lg:border-b-0">
               {completedResult ? (
                 <div className="flex h-full flex-col justify-between">
                   <div className="space-y-4">
@@ -771,7 +760,7 @@ export function MemberOnboardingModal({
                         </div>
                         <div>
                           <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
-                            Hoàn tất cấp thẻ
+                            Hoàn tất đăng ký
                           </p>
                           <h3 className="text-base font-bold text-white tabular-nums">
                             {completedResult.member.fullName} •{' '}
@@ -800,7 +789,7 @@ export function MemberOnboardingModal({
                           ) : (
                             <>
                               <Copy className="h-3.5 w-3.5 text-[#FF5500]" />
-                              <span>Sao chép thông tin thẻ</span>
+                              <span>Sao chép tài khoản</span>
                             </>
                           )}
                         </button>
@@ -817,7 +806,7 @@ export function MemberOnboardingModal({
                         </div>
                         <div className="rounded-lg border border-white/[0.06] bg-[#121216] p-2.5">
                           <p className="text-[10px] text-zinc-500">
-                            Ảnh định danh cổng
+                            Ảnh nhận diện
                           </p>
                           <p className="mt-0.5 font-semibold text-white">
                             {completedResult.member.idPhotoUrl || faceDraftReady
@@ -898,6 +887,7 @@ export function MemberOnboardingModal({
                 </div>
               ) : (
                 <form
+                  ref={onboardingFormRef}
                   onSubmit={handleCompleteOnboarding}
                   className="flex h-full flex-col justify-between"
                   noValidate
@@ -906,8 +896,8 @@ export function MemberOnboardingModal({
                   <div className="grid shrink-0 grid-cols-3 gap-2 rounded-xl border border-white/[0.07] bg-[#0D0D10] p-1">
                     {[
                       { step: 1 as const, label: '1. Hồ sơ' },
-                      { step: 2 as const, label: '2. Ảnh nhận diện' },
-                      { step: 3 as const, label: '3. Gói & thanh toán' },
+                      { step: 2 as const, label: '2. Gói & thanh toán' },
+                      { step: 3 as const, label: '3. Ảnh nhận diện' },
                     ].map((item) => {
                       const isCurrent = activeStep === item.step;
                       const isDone = activeStep > item.step;
@@ -918,7 +908,7 @@ export function MemberOnboardingModal({
                           type="button"
                           onClick={() => {
                             if (item.step > 1 && !validateStep1()) return;
-                            if (item.step !== 2) stopWebcam();
+                            if (item.step !== 3) stopWebcam();
                             setActiveStep(item.step);
                           }}
                           className={cn(
@@ -953,9 +943,9 @@ export function MemberOnboardingModal({
                           <span className="font-mono text-[#FF5500] tabular-nums">
                             {createdMemberCache.memberCode}
                           </span>
-                          ) đã được lưu. Thông tin cá nhân và ảnh thẻ đã khóa để
-                          không mất dữ liệu; bấm thử lại ở Bước 3 để hoàn tất
-                          gói tập cho hội viên này.
+                          ) đã được lưu. Thông tin cá nhân và ảnh nhận diện đã
+                          khóa để không mất dữ liệu; bấm thử lại ở Bước 3 để
+                          hoàn tất gói tập cho hội viên này.
                         </span>
                         <button
                           type="button"
@@ -1084,8 +1074,10 @@ export function MemberOnboardingModal({
                             <label className="mb-1.5 block text-xs font-medium text-zinc-300">
                               Ngày sinh
                             </label>
-                            <input
-                              type="date"
+                            <DateField
+                              name="dateOfBirth"
+                              numericMask
+                              max={birthdayMax}
                               disabled={identityLocked}
                               value={dob}
                               onChange={(e) =>
@@ -1145,21 +1137,6 @@ export function MemberOnboardingModal({
                               <div className="flex items-center gap-1.5">
                                 <button
                                   type="button"
-                                  disabled={identityLocked}
-                                  onClick={() =>
-                                    setFlow((prev) =>
-                                      updateOnboardingIdentityFields(prev, {
-                                        password: generateStrongPassword(),
-                                      }),
-                                    )
-                                  }
-                                  className="inline-flex items-center gap-1 rounded border border-white/10 bg-[#18181C] px-2 py-0.5 text-[10px] font-medium text-zinc-300 hover:border-[#FF5500] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                  <Sparkles className="h-2.5 w-2.5 text-[#FF5500]" />
-                                  Tạo ngẫu nhiên
-                                </button>
-                                <button
-                                  type="button"
                                   onClick={() => void handleCopyPassword()}
                                   className="inline-flex items-center gap-1 rounded border border-white/10 bg-[#18181C] px-2 py-0.5 text-[10px] font-medium text-zinc-300 hover:border-white/25 hover:text-white"
                                 >
@@ -1217,7 +1194,7 @@ export function MemberOnboardingModal({
                     )}
 
                     {/* BƯỚC 2: BUỒNG CHỤP & CĂN CHỈNH ẢNH THẺ */}
-                    {activeStep === 2 && (
+                    {activeStep === 3 && (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold text-zinc-300">
@@ -1263,7 +1240,7 @@ export function MemberOnboardingModal({
                               )}
                             >
                               <Smartphone className="h-3 w-3" />
-                              Điện thoại quầy (3 góc)
+                              Điện thoại
                             </button>
                           </div>
                         </div>
@@ -1294,26 +1271,6 @@ export function MemberOnboardingModal({
                                 {cameraNotice}
                               </p>
                             )}
-
-                            <div className="flex items-center justify-between pt-0.5">
-                              <span className="text-[11px] text-zinc-500">
-                                Chưa chụp ngay trên điện thoại?
-                              </span>
-                              <button
-                                type="button"
-                                disabled={
-                                  identityLocked ||
-                                  (Boolean(faceDraftReference) &&
-                                    !faceDraftReady)
-                                }
-                                onClick={() => setActiveStep(3)}
-                                className="text-xs font-semibold text-[#FF5500] hover:underline disabled:opacity-50"
-                              >
-                                {faceDraftReady
-                                  ? 'Tiếp tục chọn gói tập →'
-                                  : 'Bỏ qua & chụp khi check-in →'}
-                              </button>
-                            </div>
                           </div>
                         ) : (
                           <div className="grid grid-cols-1 gap-5 rounded-2xl border border-white/[0.08] bg-[#16161B] p-4 sm:grid-cols-12 sm:items-center">
@@ -1360,7 +1317,7 @@ export function MemberOnboardingModal({
                                   // eslint-disable-next-line @next/next/no-img-element
                                   <img
                                     src={photoDataUrl}
-                                    alt={fullName || 'Ảnh thẻ hội viên'}
+                                    alt={fullName || 'Ảnh nhận diện hội viên'}
                                     draggable={false}
                                     className="h-full w-full object-cover"
                                   />
@@ -1383,7 +1340,7 @@ export function MemberOnboardingModal({
                                       <path d="M18 142 C18 106, 102 106, 102 142" />
                                     </svg>
                                     <span className="mt-1 text-[10px] font-medium text-zinc-400">
-                                      Kéo thả ảnh hoặc bật camera
+                                      Bật camera để chụp ảnh
                                     </span>
                                   </div>
                                 )}
@@ -1452,11 +1409,11 @@ export function MemberOnboardingModal({
                               <div className="flex items-center justify-between">
                                 <div>
                                   <span className="text-xs font-bold uppercase tracking-wider text-white">
-                                    Ảnh ID Check-in tại cổng
+                                    Ảnh nhận diện
                                   </span>
                                   <p className="text-[11px] text-zinc-400">
-                                    Chụp Webcam đối chiếu khuôn mặt khi Check-in
-                                    qua cổng
+                                    Chụp trực tiếp để đối chiếu khuôn mặt khi
+                                    vào tập
                                   </p>
                                 </div>
                                 {photoDataUrl &&
@@ -1610,31 +1567,23 @@ export function MemberOnboardingModal({
                                     {photoValidationMessage}
                                   </p>
                                 )}
-
-                              <div className="flex items-center justify-between pt-0.5">
-                                <span className="text-[11px] text-zinc-500">
-                                  Hội viên chưa có mặt tại quầy?
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    stopWebcam();
-                                    setActiveStep(3);
-                                  }}
-                                  className="text-xs font-semibold text-[#FF5500] hover:underline"
-                                >
-                                  Bỏ qua &amp; chụp khi check-in →
-                                </button>
-                              </div>
                             </div>
                           </div>
                         )}
                       </div>
                     )}
 
-                    {/* BƯỚC 3: CHỌN GÓI TẬP & THU NGÂN POS */}
-                    {activeStep === 3 && (
+                    {/* BƯỚC 2: CHỌN GÓI TẬP & THU NGÂN POS */}
+                    {activeStep === 2 && (
                       <div className="space-y-3">
+                        <div className="border-b border-white/10 pb-3">
+                          <p className="text-sm font-medium text-white">
+                            {fullName.trim()}
+                          </p>
+                          <p className="mt-1 text-xs text-zinc-400">
+                            {phone.trim() || email.trim()}
+                          </p>
+                        </div>
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold text-zinc-300">
                             Chọn hạng gói tập
@@ -1806,8 +1755,7 @@ export function MemberOnboardingModal({
                                 </div>
 
                                 {activationMode === 'SCHEDULED' && (
-                                  <input
-                                    type="date"
+                                  <DateField
                                     disabled={isSubmitting}
                                     value={scheduledStartDate}
                                     min={new Date().toISOString().slice(0, 10)}
@@ -1994,18 +1942,18 @@ export function MemberOnboardingModal({
                         <button
                           type="button"
                           disabled={isSubmitting}
-                          onClick={handleNextStep}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            handleNextStep();
+                          }}
                           className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#FF5500] px-4 text-xs font-semibold text-white hover:bg-[#E64D00] disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          <span>
-                            {activeStep === 1
-                              ? 'Tiếp theo: Ảnh thẻ'
-                              : 'Tiếp theo: Chọn gói tập'}
-                          </span>
+                          <span>Tiếp theo</span>
                           <ChevronRight className="h-3.5 w-3.5" />
                         </button>
                       ) : (
                         <button
+                          key="complete-onboarding"
                           type="submit"
                           disabled={
                             isSubmitting ||
@@ -2032,176 +1980,6 @@ export function MemberOnboardingModal({
                   </div>
                 </form>
               )}
-            </div>
-
-            {/* CỘT PHẢI (5 cột): Xem trước Thẻ Hội Viên & Tóm tắt Thu ngân */}
-            <div className="flex flex-col justify-between bg-[#09090B] px-6 py-5 lg:col-span-5 lg:h-[536px]">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500">
-                    Xem trước Member Pass
-                  </span>
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
-                      completedResult
-                        ? completedResult.member.idPhotoUrl || faceDraftReady
-                          ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-                          : 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                        : faceDraftReady || photoValidationStatus === 'valid'
-                          ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-                          : photoValidationStatus === 'checking'
-                            ? 'border-white/15 bg-white/[0.05] text-zinc-300'
-                            : 'border-amber-500/40 bg-amber-500/10 text-amber-300',
-                    )}
-                  >
-                    {completedResult
-                      ? completedResult.member.idPhotoUrl || faceDraftReady
-                        ? 'Đã lưu ảnh ID'
-                        : 'Chưa có ảnh ID'
-                      : faceDraftReady
-                        ? 'Đã thu 3 góc khuôn mặt'
-                        : photoValidationStatus === 'valid'
-                          ? 'Ảnh hợp lệ (1 khuôn mặt)'
-                          : photoValidationStatus === 'checking'
-                            ? 'Đang kiểm tra ảnh...'
-                            : photoDataUrl
-                              ? 'Ảnh cần kiểm tra lại'
-                              : 'Chưa có ảnh ID'}
-                  </span>
-                </div>
-
-                {/* THẺ HỘI VIÊN AURA GYM */}
-                <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#18181F] via-[#121216] to-[#09090B] p-5 shadow-xl">
-                  <div className="inset-x-0 top-0 h-1 bg-[#FF5500] absolute" />
-
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      <Flame className="h-4 w-4 fill-[#FF5500] text-[#FF5500]" />
-                      <span className="font-heading text-sm font-bold tracking-wider uppercase text-white">
-                        AURA<span className="text-[#FF5500]">GYM</span>
-                      </span>
-                    </div>
-                    <span className="text-xs font-semibold tracking-wider text-[#FF5500] tabular-nums">
-                      {completedResult?.member.memberCode ??
-                        createdMemberCache?.memberCode ??
-                        'MEMBER PASS'}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 flex items-center gap-4">
-                    <div className="aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-zinc-900">
-                      {photoDataUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={photoDataUrl}
-                          alt="Ảnh chân dung hội viên"
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-[#FF5500]/15 font-heading text-xl font-bold text-[#FF5500]">
-                          {getInitials(fullName || 'Hội Viên')}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <p className="truncate font-heading text-lg font-bold uppercase tracking-wide text-white">
-                        {fullName.trim() || 'HỌ VÀ TÊN HỘI VIÊN'}
-                      </p>
-                      <p className="truncate text-xs text-zinc-400 tabular-nums">
-                        {phone.trim()
-                          ? formatPhoneDisplay(phone)
-                          : email.trim() || 'Số điện thoại / Email'}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                        <span className="rounded bg-white/[0.07] px-2 py-0.5 text-[10px] font-medium text-zinc-300">
-                          {gender === Gender.MALE
-                            ? 'Nam'
-                            : gender === Gender.FEMALE
-                              ? 'Nữ'
-                              : 'Khác'}
-                        </span>
-                        {dob && (
-                          <span className="rounded bg-white/[0.07] px-2 py-0.5 text-[10px] text-zinc-300 tabular-nums">
-                            {formatDateVn(dob)}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 border-t border-white/[0.08] pt-3 flex items-center justify-between text-xs">
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wider text-zinc-500">
-                        Hạng gói tập
-                      </p>
-                      <p className="font-semibold text-white">
-                        {attachPlan && selectedPlan
-                          ? `${selectedPlan.name} (${formatDurationClean(selectedPlan.durationDays)})`
-                          : 'Chưa gắn gói tập'}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[10px] uppercase tracking-wider text-zinc-500">
-                        Thời hạn thẻ
-                      </p>
-                      <p className="text-[11px] font-medium text-zinc-300 tabular-nums">
-                        {attachPlan && previewEnd
-                          ? `${formatDateVn(previewStart)} – ${formatDateVn(previewEnd)}`
-                          : '—'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Tóm tắt thanh toán tại quầy */}
-                <div className="rounded-xl border border-white/[0.08] bg-[#141418] p-3.5 space-y-2 text-xs">
-                  <div className="flex items-center justify-between text-zinc-400">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Calendar className="h-3.5 w-3.5 text-[#FF5500]" />
-                      Kích hoạt
-                    </span>
-                    <span className="font-medium text-white tabular-nums">
-                      {!attachPlan
-                        ? 'Chỉ tạo hồ sơ'
-                        : activationMode === 'TODAY'
-                          ? 'Kích hoạt ngay hôm nay'
-                          : `Hẹn ngày (${formatDateVn(scheduledStartDate)})`}
-                    </span>
-                  </div>
-
-                  {attachPlan && selectedPlan && (
-                    <>
-                      <div className="flex items-center justify-between text-zinc-400">
-                        <span>Thanh toán</span>
-                        <span className="font-medium text-white">
-                          {paymentMethod === 'TRANSFER'
-                            ? 'Chuyển khoản'
-                            : 'Tiền mặt'}{' '}
-                          •{' '}
-                          {paymentStatus === PaymentStatus.PAID
-                            ? 'Đã thu tiền'
-                            : 'Thu sau'}
-                        </span>
-                      </div>
-                      <div className="border-t border-white/[0.07] pt-2 flex items-center justify-between">
-                        <span className="font-semibold text-zinc-200">
-                          Tổng thanh toán tại quầy
-                        </span>
-                        <span className="font-heading text-lg font-bold tracking-wide text-[#FF5500] tabular-nums">
-                          {formatPriceVnd(selectedPlan.price)}
-                        </span>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              <p className="text-[11px] leading-relaxed text-zinc-500">
-                Cổng kiểm soát yêu cầu hội viên có gói tập đang hoạt động, đã
-                thanh toán và đã xác thực ảnh chân dung tại quầy lễ tân.
-              </p>
             </div>
           </div>
         </div>

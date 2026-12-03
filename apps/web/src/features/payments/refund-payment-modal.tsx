@@ -8,7 +8,7 @@ import type {
 } from '@gym/contracts';
 import { apiClient } from '@/services/api-client';
 import { ModalFrame } from '@/components/ui/modal-frame';
-import { formatVnd } from '@/lib/formatters';
+import { formatVnd, formatDateTimeVi } from '@/lib/formatters';
 
 interface Props {
   paymentId: string;
@@ -170,9 +170,7 @@ export function RefundPaymentModal({
                 <div className="flex justify-between gap-4">
                   <dt className="text-zinc-400">Hạn hoàn tiền</dt>
                   <dd className="text-right text-white">
-                    {new Date(preview.deadline).toLocaleString('vi-VN', {
-                      timeZone: 'Asia/Ho_Chi_Minh',
-                    })}
+                    {formatDateTimeVi(preview.deadline)}
                   </dd>
                 </div>
               )}

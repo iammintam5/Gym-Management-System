@@ -48,7 +48,7 @@ function apiFixture(calls, employees = []) {
     if (url.startsWith('/reports/revenue')) return { items: [] };
     if (url === '/reports/class-utilization')
       return { items: [], averageUtilizationRate: 0 };
-    if (url === '/reports/trainer-performance')
+    if (url.startsWith('/reports/trainer-performance'))
       return {
         items: [
           {
@@ -83,23 +83,28 @@ test('overview requests five latest member profiles, includes members without pl
   assert.equal(query.get('sortBy'), 'createdAt');
   assert.equal(query.get('sortOrder'), 'desc');
   assert.equal(query.get('includePhoto'), 'false');
-  assert.equal(calls.length, 6);
+  assert.equal(calls.length, 5);
   assert.ok(
     !calls.some(
       (x) => x.startsWith('/subscriptions') || x.startsWith('/checkins'),
     ),
   );
   const table = nodes(tree).find(
-    (n) => n.type === 'table' && n.props['aria-label'] === 'Hội viên mới',
+    (n) => n.type === 'section' && text(n).includes('Hội viên mới'),
   );
   assert.ok(table);
   const content = text(table);
   assert.equal((content.match(/New Member 0/g) || []).length, 1);
   assert.match(content, /New Member 4/);
   assert.doesNotMatch(content, /New Member 5/);
-  assert.match(content, /Current Gym/);
+  assert.doesNotMatch(text(tree), /Tỷ lệ lấp đầy|Coach đang dạy/);
   assert.doesNotMatch(content, /Next Gym/);
-  assert.match(content, /Chưa có gói/);
+  assert.equal(
+    calls.some(
+      (url) => url.includes('role=TRAINER') && url.includes('limit=4'),
+    ),
+    true,
+  );
   assert.ok(
     nodes(tree).some(
       (n) =>

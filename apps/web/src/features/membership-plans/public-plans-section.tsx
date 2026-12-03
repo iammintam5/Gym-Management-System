@@ -50,8 +50,8 @@ export function PublicPlansSection() {
 
   return (
     <div className="grid items-stretch gap-6 lg:grid-cols-3">
-      {plans.map((plan, index) => {
-        const isPopular = index === 1;
+      {plans.map((plan) => {
+        const isPopular = plan.isPopular === true;
         return (
           <div
             key={plan.id}

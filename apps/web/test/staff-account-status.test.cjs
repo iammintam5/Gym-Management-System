@@ -27,6 +27,7 @@ function setup() {
         data: [employee('trainer', 'TRAINER'), employee('staff', 'STAFF')],
       };
     if (url === '/reports/trainer-performance') return { items: [] };
+    if (url.startsWith('/classes?')) return { data: [] };
     if (init?.method === 'PATCH')
       return new Promise((resolve, reject) =>
         writes.push({ url, body: JSON.parse(init.body), resolve, reject }),

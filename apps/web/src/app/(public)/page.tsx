@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Flame, Star } from 'lucide-react';
+import { ArrowRight, Flame } from 'lucide-react';
 import {
   ScheduleStatus,
   type PaginatedClassesResponse,
@@ -392,27 +392,6 @@ export default function Home() {
                 viên luyện tập phù hợp với bộ môn.
               </p>
             </div>
-
-            <div className="space-y-4 pt-1">
-              {[
-                { label: 'Strength & Conditioning', pct: 94 },
-                { label: 'Cardio & HIIT Burn', pct: 82 },
-                { label: 'Bodybuilding & Hypertrophy', pct: 88 },
-              ].map((bar) => (
-                <div key={bar.label} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs italic text-zinc-200">
-                    <span>{bar.label}</span>
-                    <span className="tabular-nums">{bar.pct}%</span>
-                  </div>
-                  <div className="h-1 w-full bg-zinc-800">
-                    <div
-                      className="h-full bg-[#FF5500]"
-                      style={{ width: `${bar.pct}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
       </section>
@@ -422,11 +401,11 @@ export default function Home() {
         <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <h2 className="font-heading text-2xl leading-tight font-bold uppercase text-white sm:text-3xl">
             KHỞI ĐẦU MỤC TIÊU HÌNH THỂ <br />
-            VỚI GÓI PASS PHÙ HỢP
+            VỚI GÓI TẬP PHÙ HỢP
           </h2>
           <p className="max-w-md text-xs leading-relaxed text-zinc-400">
-            Lựa chọn gói thẻ hội viên linh hoạt theo nhu cầu tập Full Gym, Group
-            Class năng động và các tiện ích tại phòng tập.
+            Lựa chọn gói tập linh hoạt theo nhu cầu tập Full Gym, Group Class
+            năng động và các tiện ích tại phòng tập.
           </p>
         </div>
 
@@ -460,45 +439,6 @@ export default function Home() {
               <p className="text-[11px] text-zinc-400">{trainer.role}</p>
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* 8. MEMBER TESTIMONIALS */}
-      <section className="mx-auto max-w-6xl px-6">
-        <div className="grid items-center gap-8 md:grid-cols-12">
-          <div className="space-y-3 md:col-span-4">
-            <h2 className="font-heading text-3xl leading-tight font-bold uppercase text-white">
-              CẢM NHẬN TỪ <br />
-              <span className="text-[#FF5500]">HỘI VIÊN AURA GYM</span>
-            </h2>
-            <p className="text-xs text-zinc-400">
-              Hơn 10.000+ hội viên tin tưởng tập luyện
-            </p>
-          </div>
-
-          <div className="border border-[#FF5500]/60 bg-[#0d0d0f] p-8 md:col-span-8">
-            <div className="mb-4 flex items-center justify-center gap-1 text-[#FF5500]">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star key={i} className="h-3.5 w-3.5 fill-current" />
-              ))}
-            </div>
-            <p className="mx-auto max-w-xl text-center text-xs leading-relaxed text-zinc-300">
-              <span className="font-serif text-base text-[#FF5500]">“</span>
-              Đăng ký tập luyện tại Aura Gym là quyết định tuyệt vời nhất cho
-              sức khỏe của mình. Huấn luyện viên theo sát từng động tác, không
-              gian tập hiện đại và mình đã thấy rõ sự thay đổi về sức bền lẫn
-              hình thể chỉ sau 3 tháng.
-              <span className="font-serif text-base text-[#FF5500]">”</span>
-            </p>
-            <div className="mt-6 flex items-center justify-between">
-              <span className="text-xs font-medium text-zinc-300">
-                Lê Minh Khôi — Hội viên chính thức
-              </span>
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FF5500] text-white">
-                <ArrowRight className="h-3 w-3" />
-              </span>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -578,7 +518,7 @@ export default function Home() {
             <ul className="mt-3 space-y-2 text-xs text-zinc-400">
               <li>Lớp Yoga, Boxing, HIIT</li>
               <li>Group Class / Group X</li>
-              <li>Full Gym Member Pass</li>
+              <li>Tập luyện tại phòng Gym</li>
             </ul>
           </div>
 
@@ -587,8 +527,7 @@ export default function Home() {
               LIÊN HỆ
             </h3>
             <ul className="mt-3 space-y-2 text-xs tabular-nums text-zinc-400">
-              <li>Email: info@auragym.vn</li>
-              <li>Hotline: 0901 234 567</li>
+              <li>Liên hệ trực tiếp quầy lễ tân để được tư vấn.</li>
             </ul>
           </div>
         </div>

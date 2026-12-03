@@ -7,6 +7,7 @@ import {
   Logger,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import {
   AttendanceStatus,
@@ -37,7 +38,7 @@ import {
   ClassBookingSource as DbClassBookingSource,
   ClassCancellationSource as DbClassCancellationSource,
   ClassQuotaEffect as DbClassQuotaEffect,
-  type Prisma,
+  Prisma,
   UserRole as DbUserRole,
 } from '@gym/database';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
@@ -161,6 +162,33 @@ export class ClassBookingsService {
       notificationsService ?? new NotificationsService(this.db);
   }
 
+  /** Remote PostgreSQL needs room for atomic quota, booking, event and audit writes.
+   * Keep a finite deadline: slow/failed transactions roll back before returning a retryable error.
+   */
+  private async runBookingTransaction<T>(
+    work: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await this.db.client.$transaction(work, {
+        maxWait: 10_000,
+        timeout: 30_000,
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        (error.code === 'P2028' || error.code === 'P2024')
+      ) {
+        this.logger.warn(
+          'Class booking transaction could not finish within its database deadline.',
+        );
+        throw new ServiceUnavailableException(
+          'Kết nối dữ liệu đang chậm, chưa thể hoàn tất thao tác lớp học. Vui lòng thử lại.',
+        );
+      }
+      throw error;
+    }
+  }
+
   private readonly detailInclude = {
     schedule: {
       include: {
@@ -253,7 +281,7 @@ export class ClassBookingsService {
         : DbClassBookingSource.STAFF_ON_BEHALF;
     const actorRole = resolvePrimaryDbRole(user.roles);
 
-    const booking = await this.db.client.$transaction(async (tx) => {
+    const booking = await this.runBookingTransaction(async (tx) => {
       await lockScheduleWrites(tx);
       await tx.$queryRaw`SELECT id FROM member_profiles WHERE id = ${targetMember.id}::uuid FOR UPDATE`;
 
@@ -568,7 +596,7 @@ export class ClassBookingsService {
     const durableOpKey = opKey ? `walk-in:${user.id}:${opKey}` : null;
     const actorRole = resolvePrimaryDbRole(user.roles);
 
-    const outcome = await this.db.client.$transaction(async (tx) => {
+    const outcome = await this.runBookingTransaction(async (tx) => {
       await lockScheduleWrites(tx);
 
       // 1. Idempotent replay check before mutating state
@@ -1007,7 +1035,7 @@ export class ClassBookingsService {
     const actorRole = resolvePrimaryDbRole(user.roles);
 
     // Atomic transaction for cancellation, quota refund, append-only event, audit & notification
-    const cancelled = await this.db.client.$transaction(async (tx) => {
+    const cancelled = await this.runBookingTransaction(async (tx) => {
       await lockScheduleWrites(tx);
       await tx.$queryRaw`SELECT id FROM member_profiles WHERE id = ${booking.memberId}::uuid FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM subscriptions WHERE id = ${booking.subscriptionId}::uuid FOR UPDATE`;
@@ -1278,7 +1306,7 @@ export class ClassBookingsService {
     const now = new Date();
     const actorRole = resolvePrimaryDbRole(user.roles);
 
-    const updated = await this.db.client.$transaction(async (tx) => {
+    const updated = await this.runBookingTransaction(async (tx) => {
       await lockScheduleWrites(tx);
       await tx.$queryRaw`SELECT id FROM member_profiles WHERE id = ${booking.memberId}::uuid FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM subscriptions WHERE id = ${booking.subscriptionId}::uuid FOR UPDATE`;

@@ -35,8 +35,8 @@ import {
   Lock,
   Snowflake,
   ShieldCheck,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChevronLeft,
+  ChevronRight,
   RefreshCw,
 } from 'lucide-react';
 import {
@@ -885,13 +885,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               ? 'Mở rộng thanh điều hướng'
               : 'Thu gọn thanh điều hướng'
           }
-          className="hidden size-8 self-end mr-3 mb-3 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground lg:inline-flex"
+          className="group absolute -right-5 top-8 z-10 hidden size-10 items-center justify-center rounded-full lg:inline-flex"
         >
-          {sidebarCollapsed ? (
-            <PanelLeftOpen aria-hidden="true" className="size-[18px]" />
-          ) : (
-            <PanelLeftClose aria-hidden="true" className="size-[18px]" />
-          )}
+          <span className="flex size-6 items-center justify-center rounded-full border border-border bg-sidebar text-muted-foreground shadow-sm transition-colors group-hover:border-primary/40 group-hover:text-primary">
+            {sidebarCollapsed ? (
+              <ChevronRight aria-hidden="true" className="size-3.5" />
+            ) : (
+              <ChevronLeft aria-hidden="true" className="size-3.5" />
+            )}
+          </span>
         </button>
         {/* Navigation Links */}
         <nav className="flex-1 px-4 space-y-1.5 overflow-y-auto">
